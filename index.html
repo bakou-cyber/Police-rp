@@ -435,6 +435,17 @@ body.is-gate{background:radial-gradient(120% 70% at 50% 0%,var(--navy-2) 0%,var(
   .sp-sub{animation-delay:.25s}
 }
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+:root{--c-email:#2d7fd0;--c-effectif:#1f9d8a;--c-formation:#c77d0a;--t-email:#7fc0ff;--t-effectif:#6fe0c8;--t-formation:#ffc46b}
+.ann-new{display:flex;gap:8px;margin:0 0 10px}.ann-new input{flex:1;min-width:0}
+.trow{flex-wrap:wrap;align-items:center}.trow-r{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.trow-r select{max-width:210px}
+.fnotes{display:grid;gap:10px;grid-template-columns:1fr 1fr}@media(max-width:640px){.fnotes{grid-template-columns:1fr}}
+.gradepick details{margin:6px 0;border:1px solid var(--line-2);border-radius:8px;padding:6px 10px}.gradepick summary{cursor:pointer;font-weight:600;font-size:.88rem}
+.chk{display:flex;gap:8px;align-items:center;padding:4px 0;font-weight:400}.chk input{width:auto}
+.mail summary{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;cursor:pointer;list-style:none}.mail summary::-webkit-details-marker{display:none}
+.mail summary small{flex-basis:100%;color:var(--muted)}.mail-b{margin-top:10px}.mail.new{border-left:3px solid var(--accent)}
+.eff-row{padding:10px 0;border-top:1px solid var(--line-2)}.eff-g{display:flex;gap:8px;align-items:center;margin-bottom:8px}.eff-g small{color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{display:inline-flex;gap:8px;align-items:center;background:var(--panel-2);border:1px solid var(--line);border-radius:99px;padding:4px 12px 4px 4px;font-size:.85rem}
 </style>
 
 <div id="root"></div>
@@ -582,12 +593,12 @@ const SECTIONS=[
    {k:'visibilite',label:'Visibilité',type:'select',options:['Équipe','Privée']},
    {k:'texte',label:'Note',type:'textarea',req:1}],
    summary:l=>`${l.length} note${l.length>1?'s':''}`},
- {id:'calendar',icon:'calendar',label:'Calendrier',one:'événement',adminOnly:true,nw:'Nouvel événement',cr:'Créer l’événement',md:'Modifier l’événement',head:d=>d.titre,fields:[
+ {id:'calendar',icon:'calendar',label:'Calendrier',one:'événement',adminOnly:true,nw:'Nouvel événement',cr:'Créer l’événement',md:'Modifier l’événement',head:d=>(d.debut&&String(d.debut).length>10?String(d.debut).slice(11,16)+' · ':'')+d.titre,fields:[
    {k:'titre',label:'Titre',req:1},
    {k:'debut',label:'Début',type:'datetime-local',def:'now',req:1,show:v=>fmt(v)},
    {k:'fin',label:'Fin (facultatif)',type:'datetime-local',show:v=>fmt(v)},
    {k:'lieu',label:'Lieu'},
-   {k:'cible',label:'Pour',type:'select',options:()=>[{v:'all',l:'Tout le monde'},...S.accounts.slice().sort((a,b)=>a.name.localeCompare(b.name,'fr')).map(a=>({v:a.id,l:`${a.name} · ${a.grade}`}))],show:v=>targetPill(v)},
+   {k:'grades',label:'Réservé aux grades (rien de coché = tout le monde)',type:'grades',show:v=>evPill({grades:v})},
    {k:'description',label:'Détails',type:'textarea'}],
    summary:l=>`${l.length} événement${l.length>1?'s':''}`}
 ];
@@ -918,7 +929,7 @@ async function boot(){
     if(!S.loaded){ S.loaded=true; restore(); route(); }
     else if(S.me){
       const a=S.accounts.find(x=>x.id===S.me.id);
-      if(!a||a.hash!==S.me.hash){ logout(); } else { S.me=a; if(accEl) renderAccounts(); }
+      if(!a||a.hash!==S.me.hash){ logout(); } else { const og=S.me.grade; S.me=a; if(accEl) renderAccounts(); if(og!==a.grade) app(); else if(EXTRA.includes(S.tab)) renderExtra(); }
     } else if(!document.querySelector('.gate [data-keep]')) route();
   },e=>{ clearTimeout(t); gate(h('div',{class:'panel'},h('h2',{},'Accès impossible'),h('p',{},errText(e)))); });
 }
@@ -934,12 +945,12 @@ function route(){
 function startData(){
   if(unsubs.length) return;
   unsubs=SECTIONS.map(s=>S.db.collection(s.id).orderBy('createdAt','desc').limit(500).onSnapshot(snap=>{
-    S.data[s.id]=snap.docs.map(x=>({id:x.id,...x.data()}));
-    S.dataErr=''; if(S.tab===s.id||S.tab==='home'||S.tab==='admin') renderList();
+    const rows=snap.docs.map(x=>({id:x.id,...x.data()})); if(s.id==='notes') splitNotes(rows); else S.data[s.id]=rows;
+    S.dataErr=''; if(S.tab===s.id||S.tab==='home'||S.tab==='admin'||(s.id==='notes'&&EXTRA.includes(S.tab))) renderList();
   },e=>{ S.dataErr=errText(e); renderList(); }));
 }
 function logout(){
-  unsubs.forEach(u=>u()); unsubs=[]; SECTIONS.forEach(s=>S.data[s.id]=[]);
+  unsubs.forEach(u=>u()); unsubs=[]; SECTIONS.forEach(s=>S.data[s.id]=[]); ['formation','mails','annonces'].forEach(k=>S.data[k]=[]);
   S.me=null; S.formOpen=false; S.editing=null; S.tab='home'; store('rp_session',null); route();
 }
 
@@ -1048,6 +1059,7 @@ function app(){
   lockScroll(false);
   document.body.classList.remove('is-gate');
   const tabs=[{id:'home',label:'Accueil',icon:'home'},...SECTIONS.map(s=>({id:s.id,label:s.label,icon:s.icon}))];
+  tabs.push({id:'email',label:'E-mail',icon:'mail'},{id:'effectif',label:'Effectif',icon:'team'}); if(canTrain()) tabs.push({id:'formation',label:'Formation',icon:'training'});
   if(me.role==='admin') tabs.push({id:'admin',label:'Administration',icon:'admin'});
   tabs.push({id:'settings',label:'Paramètres',icon:'settings',side:true});
   tabs.push({id:'identity',label:'Identité',icon:'id',side:true});
@@ -1089,7 +1101,7 @@ function app(){
   crumbItems.push(formLbl?h('button',{type:'button',onclick:()=>goTo(cur.id)},cur.label):h('span',{'aria-current':'page'},cur.label));
   if(formLbl){ crumbItems.push(h('span',{class:'sep','aria-hidden':'true'},'›'),h('span',{'aria-current':'page'},formLbl)); }
   const crumbs=S.tab==='home'?null:h('nav',{class:'crumbs','aria-label':'Fil d’Ariane'},crumbItems);
-  const main=h('main',{class:'wrap'},crumbs,head,S.tab==='admin'?adminView():S.tab==='settings'?settingsView():S.tab==='identity'?identityView():S.tab==='home'?homeView():sectionView(SECTIONS.find(s=>s.id===S.tab)));
+  const main=h('main',{class:'wrap'},crumbs,head,S.tab==='admin'?adminView():S.tab==='settings'?settingsView():S.tab==='identity'?identityView():S.tab==='home'?homeView():EXTRA.includes(S.tab)?extraView():sectionView(SECTIONS.find(s=>s.id===S.tab)));
   root.replaceChildren(band,main,foot(),scrim,drawer);
   if(S.tab!=='admin') renderList();
 }
@@ -1102,6 +1114,7 @@ function homeView(){
 }
 function renderHome(){
   if(!homeEl) return;
+  const ae=document.activeElement; if(ae&&homeEl.contains(ae)&&ae.tagName==='INPUT') return;
   const fines=S.data.fines, gav=S.data.gav, reports=S.data.reports;
   const due=fines.filter(x=>x.statut==='Impayée').reduce((a,x)=>a+(+x.montant||0),0);
   const open=gav.filter(x=>x.statut==='En cours');
@@ -1130,10 +1143,11 @@ function renderHome(){
   const upcoming=calVisible().filter(e=>dk(e.fin||e.debut)>=dk(Date.now()));
   const eventRow=d=>h('div',{class:'mrow'},
     h('div',{class:'m-main'},h('b',{},d.titre),h('small',{},d.lieu||'')),
-    h('div',{class:'m-side'},targetPill(d.cible),h('small',{},fmt(d.debut))));
+    h('div',{class:'m-side'},evPill(d),h('small',{},fmt(d.debut))));
   const items=[
     h('p',{class:'hello'},S.me.grade),
     S.dataErr?h('p',{class:'msg',role:'alert'},S.dataErr):null,
+    annoncesBlock(),
     h('div',{class:'stats'},
       stat(String(reports.length),'rapports','reports','reports'),
       stat(fmtEUR0.format(due),'amendes à régler','fines','fines'),
@@ -1168,6 +1182,7 @@ function visible(sec){
 function renderList(){
   if(S.tab==='home') return renderHome();
   if(S.tab==='admin') return renderMod();
+  if(EXTRA.includes(S.tab)) return renderExtra();
   if(!listEl) return;
   const sec=SECTIONS.find(s=>s.id===S.tab);
   if(sec.id==='calendar') return renderCalendar(sec);
@@ -1219,7 +1234,7 @@ function picThumb(src,onRemove){
 function dk(v){ const x=new Date(v); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); }
 function calVisible(){
   let l=S.data.calendar||[];
-  if(S.me.role!=='admin') l=l.filter(e=>!e.cible||e.cible==='all'||e.cible===S.me.id);
+  if(S.me.role!=='admin') l=l.filter(e=>{ const g=evGrades(e); if(g.length) return g.includes(S.me.grade); return !e.cible||e.cible==='all'||e.cible===S.me.id; });
   return l.slice().sort((a,b)=>String(a.debut).localeCompare(String(b.debut)));
 }
 function targetLabel(v){
@@ -1227,6 +1242,8 @@ function targetLabel(v){
   if(v===S.me.id&&S.me.role!=='admin') return 'Pour toi';
   const a=S.accounts.find(x=>x.id===v); return a?a.name:v;
 }
+const evGrades=e=>Array.isArray(e.grades)?e.grades:[];
+function evPill(e){ const g=evGrades(e); if(g.length) return h('span',{class:'pill warn'},g.map(gcode).join(', ')); return targetPill(e.cible); }
 function targetPill(v){ return h('span',{class:'pill '+((!v||v==='all')?'info':'warn')},targetLabel(v)); }
 function calendarView(sec){
   sumEl=h('div',{class:'sum'});
@@ -1259,7 +1276,7 @@ function renderCalendar(sec){
       'aria-label':fmtDay.format(d)+(list.length?`, ${list.length} événement${list.length>1?'s':''}`:''),
       onclick:()=>{ S.calDay=S.calDay===k?null:k; renderCalendar(sec); }},
       h('span',{class:'dn'},String(d.getDate())),
-      list.length?h('span',{class:'dots'},list.slice(0,3).map(e=>h('i',{class:e.cible&&e.cible!=='all'?'p':''})),list.length>3?h('em',{},'+'):null):null));
+      list.length?h('span',{class:'dots'},list.slice(0,3).map(e=>h('i',{class:(evGrades(e).length||(e.cible&&e.cible!=='all'))?'p':''})),list.length>3?h('em',{},'+'):null):null));
   }
   const title=new Intl.DateTimeFormat('fr-FR',{month:'long',year:'numeric'}).format(S.calMonth);
   const go=n=>{ S.calMonth=new Date(y,mo+n,1); S.calDay=null; renderCalendar(sec); };
@@ -1272,7 +1289,7 @@ function renderCalendar(sec){
     h('div',{class:'cal-grid'},['lun.','mar.','mer.','jeu.','ven.','sam.','dim.'].map(w=>h('div',{class:'cal-wd'},w)),cells),
     h('div',{class:'cal-leg'},
       h('span',{},h('i',{style:'background:var(--accent)'}),'Pour tout le monde'),
-      h('span',{},h('i',{style:'background:var(--c-calendar)'}),S.me.role==='admin'?'Pour une personne':'Pour toi')));
+      h('span',{},h('i',{style:'background:var(--c-calendar)'}),S.me.role==='admin'?'Pour certains grades':'Pour toi')));
   let shown,ttl;
   if(S.calDay){ const set=byDay[S.calDay]||[]; shown=evs.filter(e=>set.includes(e)); ttl='Le '+fmtDay.format(new Date(S.calDay+'T00:00')); }
   else { shown=evs.filter(e=>dk(e.fin||e.debut)>=today); ttl='À venir'; }
@@ -1313,7 +1330,7 @@ function card(sec,d){
     (d.photos&&d.photos.length)?h('div',{class:'pics'},d.photos.map((p,i)=>picThumb(p,S.me.role==='admin'?()=>S.db.doc(sec.id+'/'+d.id).update({photos:d.photos.filter((_,j)=>j!==i),updatedAt:Date.now()}).catch(err=>{S.dataErr=errText(err);renderList();}):null))):null,
     mine?h('div',{class:'rec-a'},
       h('button',{class:'btn ghost sm',onclick:()=>{S.editing=d.id;S.formOpen=true;app();window.scrollTo({top:0});}},'Modifier'),
-      delBtn(()=>S.db.doc(sec.id+'/'+d.id).delete().catch(err=>{S.dataErr=errText(err);renderList();}))):null);
+      delBtn(()=>{ if(sec.id==='calendar') postAnnonce(`Événement annulé : « ${d.titre} » prévu le ${whenFR(d.debut)}.`,'calendar'); return S.db.doc(sec.id+'/'+d.id).delete().catch(err=>{S.dataErr=errText(err);renderList();}); })):null);
   return el;
 }
 function delBtn(fn){
@@ -1336,8 +1353,20 @@ function formBlock(sec){
   const d=S.editing?(S.data[sec.id].find(x=>x.id===S.editing)||null):null;
   const msg=h('span',{class:'msg',role:'alert'});
   const form=h('form',{class:'form',novalidate:true});
+  let gradePick=()=>[];
   for(const f of sec.fields){
     if(f.hidden&&!d&&f.type!=='select') continue;
+    if(f.type==='grades'){
+      const sel=new Set(d&&Array.isArray(d.grades)?d.grades:[]), boxes=[];
+      const all=h('input',{type:'checkbox',checked:!sel.size});
+      all.addEventListener('change',()=>{ if(all.checked) boxes.forEach(b=>b.checked=false); else if(!boxes.some(b=>b.checked)) all.checked=true; });
+      form.append(h('div',{class:'wide gradepick'},h('label',{},f.label),h('label',{class:'chk'},all,'Tout le monde'),
+        GRADE_GROUPS.map(([g,l])=>h('details',{open:l.some(o=>sel.has(o))},h('summary',{},g),l.map(o=>{
+          const c=h('input',{type:'checkbox',checked:sel.has(o)}); c.addEventListener('change',()=>{ if(c.checked) all.checked=false; else if(!boxes.some(b=>b.checked)) all.checked=true; }); boxes.push(c);
+          return h('label',{class:'chk'},c,o); })))));
+      gradePick=()=>all.checked?[]:boxes.map((b,i)=>b.checked?ALLG[i]:null).filter(Boolean);
+      continue;
+    }
     const id=`f-${sec.id}-${f.k}`; let inp; const cur=d?d[f.k]:(f.def==='now'?nowLocal():undefined);
     if(f.type==='textarea') inp=h('textarea',{id,name:f.k},cur||'');
     else if(f.type==='select'){ const opts=(typeof f.options==='function'?f.options():f.options).map(o=>typeof o==='string'?{v:o,l:o}:o); inp=h('select',{id,name:f.k},opts.map(o=>h('option',{value:o.v},o.l))); inp.value=cur||opts[0].v; }
@@ -1369,6 +1398,7 @@ function formBlock(sec){
     if(sec.id==='calendar'&&vals.fin&&vals.fin<vals.debut) return msg.textContent='La fin doit être après le début.';
     if(sec.adminOnly&&S.me.role!=='admin') return msg.textContent='Seuls les administrateurs peuvent faire cela.';
     if(sec.id!=='calendar'){ if(pics.join('').length>850000) return msg.textContent='Les photos sont trop lourdes, retire-en une.'; vals.photos=pics; }
+    if(sec.id==='calendar'){ vals.grades=gradePick(); vals.cible='all'; }
     save.disabled=true; const now=Date.now();
     try{
       if(d) await S.db.doc(sec.id+'/'+d.id).update({...vals,updatedAt:now});
@@ -1377,11 +1407,196 @@ function formBlock(sec){
         if(sec.status&&!doc.statut) doc.statut=sec.status[0];
         await S.db.collection(sec.id).doc().set(doc);
       }
+      if(sec.id==='calendar') await postAnnonce(calAnn(vals,d),'calendar');
       S.formOpen=false; S.editing=null; app();
     }catch(err){ msg.textContent=errText(err); save.disabled=false; }
   });
   return h('section',{class:'panel formwrap'},h('h2',{},d?(sec.md||`Modifier le ${sec.one}`):(sec.nw||`Nouveau ${sec.one}`)),form);
 }
+
+/* ===================== extensions : annonces, formation, e-mail, effectif ===================== */
+ICONS.mail='M3 6h18v12H3z M3 7l9 7 9-7';
+ICONS.team='M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M3 19c.5-3 3-4.5 6-4.5s5.5 1.5 6 4.5 M17 11a2.5 2.5 0 1 0 0-5 M18 14.5c2 .4 3 1.8 3.5 4.5';
+ICONS.training='M12 4l9 4-9 4-9-4z M7 10.5V15c0 1.5 2.2 3 5 3s5-1.5 5-3v-4.5 M21 8v6';
+const EXTRA=['email','effectif','formation'];
+const ALLG=GRADE_GROUPS.flatMap(([,l])=>l);
+const gname=g=>String(g||'').replace(/^\[[^\]]+\]\s*/,'');
+const gcode=g=>(/^\[([^\]]+)\]/.exec(g)||[,g])[1];
+const canTrain=()=>!!S.me&&(S.me.role==='admin'||/^\[(DIR|CSG)\]/.test(S.me.grade||''));
+const mailOpen=new Set(); let extraEl=null;
+const whenFR=ts=>{ const x=new Date(ts); return isNaN(x)?String(ts):x.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+' à '+x.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}); };
+const kindDocs=k=>S.data[k]||[];
+/* ces fiches sont rangées dans la collection « notes » (champ kind) pour rester compatibles avec le serveur */
+function splitNotes(rows){ const n=[],f=[],m=[],a=[]; rows.forEach(d=>{ if(d.kind==='formation') f.push(d); else if(d.kind==='mail') m.push(d); else if(d.kind==='annonce') a.push(d); else n.push(d); }); S.data.notes=n; S.data.formation=f; S.data.mails=m; S.data.annonces=a; }
+const addDoc=o=>S.db.collection('notes').doc().set({...o,createdAt:Date.now(),author:S.me.id,authorName:`${S.me.name} (${S.me.grade})`});
+const updDoc=(id,v)=>S.db.doc('notes/'+id).update({...v,updatedAt:Date.now()});
+const rmDoc=id=>S.db.doc('notes/'+id).delete();
+const postAnnonce=(texte,type)=>addDoc({kind:'annonce',texte,type:type||'info'}).catch(()=>{});
+const failTxt=e=>{ S.dataErr=errText(e); renderExtra(); };
+
+function extraView(){
+  listEl=null; sumEl=null; accEl=null; calEl=null; homeEl=null;
+  const top=S.tab==='email'?mailTop():S.tab==='formation'?formationTop():h('div',{});
+  extraEl=h('div',{class:'ext list'});
+  return h('div',{style:'padding-top:4px'},top,extraEl);
+}
+function renderExtra(){
+  if(!extraEl||!extraEl.isConnected) return;
+  const a=document.activeElement; if(a&&extraEl.contains(a)&&/^(TEXTAREA|INPUT)$/.test(a.tagName)) return;
+  ({email:renderMail,effectif:renderEffectif,formation:renderFormation})[S.tab]();
+  if(S.dataErr) extraEl.prepend(h('p',{class:'msg',role:'alert'},S.dataErr));
+}
+
+/* ---------- annonces (accueil) ---------- */
+function annoncesBlock(){
+  const l=kindDocs('annonces').slice(0,6), admin=S.me.role==='admin';
+  const inp=h('input',{type:'text',maxlength:'240',placeholder:'Écrire une annonce…','aria-label':'Nouvelle annonce'});
+  const send=h('button',{class:'btn sm',type:'button',onclick:async()=>{ const t=inp.value.trim(); if(!t) return; await postAnnonce(t,'info'); inp.value=''; }},'Publier');
+  return h('section',{class:'panel'},
+    h('div',{class:'blk-h'},h('h3',{},'Annonces')),
+    admin?h('div',{class:'ann-new'},inp,send):null,
+    l.length?h('div',{class:'mini'},l.map(d=>h('div',{class:'mrow'},
+      h('div',{class:'m-main'},h('b',{},d.texte),h('small',{},d.type==='info'?(d.authorName||''):'')),
+      h('div',{class:'m-side'},h('small',{},fmt(d.createdAt)),admin?delBtn(()=>rmDoc(d.id).catch(failTxt)):null)))):h('p',{class:'empty-s'},'Aucune annonce pour le moment.'));
+}
+
+/* ---------- calendrier : annonces automatiques ---------- */
+function calAnn(v,old){
+  const who=v.grades&&v.grades.length?` (réservé aux grades : ${v.grades.map(gcode).join(', ')})`:'';
+  let t;
+  if(!old) t=`Nouvel événement : « ${v.titre} » le ${whenFR(v.debut)}`;
+  else if(old.debut===v.debut&&(old.fin||'')===(v.fin||'')) t=`Événement mis à jour : « ${v.titre} » · ${whenFR(v.debut)}`;
+  else t=`Changement de date et d’heure : « ${v.titre} » · nouvelle date : ${whenFR(v.debut)}`;
+  if(v.fin) t+=`, fin le ${whenFR(v.fin)}`;
+  if(v.lieu) t+=` · ${v.lieu}`;
+  return t+who+'.';
+}
+
+/* ---------- formation ---------- */
+const ST_TONE={'Accepté':'ok','Refusé':'bad','En attente de réponse':'warn'};
+function formationTop(){
+  if(!canTrain()) return h('p',{class:'msg',role:'alert'},'Accès réservé au directeur général, aux commissaires généraux et aux administrateurs.');
+  const open=!!S.trainOpen;
+  const btn=h('button',{class:'btn',onclick:()=>{ S.trainOpen=!S.trainOpen; app(); }},open?null:ico('training',16),open?'Fermer':'Formation');
+  const parts=[h('div',{class:'bar'},h('div',{class:'sum'},'Suivi des formations et des promotions'),btn)];
+  if(open){
+    const msg=h('p',{class:'msg',role:'alert'});
+    const people=S.accounts.slice().sort((a,b)=>(ALLG.indexOf(a.grade)<0?99:ALLG.indexOf(a.grade))-(ALLG.indexOf(b.grade)<0?99:ALLG.indexOf(b.grade))||a.name.localeCompare(b.name,'fr'));
+    parts.push(h('section',{class:'panel'},h('h2',{class:'admin-h'},'Choisir un agent'),
+      h('p',{class:'set-note'},'Grade actuel de chaque agent et grade visé (le grade juste au-dessus par défaut).'),msg,
+      h('div',{class:'mini'},people.map(a=>{
+        const i=ALLG.indexOf(a.grade), up=i>0?ALLG.slice(0,i).reverse():[];
+        const sel=h('select',{'aria-label':'Grade visé pour '+a.name},up.map(g=>h('option',{value:g},g)));
+        const go=h('button',{class:'btn sm',type:'button',onclick:async()=>{
+          if(kindDocs('formation').some(f=>f.joueurId===a.id&&f.statut==='En attente de réponse')){ msg.textContent=`${a.name} a déjà une formation en attente de réponse.`; return; }
+          go.disabled=true;
+          try{ await addDoc({kind:'formation',joueurId:a.id,joueur:a.name,gradeActuel:a.grade,gradeVise:sel.value,formateur:S.me.name,notesPos:'',notesNeg:'',statut:'En attente de réponse'}); S.trainOpen=false; app(); }
+          catch(e){ msg.textContent=errText(e); go.disabled=false; }
+        }},'Début de formation');
+        return h('div',{class:'mrow trow'},
+          h('div',{class:'m-main',style:'display:flex;gap:10px;align-items:center'},avatarEl(a),h('div',{},h('b',{},a.name),h('br'),gradeBadge(a.grade))),
+          up.length?h('div',{class:'m-side trow-r'},sel,go):h('small',{},'Grade maximum'));
+      }))));
+  }
+  return h('div',{},parts);
+}
+function renderFormation(){
+  if(!canTrain()){ extraEl.replaceChildren(); return; }
+  const l=kindDocs('formation');
+  extraEl.replaceChildren(...(l.length?l.map(formCard):[h('div',{class:'empty'},ico('training'),h('p',{},'Aucune formation. Utilise « Formation » puis « Début de formation » pour en lancer une.'))]));
+}
+function formCard(d){
+  const sel=h('select',{class:'pill '+(ST_TONE[d.statut]||'warn'),'aria-label':'Statut'},['En attente de réponse','Accepté','Refusé'].map(o=>h('option',{value:o},o)));
+  sel.value=d.statut||'En attente de réponse';
+  sel.onchange=async()=>{ const v=sel.value; try{
+    const upd={statut:v};
+    if(v==='Accepté'&&!d.promu){
+      await S.db.doc('accounts/'+d.joueurId).update({grade:d.gradeVise});
+      upd.promu=true;
+      await postAnnonce(`Félicitations à l’agent ${d.joueur} pour sa promotion au grade de ${gname(d.gradeVise)} !`,'promo');
+    }
+    await updDoc(d.id,upd);
+  }catch(e){ failTxt(e); } };
+  const frm=h('input',{type:'text',id:'fm-f-'+d.id,value:d.formateur||''});
+  const pos=h('textarea',{id:'fm-p-'+d.id},d.notesPos||''), neg=h('textarea',{id:'fm-n-'+d.id},d.notesNeg||'');
+  const ok=h('span',{class:'msg ok'});
+  const save=h('button',{class:'btn sm',type:'button',onclick:async()=>{ try{ await updDoc(d.id,{formateur:frm.value.trim(),notesPos:pos.value.trim(),notesNeg:neg.value.trim()}); ok.textContent='Enregistré.'; }catch(e){ failTxt(e); } }},'Enregistrer les notes');
+  return h('article',{class:'rec'},
+    h('div',{class:'rec-h'},h('div',{class:'rec-id'},h('span',{class:'ref'},'Formation'),h('h3',{},d.joueur||'?')),h('div',{class:'rec-side'},sel)),
+    h('p',{class:'rec-meta'},gradeBadge(d.gradeActuel),' → ',gradeBadge(d.gradeVise),` · lancée le ${fmt(d.createdAt)}`),
+    h('div',{class:'form'},
+      h('div',{class:'wide'},h('label',{for:'fm-f-'+d.id},'Formateur'),frm),
+      h('div',{class:'wide fnotes'},h('div',{},h('label',{for:'fm-p-'+d.id},'Notes positives'),pos),h('div',{},h('label',{for:'fm-n-'+d.id},'Notes négatives'),neg))),
+    h('div',{class:'rec-a'},save,delBtn(()=>rmDoc(d.id).catch(failTxt)),ok));
+}
+
+/* ---------- e-mail ---------- */
+function mailTop(){
+  const box=S.mailBox||'in';
+  const seg=(v,l)=>h('button',{type:'button',class:'seg'+(box===v?' on':''),'aria-pressed':String(box===v),onclick:()=>{ S.mailBox=v; S.mailForm=false; app(); }},l);
+  const btn=h('button',{class:'btn',onclick:()=>{ S.mailForm=!S.mailForm; S.mailTo=null; S.mailSubj=''; app(); }},S.mailForm?null:ico('plus',16),S.mailForm?'Fermer':'Nouveau message');
+  const parts=[h('div',{class:'bar'},h('div',{class:'seg-group',role:'group','aria-label':'Boîte'},seg('in','Réception'),seg('sent','Envoyés')),btn)];
+  if(S.mailForm){
+    const msg=h('span',{class:'msg',role:'alert'});
+    const to=h('select',{id:'m-to',name:'to'},S.accounts.filter(a=>a.id!==S.me.id).sort((a,b)=>a.name.localeCompare(b.name,'fr')).map(a=>h('option',{value:a.id},`${a.name} · ${a.grade}`)));
+    if(S.mailTo) to.value=S.mailTo;
+    const f=h('form',{class:'form',novalidate:true,onsubmit:async e=>{
+      e.preventDefault(); msg.textContent='';
+      const o=f.objet.value.trim(), t=f.texte.value.trim(), a=S.accounts.find(x=>x.id===to.value);
+      if(!a) return msg.textContent='Choisis un destinataire.';
+      if(!o||!t) return msg.textContent='L’objet et le message sont obligatoires.';
+      try{ await addDoc({kind:'mail',de:S.me.id,deNom:S.me.name,a:a.id,aNom:a.name,objet:o,texte:t,lu:false,hidden:[]}); S.mailForm=false; S.mailBox='sent'; app(); }
+      catch(err){ msg.textContent=errText(err); }
+    }},
+      h('div',{},h('label',{for:'m-to'},'Destinataire'),to),
+      h('div',{},h('label',{for:'m-obj'},'Objet'),h('input',{id:'m-obj',name:'objet',type:'text',maxlength:'120',autocomplete:'off',value:S.mailSubj||''})),
+      h('div',{class:'wide'},h('label',{for:'m-txt'},'Message'),h('textarea',{id:'m-txt',name:'texte',maxlength:'4000'})),
+      h('div',{class:'actions'},h('button',{class:'btn',type:'submit'},'Envoyer'),msg));
+    parts.push(h('section',{class:'panel formwrap'},h('h2',{},'Nouveau message'),f));
+  }
+  return h('div',{},parts);
+}
+function renderMail(){
+  const me=S.me.id, box=S.mailBox||'in';
+  const l=kindDocs('mails').filter(m=>(box==='in'?m.a===me:m.de===me)&&!(m.hidden||[]).includes(me));
+  extraEl.replaceChildren(...(l.length?l.map(m=>mailCard(m,box)):[h('div',{class:'empty'},ico('mail'),h('p',{},box==='in'?'Aucun message reçu.':'Aucun message envoyé.'))]));
+}
+function mailCard(m,box){
+  const unread=box==='in'&&!m.lu;
+  const body=h('div',{class:'mail-b'},h('p',{class:'long'},m.texte),
+    h('div',{class:'rec-a'},
+      box==='in'?h('button',{class:'btn ghost sm',onclick:()=>{ S.mailForm=true; S.mailTo=m.de; S.mailSubj=/^Re:/i.test(m.objet)?m.objet:'Re: '+m.objet; app(); window.scrollTo({top:0}); }},'Répondre'):null,
+      delBtn(()=>updDoc(m.id,{hidden:[...(m.hidden||[]),S.me.id]}).catch(failTxt))));
+  const det=h('details',{class:'rec mail'+(unread?' new':'')},
+    h('summary',{},h('b',{},m.objet),unread?h('span',{class:'pill warn'},'Nouveau'):null,h('small',{},box==='in'?`De ${m.deNom}`:`À ${m.aNom}`,' · ',fmt(m.createdAt))),body);
+  det.open=mailOpen.has(m.id);
+  det.addEventListener('toggle',()=>{ if(det.open){ mailOpen.add(m.id); if(unread) updDoc(m.id,{lu:true}).catch(()=>{}); } else mailOpen.delete(m.id); });
+  return det;
+}
+let adminMsgEl=null;
+function renderAdminMail(){
+  if(!adminMsgEl||!adminMsgEl.isConnected) return;
+  const l=kindDocs('mails');
+  adminMsgEl.replaceChildren(...(l.length?l.slice(0,60).map(m=>h('div',{class:'modrow'},
+    h('div',{class:'id'},h('b',{},`${m.deNom} → ${m.aNom} : ${m.objet}`),h('small',{},fmt(m.createdAt)+((m.hidden||[]).length?' · supprimé par un joueur':'')),h('small',{style:'white-space:pre-wrap'},m.texte)),
+    delBtn(()=>rmDoc(m.id).catch(failTxt)))):[h('p',{class:'empty-s'},'Aucun message pour le moment.')]));
+}
+
+/* ---------- effectif ---------- */
+function renderEffectif(){
+  const acc=S.accounts.slice().sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+  const known=new Set(ALLG), others=acc.filter(a=>!known.has(a.grade));
+  const chips=l=>h('div',{class:'chips'},l.map(a=>h('span',{class:'chip'},avatarEl(a),a.name,a.matricule?h('small',{},' · '+a.matricule):null)));
+  const blocks=GRADE_GROUPS.map(([g,grades])=>{
+    const rows=grades.map(gr=>({gr,l:acc.filter(a=>a.grade===gr)})).filter(x=>x.l.length);
+    const n=rows.reduce((s,x)=>s+x.l.length,0);
+    return h('section',{class:'panel'},h('div',{class:'blk-h'},h('h3',{},g),h('span',{class:'pill info'},n+' agent'+(n>1?'s':''))),
+      rows.length?rows.map(x=>h('div',{class:'eff-row'},h('div',{class:'eff-g'},gradeBadge(x.gr),h('b',{},gname(x.gr)),h('small',{},x.l.length)),chips(x.l))):h('p',{class:'empty-s'},'Aucun agent dans ce corps.'));
+  });
+  if(others.length) blocks.push(h('section',{class:'panel'},h('div',{class:'blk-h'},h('h3',{},'Autres'),h('span',{class:'pill info'},others.length)),chips(others)));
+  extraEl.replaceChildren(h('p',{class:'set-note'},`Effectif total : ${acc.length} agent${acc.length>1?'s':''}`),...blocks);
+}
+/* ===================== fin extensions ===================== */
 
 /* ---------- paramètres ---------- */
 function settingsView(){
@@ -1443,9 +1658,13 @@ function adminView(){
     h('h2',{class:'admin-h',style:'margin-top:26px'},'Comptes existants'),accEl,
     h('h2',{class:'admin-h',style:'margin-top:26px'},'Modération'),
     h('p',{class:'set-note',style:'margin:6px 0 0'},'Les 40 dernières fiches, tous onglets confondus. Supprime ce qui est troll ou hors-sujet ; supprime le compte de l’auteur dans « Comptes existants » s’il récidive.'),
-    modEl=h('div',{class:'accounts'}));
+    modEl=h('div',{class:'accounts'}),
+    h('h2',{class:'admin-h',style:'margin-top:26px'},'Messages entre joueurs'),
+    h('p',{class:'set-note',style:'margin:6px 0 0'},'Tous les e-mails échangés, y compris ceux supprimés par les joueurs.'),
+    adminMsgEl=h('div',{class:'accounts'}));
 }
 function renderMod(){
+  renderAdminMail();
   if(!modEl||!modEl.isConnected) return;
   const all=[];
   SECTIONS.filter(x=>x.id!=='calendar').forEach(sec=>(S.data[sec.id]||[]).forEach(d=>{ if(sec.id==='notes'&&d.visibilite==='Privée') return; all.push({sec,d}); }));
