@@ -735,8 +735,49 @@ async function saveAvatar(url){
   S.me={...S.me,photo:url,photoAsked:true};
 }
 const sendAvatar=async du=>S.db.uploadPhoto?S.db.uploadPhoto(du):du;
+async function saveCode(newCode){
+  const old=S.me, salt=rid(), hash=await sha(salt+newCode);
+  /* on met à jour la session locale avant l'écriture pour que l'écoute temps réel ne déconnecte pas l'utilisateur */
+  S.me={...old,salt,hash,codeAsked:true}; store('rp_session',JSON.stringify({id:S.me.id,hash}));
+  try{ await S.db.doc('accounts/'+old.id).update({salt,hash,codeAsked:true}); }
+  catch(e){ S.me=old; store('rp_session',JSON.stringify({id:old.id,hash:old.hash})); throw e; }
+}
+function codeForm(onDone,onSkip){
+  const msg=h('p',{class:'msg',role:'alert'});
+  const f=h('form',{class:'form',novalidate:true,onsubmit:async e=>{ e.preventDefault(); msg.className='msg'; msg.textContent='';
+      const a=f.nc.value, b=f.nc2.value;
+      if(a.length<4) return msg.textContent='Le code doit faire au moins 4 caractères.';
+      if(a!==b) return msg.textContent='Les deux codes ne sont pas identiques.';
+      msg.textContent='Enregistrement…';
+      try{ await saveCode(a); msg.className='msg ok'; msg.textContent='Code modifié.'; f.reset(); onDone&&onDone(); }
+      catch(err){ msg.className='msg'; msg.textContent=errText(err)||'Impossible de modifier le code.'; }
+    }},
+    h('div',{},h('label',{for:'nc-1'},'Nouveau code secret'),h('input',{id:'nc-1',name:'nc',type:'password',autocomplete:'new-password',autocapitalize:'none',spellcheck:'false'})),
+    h('div',{},h('label',{for:'nc-2'},'Confirmer le code'),h('input',{id:'nc-2',name:'nc2',type:'password',autocomplete:'new-password',autocapitalize:'none',spellcheck:'false'})),
+    h('div',{class:'btns'},h('button',{class:'btn',type:'submit'},'Enregistrer le nouveau code'),onSkip?h('button',{class:'btn ghost',type:'button',onclick:onSkip},'Garder le code actuel'):null),
+    msg);
+  return f;
+}
+async function skipCode(){ try{ await S.db.doc('accounts/'+S.me.id).update({codeAsked:true}); S.me={...S.me,codeAsked:true}; }catch(e){} }
+function askCode(){
+  if(!S.me||S.me.codeAsked||document.querySelector('.modal-code')) return;
+  const bg=h('div',{class:'modal-bg modal-code'});
+  const close=()=>{ bg.remove(); setTimeout(askPhoto,200); };
+  const box=h('div',{class:'modal',role:'dialog','aria-modal':'true','aria-labelledby':'code-t'},
+    h('h2',{id:'code-t'},'Choisis ton code secret'),
+    h('p',{},'C’est ta première connexion. Le code que t’a donné ton administrateur peut être remplacé par un code que toi seul connais. Tu pourras le changer plus tard dans Paramètres.'),
+    codeForm(()=>setTimeout(close,900),async()=>{ await skipCode(); close(); }));
+  bg.append(box); document.body.append(bg);
+  const i=box.querySelector('input'); if(i) i.focus();
+}
+function codeSection(){
+  return h('section',{class:'panel'},
+    h('h2',{class:'admin-h'},'Code secret'),
+    h('p',{class:'set-note'},'Choisis un nouveau code pour te connecter (4 caractères minimum).'),
+    codeForm());
+}
 function askPhoto(){
-  if(!S.me||S.me.photoAsked||document.querySelector('.modal-ask')) return;
+  if(!S.me||S.me.photoAsked||document.querySelector('.modal-ask,.modal-code')) return;
   let pending=null;
   const msg=h('p',{class:'msg',role:'alert'});
   const box=h('div',{class:'modal',role:'dialog','aria-modal':'true','aria-labelledby':'ask-t'});
@@ -839,7 +880,7 @@ function restore(){
   try{ const s=JSON.parse(raw); const a=S.accounts.find(x=>x.id===s.id); if(a&&a.hash===s.hash) S.me=a; }catch(e){}
 }
 function route(){
-  if(S.me){ const first=!splashDone; startData(); app(); splash(); if(!S.me.photoAsked) setTimeout(askPhoto,first?3300:300); }
+  if(S.me){ const first=!splashDone; startData(); app(); splash(); if(!S.me.codeAsked) setTimeout(askCode,first?3300:300); else if(!S.me.photoAsked) setTimeout(askPhoto,first?3300:300); }
   else if(S.accounts.length===0) setup();
   else login();
 }
@@ -876,7 +917,7 @@ function setup(){
       if(!IDRE.test(login)) return msg.textContent='Identifiant : 3 à 30 caractères (lettres, chiffres, point, tiret).';
       if(!name) return msg.textContent='Indique ton nom RP.';
       if(code.length<4) return msg.textContent='Le code doit faire au moins 4 caractères.';
-      try{ const acc=await createAccount({login,name,grade:f.grade.value,matricule:'',code,role:'admin'}); await doLogin(login,code,acc); }catch(err){ msg.textContent=errText(err); }
+      try{ const acc=await createAccount({login,name,grade:f.grade.value,matricule:'',code,role:'admin',codeAsked:true}); await doLogin(login,code,acc); }catch(err){ msg.textContent=errText(err); }
     }},
     field('Identifiant','login','text'), field('Nom RP (ex. Jean Martin)','nom','text'), h('div',{},h('label',{for:'g-grade'},'Grade'),gradeSelect('g-grade','grade','[DIR] Directeur général')), field('Code secret','code','password'),
     h('button',{class:'btn',type:'submit'},'Créer le compte administrateur'), msg);
@@ -901,11 +942,11 @@ async function doLogin(id,code,acc){
   if(await sha(a.salt+code)!==a.hash) return false;
   S.me=a; store('rp_session',JSON.stringify({id:a.id,hash:a.hash})); route(); return true;
 }
-async function createAccount({login,name,grade,matricule,code,role}){
+async function createAccount({login,name,grade,matricule,code,role,codeAsked=false}){
   const ref=S.db.doc('accounts/'+login);
   if((await ref.get()).exists) throw {code:'exists'};
   const salt=rid();
-  const acc={login,name,grade,matricule,role,salt,hash:await sha(salt+code),createdAt:Date.now()};
+  const acc={login,name,grade,matricule,role,salt,hash:await sha(salt+code),codeAsked,createdAt:Date.now()};
   await ref.set(acc); return {id:login,...acc};
 }
 
@@ -1317,6 +1358,7 @@ function settingsView(){
       h('div',{class:'acct'},avatarEl(me,'big'),h('div',{},h('b',{},me.name),h('small',{},me.grade))),
       h('dl',{class:'rows'},rows.filter(Boolean))),
     photoSection(),
+    codeSection(),
     h('section',{class:'panel'},
       h('h2',{class:'admin-h'},'Apparence'),
       h('p',{class:'set-note'},'Choisis l’affichage du site sur cet appareil. Automatique suit le réglage de ton appareil.'),
@@ -1373,7 +1415,7 @@ function renderAccounts(){
     const code=h('input',{type:'text',placeholder:'Nouveau code','aria-label':'Nouveau code pour '+a.name,autocomplete:'off',hidden:true});
     const ok=h('button',{class:'btn sm',hidden:true,onclick:async()=>{
       if(code.value.length<4) return;
-      const salt=rid(); try{ await S.db.doc('accounts/'+a.id).update({salt,hash:await sha(salt+code.value)}); }catch(err){ code.value=''; code.placeholder='Échec'; }
+      const salt=rid(); try{ await S.db.doc('accounts/'+a.id).update({salt,hash:await sha(salt+code.value),codeAsked:false}); }catch(err){ code.value=''; code.placeholder='Échec'; }
     }},'Valider');
     const me=a.id===S.me.id;
     return h('div',{class:'acc'},
