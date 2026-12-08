@@ -739,21 +739,33 @@ async function saveAvatar(url,roblox){
 async function robloxPhoto(name){
   const user=String(name||'').trim().replace(/^@+/,'');
   if(!/^[A-Za-z0-9_]{3,20}$/.test(user)) throw {code:'rbx_name'};
-  let lastErr=null;
+  /* 1) via le serveur du site (fiable) */
+  try{
+    const r=await fetch('/.netlify/functions/roblox?user='+encodeURIComponent(user),{cache:'no-store'});
+    const ct=r.headers.get('content-type')||'';
+    if(ct.includes('application/json')){
+      const j=await r.json();
+      if(r.ok&&j.image) return {name:j.name,blob:await (await fetch(j.image)).blob()};
+      if(j.error==='notfound') throw {code:'rbx_notfound'};
+      if(j.error==='nophoto') throw {code:'rbx_nophoto'};
+      if(j.error==='name') throw {code:'rbx_name'};
+    }
+  }catch(e){ if(e&&e.code&&String(e.code).startsWith('rbx')) throw e; }
+  /* 2) en secours, directement depuis le navigateur via un miroir */
   for(const host of ['roproxy.com','roblox.com']){
     try{
       const r1=await fetch(`https://users.${host}/v1/usernames/users`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({usernames:[user],excludeBannedUsers:true})});
-      if(!r1.ok) throw new Error('users');
+      if(!r1.ok) continue;
       const u=((await r1.json()).data||[])[0]; if(!u) throw {code:'rbx_notfound'};
       const r2=await fetch(`https://thumbnails.${host}/v1/users/avatar-headshot?userIds=${u.id}&size=150x150&format=Png&isCircular=false`);
-      if(!r2.ok) throw new Error('thumb');
+      if(!r2.ok) continue;
       const t=((await r2.json()).data||[])[0];
       if(!t||t.state!=='Completed'||!t.imageUrl) throw {code:'rbx_nophoto'};
-      const r3=await fetch(t.imageUrl); if(!r3.ok) throw new Error('img');
+      const r3=await fetch(t.imageUrl); if(!r3.ok) continue;
       return {name:u.name,blob:await r3.blob()};
-    }catch(e){ if(e&&(e.code==='rbx_notfound'||e.code==='rbx_nophoto')) throw e; lastErr=e; }
+    }catch(e){ if(e&&e.code&&String(e.code).startsWith('rbx')) throw e; }
   }
-  throw lastErr||new Error('rbx');
+  throw {code:'rbx_net'};
 }
 const rbxErr=e=>e&&e.code==='rbx_name'?'Pseudo Roblox invalide (3 à 20 caractères : lettres, chiffres, _).':e&&e.code==='rbx_notfound'?'Aucun joueur Roblox avec ce pseudo.':e&&e.code==='rbx_nophoto'?'La photo de ce joueur n’est pas disponible pour le moment, réessaie plus tard.':'Impossible de joindre Roblox pour le moment. Réessaie plus tard.';
 const sendAvatar=async du=>S.db.uploadPhoto?S.db.uploadPhoto(du):du;
@@ -829,9 +841,10 @@ function askPhoto(){
 function photoSection(){
   const me=S.me, msg=h('p',{class:'msg',role:'alert'});
   const inp=h('input',{type:'text',id:'rbx-set',value:me.roblox?'@'+me.roblox:'',placeholder:'@TonPseudoRoblox','aria-label':'Pseudo Roblox',autocomplete:'off',autocapitalize:'none',spellcheck:'false'});
-  const sync=async()=>{ msg.className='msg'; msg.textContent='Recherche…';
-    try{ const r=await robloxPhoto(inp.value); await saveAvatar(await sendAvatar(await compressAvatar(r.blob)),r.name); app(); }
-    catch(e){ msg.textContent=e&&e.code&&e.code.startsWith('rbx')?rbxErr(e):(errText(e)||rbxErr(e)); } };
+  const sync=async()=>{ msg.className='msg'; msg.textContent='Recherche…'; let r,du;
+    try{ r=await robloxPhoto(inp.value); du=await compressAvatar(r.blob); }catch(e){ msg.textContent=rbxErr(e); return; }
+    msg.textContent='Enregistrement…';
+    try{ await saveAvatar(await sendAvatar(du),r.name); app(); }catch(e){ msg.textContent='Photo trouvée mais enregistrement impossible : '+errText(e); } };
   const onFile=async f=>{ msg.textContent='Envoi…'; try{ await saveAvatar(await sendAvatar(await compressAvatar(f))); app(); }catch(e){ msg.textContent=errText(e)||'Impossible d’enregistrer la photo.'; } };
   let armed=false;
   const del=h('button',{class:'btn danger',type:'button',onclick:async()=>{
