@@ -448,6 +448,105 @@ body.is-gate{background:radial-gradient(120% 70% at 50% 0%,var(--navy-2) 0%,var(
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chip{display:inline-flex;gap:8px;align-items:center;background:var(--panel-2);border:1px solid var(--line);border-radius:99px;padding:4px 12px 4px 4px;font-size:.85rem}
 </style>
 
+
+<style id="dash-theme">
+/* Style « tableau de bord sombre » : barre latérale fixe (≥900px), menu coulissant conservé sur mobile, cartes bleu nuit à liseré coloré */
+:root:not([data-theme="light"]){
+  --bg:#020b1a; --panel:#031225; --panel-2:#020d1c; --ink:#f1f5fb; --muted:#8693a8; --line:#0f2038; --line-2:#0c1a30; --field:#020a17; --hover:#0a1b33;
+  --navy:#020b1a; --navy-2:#04152b; --accent:#3b82f6; --accent-ink:#fff; --accent-soft:#0c2349;
+  --shadow:none; --shadow-up:0 8px 24px rgba(0,0,0,.45); color-scheme:dark;
+}
+:root:not([data-theme="light"]) body{font-family:'Inter',system-ui,sans-serif}
+:root:not([data-theme="light"]) body:not(.is-gate)::before,:root:not([data-theme="light"]) body:not(.is-gate)::after{display:none}
+:root:not([data-theme="light"]) body:not(.is-gate){background:radial-gradient(60% 40% at 0% 60%,rgba(40,70,130,.18),transparent),#020b1a}
+h1,h2,h3{font-family:'Inter',system-ui,sans-serif;font-weight:700;letter-spacing:0;text-transform:none!important}
+
+/* en-tête : barre fine façon « Dashboard Overview » */
+.band{background:#020b1a;border-bottom:1px solid var(--line)}
+.band::before,.band::after{display:none}
+.band .top{padding-block:12px}
+.brand h1{font-size:1.25rem;letter-spacing:0}
+.brand .rf{display:none}
+.avatar{border-color:var(--line)}
+.who .role{background:#1d4ed8;color:#fff;border-radius:6px}
+.out-btn,.burger{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.tabs{display:none!important}
+
+/* titres de page */
+.page-title{font-size:1.5rem;padding-top:22px}
+.page-title.big{font-size:clamp(1.8rem,6vw,2.4rem)}
+.kicker{font-family:'Inter',sans-serif;letter-spacing:.02em;text-transform:none}
+.blk-h h3,.admin-h,.formwrap h2,.cal-h h3,.cal-list-h h3{font-size:1.1rem;text-transform:none;letter-spacing:0}
+.blk-h,.formwrap h2{padding-left:12px;border-left:3px solid var(--accent)}
+.formwrap h2{border-bottom:0;padding-bottom:0}
+
+/* cartes */
+.panel,.rec,.acc,.modrow,.dirrow,.empty{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:none}
+.panel{padding:22px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px}
+.stat{background:#02101f;border:1px solid var(--line);border-bottom:4px solid var(--sc,#38bdf8);border-radius:14px;padding:14px 14px 12px;gap:10px;box-shadow:none}
+.stat:nth-child(6n+1){--sc:#38bdf8}.stat:nth-child(6n+2){--sc:#818cf8}.stat:nth-child(6n+3){--sc:#4ade80}
+.stat:nth-child(6n+4){--sc:#fb7185}.stat:nth-child(6n+5){--sc:#fb923c}.stat:nth-child(6n){--sc:#f472b6}
+.stat b{font-family:'Inter',sans-serif;font-size:2.1rem;font-weight:600}
+.stat span.l{order:-1;color:var(--ink);opacity:.85;font-size:.82rem}
+.stat .ico{color:var(--sc)}
+.stat:hover,.rec:hover{border-color:#1d3a66;background:var(--panel)}
+.stat:hover{border-bottom-color:var(--sc)}
+.rec-h h3{font-size:1.15rem}
+.num,.count{font-family:'Inter',sans-serif}
+.rows{border-top-color:var(--line)}
+.rows dt,.long b{text-transform:none;letter-spacing:.02em;font-size:.72rem}
+.long{background:#020d1c;border-color:var(--line)}
+.stamp{font-family:'Inter',sans-serif;font-size:.72rem;letter-spacing:.08em}
+.hello{background:var(--panel);border-radius:10px;font-family:'Inter',sans-serif}
+.crumbs,.bar .sum{font-family:'Inter',sans-serif}
+.day{background:#020d1c;border-color:var(--line)}
+
+/* champs et boutons : boutons blancs à texte sombre comme sur la maquette */
+input,select,textarea{background:#020a17;border:1px solid var(--line);border-radius:10px}
+.btn{background:#fff;color:#0a1226;border-radius:10px;box-shadow:none;font-weight:600}
+.btn:hover{filter:none;background:#e6ebf5}
+.btn.ghost{background:transparent;color:#fff;border:1px solid #cdd6e6}
+.btn.ghost:hover{background:rgba(255,255,255,.08)}
+.btn.danger{background:transparent}
+.seg.on{background:#fff;color:#0a1226}
+.pill{border-radius:8px}
+
+/* menu : même rendu en tiroir (mobile) et en barre latérale (desktop) */
+.drawer{background:#020b1a;border-right:1px solid var(--line);border-radius:0;box-shadow:12px 0 40px rgba(0,0,0,.5)}
+.d-card{background:transparent;padding:6px 40px 14px 8px;margin:0 0 6px}
+.d-card::before,.d-card::after{display:none}
+.drawer .d-lbl,.drawer-h{text-transform:none;letter-spacing:.04em}
+.drawer .item{color:#e6ebf5;border-radius:10px;padding:12px 14px;font-weight:500}
+.drawer .item .ico{background:none;padding:0;width:22px;height:22px;color:#c7d0e0}
+.drawer .item:hover{background:rgba(255,255,255,.06)}
+.drawer .item[aria-current="page"]{background:#fff;color:#0a1226;font-weight:600}
+.drawer .item[aria-current="page"] .ico{background:none;color:#0a1226}
+.drawer .item.out{background:#0a1626;color:#fff}
+.drawer .item.out .ico{color:#fff;background:none}
+.drawer .set{border-top:1px solid var(--line);border-radius:10px}
+
+/* scrollbar fine et sombre */
+html{scrollbar-color:#233652 #020b1a}
+*::-webkit-scrollbar{width:10px;height:10px}
+*::-webkit-scrollbar-track{background:#020b1a}
+*::-webkit-scrollbar-thumb{background:#233652;border-radius:8px;border:2px solid #020b1a}
+.to-top{background:#fff;color:#0a1226;border:0}
+
+/* ordinateur / tablette large : barre latérale fixe qui défile seule */
+@media (min-width:900px){
+  .burger,.scrim{display:none!important}
+  .drawer{display:flex!important;visibility:visible!important;transform:none!important;width:268px;z-index:20;box-shadow:none;overflow-y:auto;transition:none;animation:none}
+  .drawer .x{display:none}
+  .drawer.open .item,.drawer.open .d-card{animation:none}
+  .band,main.wrap,.foot{margin-left:268px}
+  .band{position:sticky;top:0;z-index:15;margin-top:0}
+  main.wrap{max-width:1180px;margin-right:auto;padding-left:28px;padding-right:28px}
+  .foot{padding-inline:28px}
+  .to-top{right:24px}
+}
+@media (min-width:900px){ body.is-gate .band,body.is-gate .foot{margin-left:0} }
+</style>
 <div id="root"></div>
 
 <script>
