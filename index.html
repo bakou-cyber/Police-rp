@@ -730,10 +730,32 @@ function fileBtn(text,cls,onFile){
   const inp=h('input',{type:'file',id,accept:'image/*',class:'sr-only',onchange:()=>{ const f=inp.files[0]; inp.value=''; if(f) onFile(f); }});
   return h('span',{},inp,h('label',{class:'btn '+(cls||''),for:id,tabindex:'0',onkeydown:e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); inp.click(); } }},text));
 }
-async function saveAvatar(url){
-  await S.db.doc('accounts/'+S.me.id).update({photo:url,photoAsked:true});
-  S.me={...S.me,photo:url,photoAsked:true};
+async function saveAvatar(url,roblox){
+  const upd={photo:url,photoAsked:true}; if(roblox!==undefined) upd.roblox=roblox;
+  await S.db.doc('accounts/'+S.me.id).update(upd);
+  S.me={...S.me,...upd};
 }
+/* récupère la photo (tête) d'un joueur Roblox à partir de son pseudo */
+async function robloxPhoto(name){
+  const user=String(name||'').trim().replace(/^@+/,'');
+  if(!/^[A-Za-z0-9_]{3,20}$/.test(user)) throw {code:'rbx_name'};
+  let lastErr=null;
+  for(const host of ['roproxy.com','roblox.com']){
+    try{
+      const r1=await fetch(`https://users.${host}/v1/usernames/users`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({usernames:[user],excludeBannedUsers:true})});
+      if(!r1.ok) throw new Error('users');
+      const u=((await r1.json()).data||[])[0]; if(!u) throw {code:'rbx_notfound'};
+      const r2=await fetch(`https://thumbnails.${host}/v1/users/avatar-headshot?userIds=${u.id}&size=150x150&format=Png&isCircular=false`);
+      if(!r2.ok) throw new Error('thumb');
+      const t=((await r2.json()).data||[])[0];
+      if(!t||t.state!=='Completed'||!t.imageUrl) throw {code:'rbx_nophoto'};
+      const r3=await fetch(t.imageUrl); if(!r3.ok) throw new Error('img');
+      return {name:u.name,blob:await r3.blob()};
+    }catch(e){ if(e&&(e.code==='rbx_notfound'||e.code==='rbx_nophoto')) throw e; lastErr=e; }
+  }
+  throw lastErr||new Error('rbx');
+}
+const rbxErr=e=>e&&e.code==='rbx_name'?'Pseudo Roblox invalide (3 à 20 caractères : lettres, chiffres, _).':e&&e.code==='rbx_notfound'?'Aucun joueur Roblox avec ce pseudo.':e&&e.code==='rbx_nophoto'?'La photo de ce joueur n’est pas disponible pour le moment, réessaie plus tard.':'Impossible de joindre Roblox pour le moment. Réessaie plus tard.';
 const sendAvatar=async du=>S.db.uploadPhoto?S.db.uploadPhoto(du):du;
 async function saveCode(newCode){
   const old=S.me, salt=rid(), hash=await sha(salt+newCode);
@@ -778,29 +800,38 @@ function codeSection(){
 }
 function askPhoto(){
   if(!S.me||S.me.photoAsked||document.querySelector('.modal-ask,.modal-code')) return;
-  let pending=null;
+  let pending=null, rbx=null;
   const msg=h('p',{class:'msg',role:'alert'});
   const box=h('div',{class:'modal',role:'dialog','aria-modal':'true','aria-labelledby':'ask-t'});
   const bg=h('div',{class:'modal-bg modal-ask'},box);
   const onKey=e=>{ if(e.key==='Escape') close(); };
   function close(){ bg.remove(); document.removeEventListener('keydown',onKey); }
-  const pick=async f=>{ msg.textContent=''; try{ pending=await compressAvatar(f); draw(); }catch(e){ msg.textContent='Cette image n’a pas pu être lue.'; } };
-  const confirm=async()=>{ msg.textContent='Envoi…'; try{ await saveAvatar(await sendAvatar(pending)); close(); app(); }catch(e){ msg.textContent=errText(e)||'Impossible d’enregistrer la photo.'; } };
+  const inp=h('input',{type:'text',id:'rbx-name',placeholder:'@TonPseudoRoblox','aria-label':'Pseudo Roblox',autocomplete:'off',autocapitalize:'none',spellcheck:'false'});
+  const fetchRbx=async()=>{ msg.className='msg'; msg.textContent='Recherche…';
+    try{ const r=await robloxPhoto(inp.value); pending=await compressAvatar(r.blob); rbx=r.name; msg.textContent=''; draw(); }
+    catch(e){ msg.textContent=rbxErr(e); } };
+  const pick=async f=>{ msg.textContent=''; try{ pending=await compressAvatar(f); rbx=undefined; draw(); }catch(e){ msg.textContent='Cette image n’a pas pu être lue.'; } };
+  const confirm=async()=>{ msg.textContent='Envoi…'; try{ await saveAvatar(await sendAvatar(pending),rbx); close(); app(); }catch(e){ msg.textContent=errText(e)||'Impossible d’enregistrer la photo.'; } };
   const decline=async()=>{ try{ await saveAvatar(null); close(); }catch(e){ msg.textContent=errText(e); } };
   function draw(){
     box.replaceChildren(
       h('h2',{id:'ask-t'},'Ta photo de personnage'),
-      h('p',{},pending?'C’est bon pour cette photo ?':'Veux-tu ajouter une photo de ton personnage Roblox ? Sans photo, c’est la première lettre de ton nom qui s’affichera dans ton identité. Tu pourras la changer dans Paramètres.'),
+      h('p',{},pending?'C’est bon pour cette photo ?':'Entre ton pseudo Roblox : on récupère automatiquement la photo de ton personnage. Sans photo, c’est la première lettre de ton nom qui s’affichera. Tu pourras la mettre à jour dans Paramètres.'),
       h('div',{class:'pv'},pending?h('span',{class:'avatar'},h('img',{src:pending,alt:'Aperçu'})):avatarEl(S.me)),
+      pending?null:h('div',{class:'form'},h('div',{},h('label',{for:'rbx-name'},'Pseudo Roblox'),inp)),
       h('div',{class:'btns'},pending
-        ?[h('button',{class:'btn',type:'button',onclick:confirm},'Enregistrer cette photo'),fileBtn('Choisir une autre photo','ghost',pick)]
-        :[fileBtn('Oui, ajouter une photo','',pick),h('button',{class:'btn ghost',type:'button',onclick:decline},'Non, pas maintenant')]),
+        ?[h('button',{class:'btn',type:'button',onclick:confirm},'Enregistrer cette photo'),h('button',{class:'btn ghost',type:'button',onclick:()=>{ pending=null; draw(); }},'Changer de pseudo')]
+        :[h('button',{class:'btn',type:'button',onclick:fetchRbx},'Récupérer ma photo Roblox'),fileBtn('Choisir une image à la place','ghost',pick),h('button',{class:'btn ghost',type:'button',onclick:decline},'Non, pas maintenant')]),
       msg);
   }
   draw(); document.addEventListener('keydown',onKey); document.body.append(bg);
 }
 function photoSection(){
   const me=S.me, msg=h('p',{class:'msg',role:'alert'});
+  const inp=h('input',{type:'text',id:'rbx-set',value:me.roblox?'@'+me.roblox:'',placeholder:'@TonPseudoRoblox','aria-label':'Pseudo Roblox',autocomplete:'off',autocapitalize:'none',spellcheck:'false'});
+  const sync=async()=>{ msg.className='msg'; msg.textContent='Recherche…';
+    try{ const r=await robloxPhoto(inp.value); await saveAvatar(await sendAvatar(await compressAvatar(r.blob)),r.name); app(); }
+    catch(e){ msg.textContent=e&&e.code&&e.code.startsWith('rbx')?rbxErr(e):(errText(e)||rbxErr(e)); } };
   const onFile=async f=>{ msg.textContent='Envoi…'; try{ await saveAvatar(await sendAvatar(await compressAvatar(f))); app(); }catch(e){ msg.textContent=errText(e)||'Impossible d’enregistrer la photo.'; } };
   let armed=false;
   const del=h('button',{class:'btn danger',type:'button',onclick:async()=>{
@@ -809,8 +840,11 @@ function photoSection(){
   }},'Supprimer la photo');
   return h('section',{class:'panel'},
     h('h2',{class:'admin-h'},'Photo'),
-    h('p',{class:'set-note'},'La photo de ton personnage Roblox s’affiche dans ton identité et dans le menu. Sans photo, c’est la première lettre de ton nom.'),
-    h('div',{class:'photo-row'},avatarEl(me,'xl'),h('div',{class:'btns'},fileBtn(me.photo?'Modifier la photo':'Ajouter une photo','',onFile),me.photo?del:null)),
+    h('p',{class:'set-note'},'Ta photo est celle de ton personnage Roblox. Tu as changé de skin ? Appuie sur « Mettre à jour » pour la récupérer à nouveau.'),
+    h('div',{class:'photo-row'},avatarEl(me,'xl'),h('div',{class:'btns'},me.photo?del:null)),
+    h('div',{class:'form'},h('div',{},h('label',{for:'rbx-set'},'Pseudo Roblox'),inp),
+      h('button',{class:'btn',type:'button',onclick:sync},me.roblox?'Mettre à jour ma photo Roblox':'Récupérer ma photo Roblox'),
+      h('div',{class:'btns'},fileBtn(me.photo?'Ou choisir une autre image':'Ou ajouter une image','ghost',onFile))),
     msg);
 }
 function identityView(){
