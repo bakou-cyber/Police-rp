@@ -547,6 +547,33 @@ html{scrollbar-color:#233652 #020b1a}
 }
 @media (min-width:900px){ body.is-gate .band,body.is-gate .foot{margin-left:0} }
 </style>
+
+<style id="profile-css">
+.av-btn{display:grid;place-items:center;padding:0;border:0;background:none;border-radius:50%;cursor:pointer;flex:none;position:relative}
+.av-btn .avatar{transition:box-shadow .15s}
+.av-btn:hover .avatar{box-shadow:0 0 0 3px var(--accent)}
+.prof{display:grid;gap:14px;padding-top:16px}
+.prof-hero{display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;border-left:4px solid var(--accent)}
+.prof-hero .avatar.xl{width:96px;height:96px;border-radius:50%;font-size:2.4rem;background:var(--accent-soft);color:#fff;border-color:var(--line)}
+.prof-id{flex:1 1 200px;min-width:0;display:grid;gap:8px;justify-items:start}
+.prof-id h2{font-size:1.6rem;overflow-wrap:anywhere}
+.prof-sub{color:var(--muted);font-size:.9rem}
+.prof-total{display:grid;justify-items:center;gap:2px;padding:10px 18px;background:#02101f;border:1px solid var(--line);border-bottom:4px solid #38bdf8;border-radius:14px}
+.prof-total b{font-size:2rem;font-weight:600;line-height:1}
+.prof-total span{color:var(--muted);font-size:.8rem}
+.prof .stats{margin:0 0 14px}
+.prof .stat{cursor:pointer;color:inherit;font:inherit}
+.prof .stat.on{background:var(--hover);border-color:var(--sc)}
+.acts{display:grid;gap:8px}
+.act{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#02101f;border:1px solid var(--line);border-left:3px solid var(--sc);border-radius:12px;padding:12px 14px;color:var(--ink)}
+.act:hover{background:var(--hover)}
+.act-ico{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;color:var(--sc);background:color-mix(in srgb,var(--sc) 14%,transparent);flex:none}
+.act-main{flex:1;min-width:0;display:grid;gap:1px}
+.act-type{font-size:.72rem;color:var(--sc);font-weight:600}
+.act-main b{font-weight:600;overflow-wrap:anywhere}
+.act-main small,.act-side small{color:var(--muted);font-size:.78rem}
+.act-side{display:grid;justify-items:end;gap:4px;flex:none;text-align:right}
+</style>
 <div id="root"></div>
 
 <script>
@@ -999,6 +1026,58 @@ function identityView(){
         h('small',{},a.matricule||'—'))))));
 }
 
+
+/* ---------- profil : photo, nom et toutes mes actions ---------- */
+let profEl=null;
+function profileView(){
+  listEl=null; sumEl=null; accEl=null; calEl=null; homeEl=null;
+  profEl=h('div',{class:'prof'});
+  return profEl;
+}
+function renderProfile(){
+  if(!profEl) return;
+  const me=S.me, f=S.profFilter||'all';
+  const mine=[];
+  SECTIONS.forEach(sec=>(S.data[sec.id]||[]).forEach(d=>{ if(d.author===me.id) mine.push({sec,d}); }));
+  mine.sort((a,b)=>(b.d.createdAt||0)-(a.d.createdAt||0));
+  const count=id=>mine.filter(x=>x.sec.id===id).length;
+  const shown=f==='all'?mine:mine.filter(x=>x.sec.id===f);
+  const COLORS={reports:'#38bdf8',fines:'#fb923c',gav:'#818cf8',wanted:'#fb7185',vehicles:'#f472b6',notes:'#4ade80',calendar:'#facc15'};
+  const hero=h('section',{class:'prof-hero'},
+    avatarEl(me,'xl'),
+    h('div',{class:'prof-id'},
+      h('h2',{},me.name),
+      gradeBadge(me.grade),
+      h('p',{class:'prof-sub'},[me.matricule?'Matricule '+me.matricule:null,me.role==='admin'?'Administrateur':'Agent'].filter(Boolean).join(' · '))),
+    h('div',{class:'prof-total'},h('b',{},String(mine.length)),h('span',{},mine.length>1?'actions':'action')));
+  const stats=h('div',{class:'stats'},SECTIONS.filter(sec=>count(sec.id)>0||sec.id!=='calendar').map(sec=>
+    h('button',{class:'stat'+(f===sec.id?' on':''),type:'button',style:'--sc:'+(COLORS[sec.id]||'#38bdf8'),onclick:()=>{ S.profFilter=f===sec.id?'all':sec.id; renderProfile(); }},
+      h('span',{class:'l'},sec.label),h('b',{},String(count(sec.id))))));
+  const row=({sec,d})=>{
+    const sub=[];
+    if(sec.id==='fines'&&d.montant) sub.push(fmtEUR.format(+d.montant||0));
+    if(d.motif) sub.push(d.motif);
+    if(d.plaque&&sec.id!=='vehicles') sub.push(String(d.plaque).toUpperCase());
+    if(d.lieu) sub.push(d.lieu);
+    return h('button',{class:'act',type:'button',style:'--sc:'+(COLORS[sec.id]||'#38bdf8'),onclick:()=>goTo(sec.id)},
+      h('span',{class:'act-ico'},ico(sec.icon,18)),
+      h('span',{class:'act-main'},
+        h('span',{class:'act-type'},sec.one.charAt(0).toUpperCase()+sec.one.slice(1)),
+        h('b',{},sec.head(d)||'(sans titre)'),
+        sub.length?h('small',{},sub.join(' · ')):null),
+      h('span',{class:'act-side'},
+        d.statut?h('span',{class:'pill '+(TONE[d.statut]||'info')},d.statut):null,
+        h('small',{},fmt(d.createdAt))));
+  };
+  profEl.replaceChildren(hero,
+    h('section',{class:'panel'},
+      h('div',{class:'blk-h'},h('h3',{},f==='all'?'Toutes mes actions':'Mes '+SECTIONS.find(x=>x.id===f).label.toLowerCase()),
+        f!=='all'?h('button',{class:'btn ghost sm',type:'button',onclick:()=>{ S.profFilter='all'; renderProfile(); }},'Tout afficher'):null),
+      h('p',{class:'set-note'},'Touche une action pour ouvrir sa rubrique.'),
+      stats,
+      shown.length?h('div',{class:'acts'},shown.map(row)):h('div',{class:'empty'},ico('id'),h('p',{},'Aucune action enregistrée pour le moment.'))));
+}
+
 /* ---------- retour en haut ---------- */
 (function(){
   const b=h('button',{class:'to-top',type:'button','aria-label':'Retour en haut',onclick:()=>window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})},ico('up',20));
@@ -1045,7 +1124,7 @@ function startData(){
   if(unsubs.length) return;
   unsubs=SECTIONS.map(s=>S.db.collection(s.id).orderBy('createdAt','desc').limit(500).onSnapshot(snap=>{
     const rows=snap.docs.map(x=>({id:x.id,...x.data()})); if(s.id==='notes') splitNotes(rows); else S.data[s.id]=rows;
-    S.dataErr=''; if(S.tab===s.id||S.tab==='home'||S.tab==='admin'||(s.id==='notes'&&EXTRA.includes(S.tab))) renderList();
+    S.dataErr=''; if(S.tab===s.id||S.tab==='home'||S.tab==='admin'||S.tab==='profile'||(s.id==='notes'&&EXTRA.includes(S.tab))) renderList();
   },e=>{ S.dataErr=errText(e); renderList(); }));
 }
 function logout(){
@@ -1162,6 +1241,7 @@ function app(){
   if(me.role==='admin') tabs.push({id:'admin',label:'Administration',icon:'admin'});
   tabs.push({id:'settings',label:'Paramètres',icon:'settings',side:true});
   tabs.push({id:'identity',label:'Identité',icon:'id',side:true});
+  tabs.push({id:'profile',label:'Mon profil',icon:'id',side:true});
   if(!tabs.some(t=>t.id===S.tab)) S.tab='home';
   const menuBtn=h('button',{class:'burger','aria-label':'Ouvrir le menu','aria-expanded':'false','aria-controls':'drawer',onclick:()=>toggleMenu(true)},h('span'),h('span'),h('span'));
   const band=h('header',{class:'band'},
@@ -1169,14 +1249,14 @@ function app(){
       menuBtn,
       h('div',{class:'brand'},emblem(38),h('div',{style:'min-width:0'},h('p',{class:'rf'},'République française'),h('h1',{},'Police nationale'),h('small',{},'Intranet du commissariat · jeu de rôle'))),
       h('div',{class:'who'},
-        avatarEl(me),
+        h('button',{class:'av-btn',type:'button','aria-label':'Ouvrir mon profil',title:'Mon profil',onclick:()=>goTo('profile')},avatarEl(me)),
         h('span',{class:'who-txt'},h('b',{},me.name),h('small',{},gradeBadge(me.grade))),
         me.role==='admin'?h('span',{class:'role'},'Admin'):null,
         h('button',{class:'out-btn','aria-label':'Paramètres',title:'Paramètres',onclick:()=>goTo('settings')},ico('settings',18)))),
     h('nav',{class:'wrap tabs','aria-label':'Sections'},tabs.filter(t=>!t.side).map(t=>h('button',{class:'tab',style:'--c:var(--t-'+t.id+')','aria-current':t.id===S.tab?'page':null,onclick:()=>goTo(t.id)},ico(t.icon,17),t.label))));
   const drawer=h('aside',{class:'drawer',id:'drawer','aria-label':'Menu'},
     h('div',{class:'d-card'},
-      avatarEl(me),
+      h('button',{class:'av-btn',type:'button','aria-label':'Ouvrir mon profil',title:'Mon profil',onclick:()=>{ toggleMenu(false); goTo('profile'); }},avatarEl(me)),
       h('div',{class:'d-id'},h('b',{},me.name),gradeBadge(me.grade)),
       me.role==='admin'?h('span',{class:'role'},'Admin'):null,
       h('button',{class:'x','aria-label':'Fermer le menu',onclick:()=>toggleMenu(false)},'×')),
@@ -1200,7 +1280,7 @@ function app(){
   crumbItems.push(formLbl?h('button',{type:'button',onclick:()=>goTo(cur.id)},cur.label):h('span',{'aria-current':'page'},cur.label));
   if(formLbl){ crumbItems.push(h('span',{class:'sep','aria-hidden':'true'},'›'),h('span',{'aria-current':'page'},formLbl)); }
   const crumbs=S.tab==='home'?null:h('nav',{class:'crumbs','aria-label':'Fil d’Ariane'},crumbItems);
-  const main=h('main',{class:'wrap'},crumbs,head,S.tab==='admin'?adminView():S.tab==='settings'?settingsView():S.tab==='identity'?identityView():S.tab==='home'?homeView():EXTRA.includes(S.tab)?extraView():sectionView(SECTIONS.find(s=>s.id===S.tab)));
+  const main=h('main',{class:'wrap'},crumbs,head,S.tab==='admin'?adminView():S.tab==='settings'?settingsView():S.tab==='identity'?identityView():S.tab==='profile'?profileView():S.tab==='home'?homeView():EXTRA.includes(S.tab)?extraView():sectionView(SECTIONS.find(s=>s.id===S.tab)));
   root.replaceChildren(band,main,foot(),scrim,drawer);
   if(S.tab!=='admin') renderList();
 }
@@ -1281,6 +1361,7 @@ function visible(sec){
 function renderList(){
   if(S.tab==='home') return renderHome();
   if(S.tab==='admin') return renderMod();
+  if(S.tab==='profile') return renderProfile();
   if(EXTRA.includes(S.tab)) return renderExtra();
   if(!listEl) return;
   const sec=SECTIONS.find(s=>s.id===S.tab);
