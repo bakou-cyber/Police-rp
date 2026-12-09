@@ -819,6 +819,12 @@ body.is-gate .geo i:nth-child(3n+2){color:#8fb1ff}
 .rbx-msg.bad{color:var(--bad)}
 </style>
 <style>
+/* badge « Admin » cliquable (ouvre l'administration) */
+.role-btn{border:0;cursor:pointer;font-family:inherit;line-height:inherit}
+.role-btn:hover{filter:brightness(1.12);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 45%,transparent)}
+.role-btn[aria-current=page]{box-shadow:0 0 0 2px var(--gold)}
+</style>
+<style>
 /* erreur de connexion */
 body.is-gate .gate .form.bad input{box-shadow:0 0 0 3px #ff5a6e;animation:gshake .45s}
 body.is-gate .gate .form.bad .msg{background:rgba(255,90,110,.16);border:1px solid rgba(255,90,110,.55);color:#ffb3bc;border-radius:12px;padding:10px 12px;font-weight:600}
@@ -1501,6 +1507,7 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape') toggleMenu(false);
 
 /* ---------- application ---------- */
 function goTo(id){ S.idView=null; S.tab=id; S.formOpen=false; S.editing=null; S.filter=''; app(); window.scrollTo({top:0}); }
+const adminBadge=inMenu=>h('button',{class:'role role-btn',type:'button',title:'Ouvrir l’administration','aria-label':'Ouvrir l’administration','aria-current':S.tab==='admin'?'page':null,onclick:()=>{ if(inMenu) toggleMenu(false); goTo('admin'); }},'Admin');
 function app(){
   const me=S.me;
   closeNotif();
@@ -1509,7 +1516,7 @@ function app(){
   document.body.classList.remove('is-gate');
   const tabs=[{id:'home',label:'Accueil',icon:'home'},...SECTIONS.map(s=>({id:s.id,label:s.label,icon:s.icon}))];
   tabs.push({id:'email',label:'E-mail',icon:'mail'},{id:'effectif',label:'Effectif',icon:'team'}); if(canTrain()) tabs.push({id:'formation',label:'Formation',icon:'training'});
-  if(me.role==='admin') tabs.push({id:'admin',label:'Administration',icon:'admin'});
+  if(me.role==='admin') tabs.push({id:'admin',label:'Administration',icon:'admin',hide:true});
   tabs.push({id:'settings',label:'Paramètres',icon:'settings',side:true});
   tabs.push({id:'identity',label:'Identité',icon:'id',side:true});
   tabs.push({id:'profile',label:'Mon profil',icon:'id',side:true});
@@ -1524,20 +1531,20 @@ function app(){
       h('div',{class:'who'},
         h('button',{class:'av-btn',type:'button','aria-label':'Ouvrir mon profil',title:'Mon profil',onclick:()=>goTo('profile')},avatarEl(me)),
         h('span',{class:'who-txt'},h('b',{},me.name),h('small',{},gradeBadge(me.grade))),
-        me.role==='admin'?h('span',{class:'role'},'Admin'):null,
+        me.role==='admin'?adminBadge():null,
         h('button',{class:'out-btn','aria-label':'Paramètres',title:'Paramètres',onclick:()=>goTo('settings')},ico('settings',18)))),
-    h('nav',{class:'wrap tabs','aria-label':'Sections'},tabs.filter(t=>!t.side).map(t=>h('button',{class:'tab',style:'--c:var(--t-'+t.id+')','aria-current':t.id===S.tab?'page':null,onclick:()=>goTo(t.id)},ico(t.icon,17),t.label))));
+    h('nav',{class:'wrap tabs','aria-label':'Sections'},tabs.filter(t=>!t.side&&!t.hide).map(t=>h('button',{class:'tab',style:'--c:var(--t-'+t.id+')','aria-current':t.id===S.tab?'page':null,onclick:()=>goTo(t.id)},ico(t.icon,17),t.label))));
   const lbl=t=>h('span',{class:'lbl'},t);
   const navItem=(t,i)=>h('button',{class:'item',type:'button',title:t.label,style:'--c:var(--c-'+t.id+');--i:'+i,'aria-current':t.id===S.tab?'page':null,onclick:()=>goTo(t.id)},ico(t.icon,20),lbl(t.label));
   const footItem=(id,label,icon,i)=>h('button',{class:'item',type:'button',title:label,style:'--c:var(--c-'+(id==='profile'?'identity':id)+');--i:'+i,'aria-current':S.tab===id?'page':null,onclick:()=>goTo(id)},ico(icon,20),lbl(label));
-  const side=tabs.filter(t=>!t.side);
+  const side=tabs.filter(t=>!t.side&&!t.hide);
   const drawer=h('aside',{class:'drawer',id:'drawer','aria-label':'Menu'},
     h('div',{class:'d-brand'},emblem(34),h('div',{class:'d-brand-t'},h('b',{},'Police nationale'),h('small',{},'Intranet du commissariat')),
       h('button',{class:'d-min',type:'button','aria-label':'Réduire le menu',title:'Réduire / agrandir',onclick:()=>{ const m=!document.body.classList.contains('side-min'); document.body.classList.toggle('side-min',m); store('sidemin',m?'1':'0'); }},ico('up',16))),
     h('div',{class:'d-card'},
       h('button',{class:'av-btn',type:'button','aria-label':'Ouvrir mon profil',title:'Mon profil',onclick:()=>{ toggleMenu(false); goTo('profile'); }},avatarEl(me),h('i',{class:'dot','aria-hidden':'true'})),
       h('div',{class:'d-id'},h('b',{},me.name),gradeBadge(me.grade)),
-      me.role==='admin'?h('span',{class:'role'},'Admin'):null,
+      me.role==='admin'?adminBadge(true):null,
       h('button',{class:'x','aria-label':'Fermer le menu',onclick:()=>toggleMenu(false)},'×')),
     h('div',{class:'d-scroll'},
       h('p',{class:'d-lbl'},'Navigation'),
