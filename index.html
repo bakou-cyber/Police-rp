@@ -811,6 +811,14 @@ body.is-gate .geo i:nth-child(3n+2){color:#8fb1ff}
 @media (max-width:420px){ .bell-btn{width:36px;height:36px} }
 </style>
 <style>
+/* compte Roblox (admin) */
+.acc input[type=text]{min-width:150px;flex:1 1 150px;max-width:220px}
+.rbx-msg{display:block;margin-top:2px;color:var(--muted);font-size:.74rem}
+.rbx-msg:empty{display:none}
+.rbx-msg.ok{color:var(--ok)}
+.rbx-msg.bad{color:var(--bad)}
+</style>
+<style>
 /* erreur de connexion */
 body.is-gate .gate .form.bad input{box-shadow:0 0 0 3px #ff5a6e;animation:gshake .45s}
 body.is-gate .gate .form.bad .msg{background:rgba(255,90,110,.16);border:1px solid rgba(255,90,110,.55);color:#ffb3bc;border-radius:12px;padding:10px 12px;font-weight:600}
@@ -1223,7 +1231,7 @@ function askPhoto(){
 }
 function photoSection(){
   const me=S.me, msg=h('p',{class:'msg',role:'alert'});
-  const inp=h('input',{type:'text',id:'rbx-set',value:me.roblox?'@'+me.roblox:'',placeholder:'@TonPseudoRoblox','aria-label':'Pseudo Roblox',autocomplete:'off',autocapitalize:'none',spellcheck:'false'});
+  const inp=h('input',{type:'text',id:'rbx-set',value:me.roblox?'@'+me.roblox:'',readonly:!!me.robloxLocked,placeholder:'@TonPseudoRoblox','aria-label':'Pseudo Roblox',autocomplete:'off',autocapitalize:'none',spellcheck:'false'});
   const sync=async()=>{ msg.className='msg'; msg.textContent='Recherche…'; let r,du;
     try{ r=await robloxPhoto(inp.value); du=await compressAvatar(r.blob); }catch(e){ msg.textContent=rbxErr(e); return; }
     msg.textContent='Enregistrement…';
@@ -1239,7 +1247,7 @@ function photoSection(){
     h('p',{class:'set-note'},'Ta photo est celle de ton personnage Roblox. Tu as changé de skin ? Appuie sur « Mettre à jour » pour la récupérer à nouveau.'),
     h('div',{class:'photo-row'},avatarEl(me,'xl'),h('div',{class:'btns'},me.photo?del:null)),
     h('div',{class:'form'},h('div',{},h('label',{for:'rbx-set'},'Pseudo Roblox'),inp),
-      h('button',{class:'btn',type:'button',onclick:sync},me.roblox?'Mettre à jour ma photo Roblox':'Récupérer ma photo Roblox'),
+      me.robloxLocked?h('p',{class:'set-note'},'Compte Roblox lié par un administrateur : seul un administrateur peut le modifier.'):h('button',{class:'btn',type:'button',onclick:sync},me.roblox?'Mettre à jour ma photo Roblox':'Récupérer ma photo Roblox'),
       h('div',{class:'btns'},fileBtn(me.photo?'Ou choisir une autre image':'Ou ajouter une image','ghost',onFile))),
     msg);
 }
@@ -1256,6 +1264,7 @@ function identityView(){
         h('dl',{class:'id-rows'},
           row('Matricule',a.matricule||'—'),
           row('Identifiant',a.login||a.id),
+          a.roblox?row('Roblox','@'+a.roblox):null,
           row('Grade',String(a.grade||'').replace(/^\[[^\]]+\]\s*/,'')||'—'),
           row('Rôle',a.role==='admin'?'Administrateur':'Agent'),
           a.createdAt?row('Membre depuis',fmt(a.createdAt)):null))));
@@ -2220,11 +2229,13 @@ function adminView(){
     if(code.length<4) return msg.textContent='Le code doit faire au moins 4 caractères.';
     try{
       await createAccount({login,name,grade:grade.value,matricule:f.matricule.value.trim(),code,role:role.value});
-      msg.className='msg ok'; msg.textContent=`Compte « ${login} » créé. Donne-lui son identifiant et son code.`; f.reset();
+      const rb=f.roblox.value.trim(); let extra='';
+      if(rb){ try{ const n=await adminLinkRoblox(login,rb); extra=` Compte Roblox @${n} lié.`; }catch(er){ extra=' Roblox non lié : '+(er&&er.code&&String(er.code).startsWith('rbx')?rbxErr(er):(errText(er)||'erreur'))+' Tu pourras le lier depuis « Comptes existants ».'; } }
+      msg.className='msg ok'; msg.textContent=`Compte « ${login} » créé. Donne-lui son identifiant et son code.`+extra; f.reset();
     }catch(err){ msg.textContent=err&&err.code==='exists'?'Cet identifiant existe déjà.':errText(err); }
   }},
     field('Identifiant','login','text',{id:'a-login'}), field('Nom RP','nom','text',{id:'a-nom'}),
-    h('div',{},h('label',{for:'a-grade'},'Grade'),grade), field('Matricule (facultatif)','matricule','text',{id:'a-mat'}),
+    h('div',{},h('label',{for:'a-grade'},'Grade'),grade), field('Matricule (facultatif)','matricule','text',{id:'a-mat'}), field('Pseudo Roblox (facultatif)','roblox','text',{id:'a-rbx',placeholder:'@Pseudo'}),
     field('Code secret','code','text',{id:'a-code'}), h('div',{},h('label',{for:'a-role'},'Rôle'),role),
     h('div',{class:'actions'},h('button',{class:'btn',type:'submit'},'Créer le compte'),msg));
   accEl=h('div',{class:'accounts'}); codesEl=h('div',{class:'accounts'}); statsEl=h('div',{class:'stx'});
@@ -2252,6 +2263,18 @@ function renderMod(){
     h('div',{class:'id'},h('b',{},sec.head(d)||'(sans titre)'),h('small',{},`${sec.label} · ${d.authorName||d.author} · ${fmt(d.createdAt)}${d.photos&&d.photos.length?' · '+d.photos.length+' photo'+(d.photos.length>1?'s':''):''}`)),
     delBtn(()=>S.db.doc(sec.id+'/'+d.id).delete().catch(err=>{S.dataErr=errText(err);}))));
   modEl.replaceChildren(...(rows.length?rows:[h('p',{class:'empty-s'},'Aucune fiche pour le moment.')]));
+}
+/* ---------- compte Roblox lié par un administrateur ---------- */
+async function adminLinkRoblox(id,name){
+  if(!S.me||S.me.role!=='admin') throw {code:'permission-denied'};
+  const r=await robloxPhoto(name);
+  const url=await sendAvatar(await compressAvatar(r.blob));
+  await S.db.doc('accounts/'+id).update({roblox:r.name,photo:url,photoAsked:true,robloxLocked:true,robloxLinkedAt:Date.now(),robloxLinkedBy:S.me.id});
+  return r.name;
+}
+async function adminUnlinkRoblox(id){
+  if(!S.me||S.me.role!=='admin') throw {code:'permission-denied'};
+  await S.db.doc('accounts/'+id).update({roblox:null,robloxLocked:false,robloxLinkedAt:null,robloxLinkedBy:null});
 }
 function codeState(a){
   const t=+a.codeChangedAt||0, r=+a.codeResetAt||0;
@@ -2286,12 +2309,27 @@ function renderAccounts(){
       if(code.value.length<4) return;
       const salt=rid(); try{ await S.db.doc('accounts/'+a.id).update({salt,hash:await sha(salt+code.value),codeAsked:false,codeSkipped:false,codeChangedAt:null,codeResetAt:Date.now()}); }catch(err){ code.value=''; code.placeholder='Échec'; }
     }},'Valider');
+    const rbx=h('input',{type:'text',placeholder:'@PseudoRoblox','aria-label':'Pseudo Roblox de '+a.name,autocomplete:'off',autocapitalize:'none',spellcheck:'false',hidden:true,value:a.roblox?'@'+a.roblox:''});
+    const rmsg=h('small',{class:'rbx-msg',role:'status'});
+    const rlink=h('button',{class:'btn sm',type:'button',hidden:true,onclick:async e=>{
+      const b=e.currentTarget; if(!rbx.value.trim()) return;
+      b.disabled=true; rmsg.className='rbx-msg'; rmsg.textContent='Recherche du compte Roblox…';
+      try{ const n=await adminLinkRoblox(a.id,rbx.value); rmsg.className='rbx-msg ok'; rmsg.textContent='Lié à @'+n+'.'; }
+      catch(err){ rmsg.className='rbx-msg bad'; rmsg.textContent=err&&err.code&&String(err.code).startsWith('rbx')?rbxErr(err):(errText(err)||'Impossible de lier ce compte.'); }
+      b.disabled=false;
+    }},a.roblox?'Mettre à jour':'Lier');
+    const runlink=a.roblox?h('button',{class:'btn ghost sm',type:'button',hidden:true,onclick:async e=>{
+      const b=e.currentTarget; b.disabled=true;
+      try{ await adminUnlinkRoblox(a.id); }catch(err){ rmsg.className='rbx-msg bad'; rmsg.textContent=errText(err)||'Échec.'; b.disabled=false; }
+    }},'Délier'):null;
+    const rtog=h('button',{class:'btn ghost sm',type:'button',onclick:()=>{ const hid=!rbx.hidden; rbx.hidden=hid; rlink.hidden=hid; if(runlink) runlink.hidden=hid; if(!hid) rbx.focus(); }},'Compte Roblox');
     const me=a.id===S.me.id;
     return h('div',{class:'acc'},
       avatarEl(a),
-      h('div',{class:'id'},h('b',{},a.name),h('small',{},`${a.login}${a.matricule?' · '+a.matricule:''} · `,gradeBadge(a.grade)),h('small',{class:'lastlog'},'Dernière connexion : '+(a.lastLogin?ago(a.lastLogin):'jamais'))),
+      h('div',{class:'id'},h('b',{},a.name),h('small',{},`${a.login}${a.matricule?' · '+a.matricule:''} · `,gradeBadge(a.grade)),h('small',{class:'lastlog'},'Dernière connexion : '+(a.lastLogin?ago(a.lastLogin):'jamais')),h('small',{class:'lastlog'},'Roblox : '+(a.roblox?'@'+a.roblox+(a.robloxLocked?' (lié par un admin)':''):'non lié')),rmsg),
       h('span',{class:'pill '+(a.role==='admin'?'info':'ok')},a.role==='admin'?'Admin':'Agent'),
-      code,ok,
+      code,ok,rbx,rlink,runlink,
+      rtog,
       h('button',{class:'btn ghost sm',onclick:e=>{code.hidden=!code.hidden;ok.hidden=code.hidden;if(!code.hidden)code.focus();}},'Changer le code'),
       me?null:delBtn(()=>S.db.doc('accounts/'+a.id).delete()));
   }));
