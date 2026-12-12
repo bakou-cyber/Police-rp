@@ -1040,6 +1040,14 @@ body.is-gate .gate .form.bad .msg{background:rgba(255,90,110,.16);border:1px sol
 .rw-note{font-size:.76rem}
 @media (max-width:380px){ .tiers{gap:5px} .tier{padding:14px 0 8px;border-radius:12px} }
 </style>
+
+<style id="fest-admin-css">
+.fest-row{display:grid;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.fest-row:first-of-type{border-top:0}
+.fest-row b{display:block}
+.fest-row small{color:var(--muted)}
+.fest-row .seg{font-size:.82rem;padding-inline:6px}
+</style>
 <div id="root"></div>
 
 <script>
@@ -1082,8 +1090,12 @@ const initials=n=>String(n||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).joi
 function applyTheme(t){ const r=document.documentElement; if(t==='light'||t==='dark') r.setAttribute('data-theme',t); else r.removeAttribute('data-theme'); }
 
 /* ---------- modes de fête : Noël et Nouvel An (réglables dans Paramètres) ---------- */
-function noelOn(){ const v=store('rp_noel'); if(v==='1') return true; if(v==='0') return false; const d=new Date(); return d.getMonth()===11&&d.getDate()<=30; }
-function nyOn(){ const v=store('rp_ny'); if(v==='1') return true; if(v==='0') return false; const d=new Date(),m=d.getMonth(),j=d.getDate(); return (m===11&&j===31)||(m===0&&j<=6); }
+const FEST_WIN={noel:d=>d.getMonth()===11&&d.getDate()<=30, ny:d=>(d.getMonth()===11&&d.getDate()===31)||(d.getMonth()===0&&d.getDate()<=6)};
+/* réglage global posé par les admins : 'auto' (selon les dates), 'on' (pour tous) ou 'off' (masqué pour tous) */
+function festCfg(k){ const c=S.cfg&&S.cfg[k]; return c==='on'||c==='off'?c:'auto'; }
+function festAvail(k){ const c=festCfg(k); return c==='off'?false:c==='on'?true:FEST_WIN[k](new Date()); }
+function noelOn(){ return festAvail('noel')&&store('rp_noel')!=='0'; }
+function nyOn(){ return festAvail('ny')&&store('rp_ny')!=='0'; }
 function snowOn(){ return store('rp_snow')!=='0'; }
 function nyYear(){ const d=new Date(); return d.getMonth()===11?d.getFullYear()+1:d.getFullYear(); }
 let snowRaf=0, snowSize=null, garlandRz=null;
@@ -1538,7 +1550,7 @@ function tutoSteps(){
     {icon:'calendar',c:'#facc15',t:'Calendrier et annonces',p:'Le calendrier affiche les événements qui te concernent (tout le monde, ton grade ou toi). Les annulations et nouveautés sont aussi annoncées sur l’accueil.',go:'calendar',goLabel:'Calendrier'},
     {icon:'mail',c:'#818cf8',t:'E-mail, effectif et radio',p:'Écris à d’autres agents dans E-mail, consulte les agents par grade dans Effectif, retrouve les Codes radio et repère les lieux sur la Carte.',go:'email',goLabel:'E-mail'},
     {icon:'id',c:'#f472b6',t:'Ton profil',p:'Touche ta photo en haut du menu : tu verras ton nom, ton grade et toutes tes actions (amendes, gardes à vue…), filtrables par rubrique. Tu y vois aussi tes points et ton rang de récompense.',go:'profile',goLabel:'Mon profil'},
-    {icon:'settings',c:'#a78bfa',t:'Les paramètres',p:'Mets à jour ta photo Roblox, change ton code secret, choisis le thème clair ou sombre, l’interface Police ou Armée et active le mode Noël.',l:['Tu peux relancer ce tuto depuis le bloc « Tuto ».'],go:'settings',goLabel:'Paramètres'}];
+    {icon:'settings',c:'#a78bfa',t:'Les paramètres',p:'Mets à jour ta photo Roblox, change ton code secret, choisis le thème clair ou sombre, l’interface Police ou Armée et gère les modes de fête pendant leur période.',l:['Tu peux relancer ce tuto depuis le bloc « Tuto ».'],go:'settings',goLabel:'Paramètres'}];
   if(me.role==='admin') st.splice(7,0,{icon:'admin',c:'#f87171',t:'Administration',p:'En tant qu’administrateur, tu crées les comptes, fixes les grades, gères les accès et modères les fiches depuis la rubrique Administration.',go:'admin',goLabel:'Administration'});
   return st;
 }
@@ -1660,19 +1672,22 @@ function profileView(){
 
 /* ---------- récompenses : points et rangs ---------- */
 const PTS={reports:5,fines:3,gav:8,wanted:6,vehicles:4,casier:5,notes:1,calendar:2};
+const starP=(cx,cy,r)=>{ let d=''; for(let i=0;i<10;i++){ const a=-Math.PI/2+i*Math.PI/5, q=i%2?r*.42:r; d+=(i?'L':'M')+(cx+q*Math.cos(a)).toFixed(2)+' '+(cy+q*Math.sin(a)).toFixed(2); } return d+'z'; };
+const chev=n=>Array.from({length:n},(_,i)=>`<path d="M4 ${n===3?4+i*6:6+i*6.5}l8 5 8-5" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
 const TIERS=[
- {n:'Recrue',pts:0,c:'#94a3b8',ic:'shield'},{n:'Bronze',pts:15,c:'#cd8b5b',ic:'medal'},{n:'Argent',pts:60,c:'#b9c5d8',ic:'rosette'},
- {n:'Or',pts:150,c:'#f0b429',ic:'crown'},{n:'Platine',pts:350,c:'#4cc3e8',ic:'star'},{n:'Diamant',pts:700,c:'#b18cff',ic:'gem'},
- {n:'Émeraude',pts:1300,c:'#2fb67f',ic:'gem'},{n:'Rubis',pts:2500,c:'#ec4a6f',ic:'gem'},{n:'Légende',pts:5000,c:'#f2803a',ic:'flame'},{n:'Mythique',pts:10000,c:'#a855f7',ic:'bolt'}];
+ {n:'Cadet',pts:0,c:'#94a3b8',ic:'shield'},{n:'Stagiaire',pts:15,c:'#cd8b5b',ic:'cap'},{n:'Gardien',pts:60,c:'#b9c5d8',ic:'badge'},
+ {n:'Brigadier',pts:150,c:'#4cc3e8',ic:'chev2'},{n:'Major',pts:350,c:'#2fb67f',ic:'chev3'},{n:'Lieutenant',pts:700,c:'#f0b429',ic:'star1'},
+ {n:'Capitaine',pts:1300,c:'#f2803a',ic:'star2'},{n:'Commandant',pts:2500,c:'#ec4a6f',ic:'star3'},{n:'Commissaire',pts:5000,c:'#b18cff',ic:'rosette'},{n:'Directeur',pts:10000,c:'#f5d76e',ic:'order'}];
 const TIER_SVG={
- shield:'<path d="M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z"/><path d="M12 7l1.6 3.4 3.7.4-2.8 2.5.8 3.7L12 15l-3.3 2 .8-3.7-2.8-2.5 3.7-.4z" fill="rgba(0,0,0,.35)"/>',
- medal:'<path d="M5 2h5l2 6-3 2zM19 2h-5l-2 6 3 2z"/><circle cx="12" cy="15" r="6.5"/><path d="M12 11.5l1.2 2.5 2.8.3-2.1 1.9.6 2.7-2.5-1.4-2.5 1.4.6-2.7L8 14.3l2.8-.3z" fill="rgba(0,0,0,.35)"/>',
- rosette:'<path d="M8 14l-2 8 6-3 6 3-2-8z"/><circle cx="12" cy="9" r="6.5"/><circle cx="12" cy="9" r="3" fill="rgba(0,0,0,.3)"/>',
- crown:'<path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5z"/>',
- star:'<path d="M12 2l3 6.5 7 .9-5.2 4.8 1.4 7L12 17.8 5.8 21.2l1.4-7L2 9.4l7-.9z"/>',
- gem:'<path d="M7 3h10l5 6-10 12L2 9z"/><path d="M2 9h20M9 3l-2 6 5 12 5-12-2-6" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/>',
- flame:'<path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z"/>',
- bolt:'<path d="M13 2L4 14h6l-1 8 11-13h-7z"/>'};
+ shield:'<path d="M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z"/>',
+ cap:'<path d="M3 15.5h18V19H3z"/><path d="M5 15c0-5 3-9 7-9s7 4 7 9z"/><path d="M8 11.2h8" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1.6"/>',
+ badge:'<path d="M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z"/><path d="'+starP(12,11.5,4.6)+'" fill="rgba(0,0,0,.38)"/>',
+ chev2:chev(2),chev3:chev(3),
+ star1:'<path d="'+starP(12,12.3,9.2)+'"/>',
+ star2:'<path d="'+starP(7.2,12,5.6)+'"/><path d="'+starP(16.8,12,5.6)+'"/>',
+ star3:'<path d="'+starP(12,7.2,5)+'"/><path d="'+starP(6.6,16,5)+'"/><path d="'+starP(17.4,16,5)+'"/>',
+ rosette:'<path d="M8 14l-2 8 6-3 6 3-2-8z"/><circle cx="12" cy="9" r="6.5"/><path d="'+starP(12,9,3.6)+'" fill="rgba(0,0,0,.35)"/>',
+ order:'<circle cx="12" cy="12" r="9.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="'+starP(12,12.3,6.4)+'"/>'};
 function tierIco(k,sz){ const e=document.createElement('span'); e.className='tier-ico'; e.setAttribute('aria-hidden','true'); e.innerHTML='<svg viewBox="0 0 24 24" width="'+(sz||34)+'" height="'+(sz||34)+'" fill="currentColor">'+TIER_SVG[k]+'</svg>'; return e; }
 function rewardsPanel(mine){
   const by={}; mine.forEach(({sec})=>{ by[sec.id]=(by[sec.id]||0)+(PTS[sec.id]||1); });
@@ -2356,7 +2371,9 @@ const mailOpen=new Set(); let extraEl=null;
 const whenFR=ts=>{ const x=new Date(ts); return isNaN(x)?String(ts):x.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+' à '+x.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}); };
 const kindDocs=k=>S.data[k]||[];
 /* ces fiches sont rangées dans la collection « notes » (champ kind) pour rester compatibles avec le serveur */
-function splitNotes(rows){ const n=[],f=[],m=[],a=[],lg=[]; rows.forEach(d=>{ if(d.kind==='formation') f.push(d); else if(d.kind==='mail') m.push(d); else if(d.kind==='annonce') a.push(d); else if(d.kind==='log') lg.push(d); else n.push(d); }); S.data.notes=n; S.data.formation=f; S.data.mails=m; S.data.annonces=a; S.data.logs=lg; }
+let cfgKey=null;
+function splitNotes(rows){ const n=[],f=[],m=[],a=[],lg=[]; let cfg=null; rows.forEach(d=>{ if(d.kind==='config'){ if(d.id==='config_fest') cfg=d; } else if(d.kind==='formation') f.push(d); else if(d.kind==='mail') m.push(d); else if(d.kind==='annonce') a.push(d); else if(d.kind==='log') lg.push(d); else n.push(d); }); S.data.notes=n; S.data.formation=f; S.data.mails=m; S.data.annonces=a; S.data.logs=lg;
+  const key=cfg?cfg.noel+'|'+cfg.ny:''; if(key!==cfgKey){ cfgKey=key; S.cfg=cfg; applyNoel(); if(typeof festAdminFill==='function') festAdminFill(); } }
 /* journal d'activité : réservé aux admins (onglet Administration). Limité à LOG_MAX lignes pour ne pas saturer la base. */
 const LOG_MAX=150;
 function logAction(cat,action,detail){
@@ -2745,22 +2762,22 @@ function settingsView(){
       h('h2',{class:'admin-h'},'Apparence'),
       h('p',{class:'set-note'},'Choisis l’affichage du site sur cet appareil. Automatique suit le réglage de ton appareil.'),
       h('div',{class:'seg-group',role:'group','aria-label':'Thème'},themeBtns)),
-    h('section',{class:'panel'},
+    festAvail('noel')?h('section',{class:'panel'},
       h('h2',{class:'admin-h'},'Mode Noël 🎄'),
-      h('p',{class:'set-note'},'Guirlande lumineuse, bonnet de Père Noël, couleurs rouge et vert et neige qui tombe. Activé par défaut du 1er au 30 décembre. Réglage enregistré sur cet appareil.'),
+      h('p',{class:'set-note'},'Guirlande lumineuse, bonnet de Père Noël, couleurs rouge et vert et neige qui tombe. Ce réglage n’apparaît que pendant la période de Noël. Enregistré sur cet appareil.'),
       h('div',{class:'seg-group',role:'group','aria-label':'Mode Noël','style':'grid-template-columns:repeat(2,1fr)'},
-        [[true,'Activé'],[false,'Désactivé']].map(([v,l])=>h('button',{type:'button',class:'seg'+(noelOn()===v?' on':''),'aria-pressed':String(noelOn()===v),onclick:()=>{ store('rp_noel',v?'1':'0'); if(v) store('rp_ny','0'); applyNoel(); app(); }},l))),
+        [[true,'Activé'],[false,'Désactivé']].map(([v,l])=>h('button',{type:'button',class:'seg'+(noelOn()===v?' on':''),'aria-pressed':String(noelOn()===v),onclick:()=>{ store('rp_noel',v?null:'0'); if(v&&festAvail('ny')) store('rp_ny','0'); applyNoel(); app(); }},l))),
       noelOn()?h('p',{class:'set-note',style:'margin-top:16px'},'Neige qui tombe'):null,
       noelOn()?h('div',{class:'seg-group',role:'group','aria-label':'Neige','style':'grid-template-columns:repeat(2,1fr)'},
-        [[true,'Avec neige'],[false,'Sans neige']].map(([v,l])=>h('button',{type:'button',class:'seg'+(snowOn()===v?' on':''),'aria-pressed':String(snowOn()===v),onclick:()=>{ store('rp_snow',v?'1':'0'); applyNoel(); app(); }},l))):null),
-    h('section',{class:'panel'},
+        [[true,'Avec neige'],[false,'Sans neige']].map(([v,l])=>h('button',{type:'button',class:'seg'+(snowOn()===v?' on':''),'aria-pressed':String(snowOn()===v),onclick:()=>{ store('rp_snow',v?'1':'0'); applyNoel(); app(); }},l))):null):null,
+    festAvail('ny')?h('section',{class:'panel'},
       h('h2',{class:'admin-h'},'Mode Nouvel An 🎆'),
-      h('p',{class:'set-note'},'Étoiles dorées, bonnet de fête, confettis et feux d’artifice. Activé par défaut du 31 décembre au 6 janvier. Activer l’un des deux modes de fête désactive l’autre.'),
+      h('p',{class:'set-note'},'Étoiles dorées, bonnet de fête, confettis et feux d’artifice. Ce réglage n’apparaît que pendant la période du Nouvel An. Enregistré sur cet appareil.'),
       h('div',{class:'seg-group',role:'group','aria-label':'Mode Nouvel An','style':'grid-template-columns:repeat(2,1fr)'},
-        [[true,'Activé'],[false,'Désactivé']].map(([v,l])=>h('button',{type:'button',class:'seg'+(nyOn()===v?' on':''),'aria-pressed':String(nyOn()===v),onclick:()=>{ store('rp_ny',v?'1':'0'); if(v) store('rp_noel','0'); applyNoel(); app(); }},l))),
+        [[true,'Activé'],[false,'Désactivé']].map(([v,l])=>h('button',{type:'button',class:'seg'+(nyOn()===v?' on':''),'aria-pressed':String(nyOn()===v),onclick:()=>{ store('rp_ny',v?null:'0'); if(v&&festAvail('noel')) store('rp_noel','0'); applyNoel(); app(); }},l))),
       nyOn()?h('p',{class:'set-note',style:'margin-top:16px'},'Confettis et feux d’artifice'):null,
       nyOn()?h('div',{class:'seg-group',role:'group','aria-label':'Animations','style':'grid-template-columns:repeat(2,1fr)'},
-        [[true,'Avec animations'],[false,'Sans animations']].map(([v,l])=>h('button',{type:'button',class:'seg'+(snowOn()===v?' on':''),'aria-pressed':String(snowOn()===v),onclick:()=>{ store('rp_snow',v?'1':'0'); applyNoel(); app(); }},l))):null),
+        [[true,'Avec animations'],[false,'Sans animations']].map(([v,l])=>h('button',{type:'button',class:'seg'+(snowOn()===v?' on':''),'aria-pressed':String(snowOn()===v),onclick:()=>{ store('rp_snow',v?'1':'0'); applyNoel(); app(); }},l))):null):null,
     h('section',{class:'panel'},
       h('h2',{class:'admin-h'},'Tuto'),
       h('p',{class:'set-note'},'Revois la visite guidée du site : menu, fiches, calendrier, profil et paramètres.'),
@@ -2771,6 +2788,31 @@ function settingsView(){
 }
 
 /* ---------- administration ---------- */
+
+/* ---------- admin : modes de fête pour tout le monde ---------- */
+let festPanelEl=null;
+function festAdminPanel(){ festPanelEl=h('section',{class:'panel',style:'margin-top:26px'}); festAdminFill(); return festPanelEl; }
+function festAdminFill(){
+  if(!festPanelEl||!festPanelEl.isConnected||!S.me||S.me.role!=='admin') return;
+  const msg=h('p',{class:'msg',role:'alert'});
+  const save=async(k,v)=>{
+    msg.textContent='';
+    try{
+      await S.db.doc('notes/config_fest').set({kind:'config',noel:k==='noel'?v:festCfg('noel'),ny:k==='ny'?v:festCfg('ny'),
+        createdAt:9999999999999,updatedAt:Date.now(),author:S.me.id,authorName:`${S.me.name} (${S.me.grade})`});
+      S.cfg={...(S.cfg||{}),[k]:v}; applyNoel(); festAdminFill();
+    }catch(e){ msg.textContent=errText(e); }
+  };
+  const row=(k,label,win)=>{ const cur=festCfg(k);
+    return h('div',{class:'fest-row'},
+      h('div',{},h('b',{},label),h('small',{},win+' · pour les agents : '+(festAvail(k)?'réglage visible':'réglage masqué'))),
+      h('div',{class:'seg-group',role:'group','aria-label':label,style:'grid-template-columns:repeat(3,1fr)'},
+        [['auto','Selon les dates'],['on','Activé'],['off','Désactivé']].map(([v,l])=>h('button',{type:'button',class:'seg'+(cur===v?' on':''),'aria-pressed':String(cur===v),onclick:()=>save(k,v)},l)))); };
+  festPanelEl.replaceChildren(
+    h('h2',{class:'admin-h',style:'margin-bottom:6px'},'Modes de fête'),
+    h('p',{class:'set-note'},'Réglage pour tout le monde. « Selon les dates » : automatique. « Activé » : le mode et son réglage apparaissent même hors période. « Désactivé » : masqué pour tous. Quand il est visible, chaque agent peut le couper pour lui dans Paramètres.'),
+    row('noel','Noël 🎄','Du 1er au 30 décembre'),row('ny','Nouvel An 🎆','Du 31 décembre au 6 janvier'),msg);
+}
 function adminView(){
   listEl=null;
   const msg=h('p',{class:'msg',role:'alert'});
@@ -2797,7 +2839,7 @@ function adminView(){
     h('div',{class:'actions'},h('button',{class:'btn',type:'submit'},'Créer le compte'),msg));
   accEl=h('div',{class:'accounts'}); codesEl=h('div',{class:'accounts'}); statsEl=h('div',{class:'stx'});
   setTimeout(()=>{ renderStats(); renderAccounts(); renderMod(); },0);
-  return h('div',{style:'padding-top:16px'},h('h2',{class:'admin-h',style:'margin-bottom:10px'},'Statistiques'),statsEl,h('section',{class:'panel',style:'margin-top:26px'},h('h2',{class:'admin-h',style:'margin-bottom:14px'},'Créer un compte'),f),
+  return h('div',{style:'padding-top:16px'},h('h2',{class:'admin-h',style:'margin-bottom:10px'},'Statistiques'),statsEl,festAdminPanel(),h('section',{class:'panel',style:'margin-top:26px'},h('h2',{class:'admin-h',style:'margin-bottom:14px'},'Créer un compte'),f),
     h('h2',{class:'admin-h',style:'margin-top:26px'},'Comptes existants'),accEl,
     h('h2',{class:'admin-h',style:'margin-top:26px'},'Suivi des codes secrets'),
     h('p',{class:'set-note',style:'margin:6px 0 0'},'Vois qui a remplacé le code donné à la création du compte. Le code lui-même n’est jamais visible.'),
