@@ -825,6 +825,21 @@ body.is-gate .geo i:nth-child(3n+2){color:#8fb1ff}
 .role-btn[aria-current=page]{box-shadow:0 0 0 2px var(--gold)}
 </style>
 <style>
+/* codes radio */
+:root{--c-radio:#0e8fb8;--t-radio:#6fd8f0}
+.rd{display:grid;gap:14px;grid-template-columns:1fr}
+@media (min-width:900px){ .rd{grid-template-columns:minmax(0,.8fr) minmax(0,1.6fr);align-items:start} }
+.rd-sec{border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden;border-top:3px solid var(--gc)}
+.rd-sec h3{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;padding:13px 16px;font-size:1rem;border-bottom:1px solid var(--line)}
+.rd-sec h3 small{font:600 .72rem var(--mono);color:var(--muted)}
+.rd-list{display:grid}
+@media (min-width:1200px){ .rd-sec:nth-child(2) .rd-list{grid-template-columns:1fr 1fr} }
+.rd-row{display:grid;grid-template-columns:78px 1fr;gap:12px;align-items:center;padding:9px 16px;border-bottom:1px solid var(--line);font-size:.9rem}
+.rd-row:last-child{border-bottom:0}
+.rd-row:hover{background:var(--hover)}
+.rd-code{justify-self:start;font:700 .82rem var(--mono);padding:3px 9px;border-radius:7px;background:color-mix(in srgb,var(--gc) 16%,transparent);color:var(--gc);letter-spacing:.02em;white-space:nowrap}
+</style>
+<style>
 /* erreur de connexion */
 body.is-gate .gate .form.bad input{box-shadow:0 0 0 3px #ff5a6e;animation:gshake .45s}
 body.is-gate .gate .form.bad .msg{background:rgba(255,90,110,.16);border:1px solid rgba(255,90,110,.55);color:#ffb3bc;border-radius:12px;padding:10px 12px;font-weight:600}
@@ -1515,7 +1530,7 @@ function app(){
   lockScroll(false);
   document.body.classList.remove('is-gate');
   const tabs=[{id:'home',label:'Accueil',icon:'home'},...SECTIONS.map(s=>({id:s.id,label:s.label,icon:s.icon}))];
-  tabs.push({id:'email',label:'E-mail',icon:'mail'},{id:'effectif',label:'Effectif',icon:'team'}); if(canTrain()) tabs.push({id:'formation',label:'Formation',icon:'training'});
+  tabs.push({id:'email',label:'E-mail',icon:'mail'},{id:'effectif',label:'Effectif',icon:'team'},{id:'radio',label:'Codes radio',icon:'radio'}); if(canTrain()) tabs.push({id:'formation',label:'Formation',icon:'training'});
   if(me.role==='admin') tabs.push({id:'admin',label:'Administration',icon:'admin',hide:true});
   tabs.push({id:'settings',label:'Paramètres',icon:'settings',side:true});
   tabs.push({id:'identity',label:'Identité',icon:'id',side:true});
@@ -1570,7 +1585,7 @@ function app(){
   crumbItems.push(formLbl?h('button',{type:'button',onclick:()=>goTo(cur.id)},cur.label):h('span',{'aria-current':'page'},cur.label));
   if(formLbl){ crumbItems.push(h('span',{class:'sep','aria-hidden':'true'},'›'),h('span',{'aria-current':'page'},formLbl)); }
   const crumbs=S.tab==='home'?null:h('nav',{class:'crumbs','aria-label':'Fil d’Ariane'},crumbItems);
-  const main=h('main',{class:'wrap'},crumbs,head,S.tab==='admin'?adminView():S.tab==='settings'?settingsView():S.tab==='identity'?identityView():S.tab==='profile'?profileView():S.tab==='home'?homeView():EXTRA.includes(S.tab)?extraView():sectionView(SECTIONS.find(s=>s.id===S.tab)));
+  const main=h('main',{class:'wrap'},crumbs,head,S.tab==='admin'?adminView():S.tab==='settings'?settingsView():S.tab==='identity'?identityView():S.tab==='profile'?profileView():S.tab==='radio'?radioView():S.tab==='home'?homeView():EXTRA.includes(S.tab)?extraView():sectionView(SECTIONS.find(s=>s.id===S.tab)));
   root.replaceChildren(band,main,foot(),scrim,drawer);
   updateBell();
   if(S.tab!=='admin') renderList();
@@ -1651,6 +1666,7 @@ function visible(sec){
   return l;
 }
 function renderList(){
+  if(S.tab==='radio') return;
   if(S.tab==='home') return renderHome();
   if(S.tab==='admin') return renderMod();
   if(S.tab==='profile') return renderProfile();
@@ -1897,6 +1913,7 @@ function formBlock(sec){
 ICONS.mail='M3 6h18v12H3z M3 7l9 7 9-7';
 ICONS.team='M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M3 19c.5-3 3-4.5 6-4.5s5.5 1.5 6 4.5 M17 11a2.5 2.5 0 1 0 0-5 M18 14.5c2 .4 3 1.8 3.5 4.5';
 ICONS.training='M12 4l9 4-9 4-9-4z M7 10.5V15c0 1.5 2.2 3 5 3s5-1.5 5-3v-4.5 M21 8v6';
+ICONS.radio='M4 10h16v10H4z M16 3.5L8.5 10 M8 14h5 M8 17h5 M17 15.5h.01';
 ICONS.bell='M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z M10 21h4';
 ICONS.pdf='M12 4v11 M7 11l5 5 5-5 M5 20h14';
 const EXTRA=['email','effectif','formation'];
@@ -2358,6 +2375,45 @@ function fmtDur(ms){
   return hh&&mm?`${hh} h ${String(mm).padStart(2,'0')}`:hh?`${hh} h`:`${mm} min`;
 }
 const gavMs=d=>parseDur(d.duree)||864e5;
+
+/* ---------- codes radio ---------- */
+const RADIO=[
+ {t:'Codes de situation (0 à 4)',c:'#3b82f6',rows:[['Code 0','Fin de service'],['Code 1','Disponible'],['Code 2','En déplacement'],['Code 3','En intervention'],['Code 4','Situation maîtrisée']]},
+ {t:'Codes 10 – Communication radio',c:'#0ea5c6',rows:[
+  ['10-1','Mauvaise réception'],['10-2','Bonne réception'],['10-3','Cessez les transmissions'],['10-4','Message reçu'],['10-5','Message à transmettre'],
+  ['10-6','Occupé'],['10-7','Indisponible'],['10-8','Disponible'],['10-9','Répétez le message'],['10-10','Fin de transmission'],
+  ['10-12','Présence d’un tiers'],['10-19','Retour au commissariat'],['10-20','Demande de position'],['10-21','Demande de contact'],['10-22','Annulation d’une demande'],
+  ['10-23','Arrivée sur les lieux'],['10-24','Mission terminée'],['10-25','Rendez-vous demandé'],['10-26','Retard annoncé'],['10-27','Vérification d’identité'],
+  ['10-28','Vérification d’immatriculation'],['10-29','Vérification d’un individu'],['10-30','Demande de vérification'],['10-32','Demande de renfort'],['10-33','Priorité radio'],
+  ['10-34','Intervention en cours'],['10-35','Surveillance en cours'],['10-36','Demande d’informations'],['10-38','Contrôle routier'],['10-40','Patrouille en cours'],
+  ['10-41','Prise de service'],['10-42','Fin de service'],['10-50','Accident de circulation'],['10-51','Demande de dépanneuse'],['10-52','Demande de secours'],
+  ['10-53','Route bloquée'],['10-55','Véhicule suspect'],['10-60','Regroupement des unités'],['10-70','Intervention prioritaire'],['10-76','En route vers une destination'],
+  ['10-80','Poursuite en cours'],['10-90','Besoin d’assistance'],['10-99','Urgence radio']]}
+];
+const RADIO_NOTE='Codes personnalisés pour le serveur Roblox RP. Les significations sont définies par la communauté et ne correspondent pas nécessairement aux codes employés par les services de police réels.';
+const rdNorm=x=>String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const rdKey=x=>rdNorm(x).replace(/[^a-z0-9]/g,'');
+function radioView(){
+  const q=h('input',{type:'search',placeholder:'Rechercher un code (10-4) ou un mot…','aria-label':'Rechercher un code radio',autocomplete:'off',oninput:()=>draw()});
+  const pdf=h('button',{class:'btn ghost',type:'button',title:'Exporter les codes radio en PDF',onclick:exportRadio},ico('pdf',16),'PDF');
+  const box=h('div',{class:'rd'});
+  const sum=h('span',{class:'sum'});
+  const draw=()=>{
+    const t=rdNorm(q.value).trim(), k=rdKey(q.value);
+    const groups=RADIO.map(g=>({g,rows:g.rows.filter(([c,m])=>!t||rdNorm(m).includes(t)||rdNorm(c).includes(t)||(k&&rdKey(c).includes(k)))})).filter(x=>x.rows.length);
+    const n=groups.reduce((a,x)=>a+x.rows.length,0);
+    sum.textContent=n+' code'+(n>1?'s':'');
+    box.replaceChildren(...(groups.length?groups.map(({g,rows})=>h('section',{class:'rd-sec',style:'--gc:'+g.c},
+      h('h3',{},g.t,h('small',{},String(rows.length))),
+      h('div',{class:'rd-list'},rows.map(([c,m])=>h('div',{class:'rd-row'},h('b',{class:'rd-code'},c),h('span',{},m)))))):[h('div',{class:'empty'},ico('radio'),h('p',{},'Aucun code ne correspond à cette recherche.'))]));
+  };
+  draw();
+  return h('div',{},h('div',{class:'bar'},sum,h('div',{class:'search'},ico('search',16),q),pdf),box,h('p',{class:'set-note',style:'margin:14px 2px 0'},RADIO_NOTE));
+}
+function exportRadio(){
+  const tbl=g=>`<h2>${esc(g.t)}</h2><table class="lst"><thead><tr><th style="width:22%">Code</th><th>Signification</th></tr></thead><tbody>${g.rows.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table>`;
+  printDoc('Codes radio',pdfHead('Codes radio')+'<h1>Codes radio – Police nationale RP</h1>'+RADIO.map(tbl).join('')+`<p class="meta">${esc(RADIO_NOTE)}</p>`+pdfFoot());
+}
 
 /* ---------- utilitaires ---------- */
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
