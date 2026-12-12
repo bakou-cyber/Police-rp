@@ -1102,7 +1102,7 @@ button.adm-row:hover::before{opacity:1}
 .sigimg.big{height:72px;max-width:260px}
 .sigprev{margin:0 0 14px}
 </style>
-<div id="root"></div>
+<style id="set-css">.sfold .panel>.admin-h:first-child{display:none}.set-wrap.adm .acct{margin-top:2px}</style><div id="root"></div>
 
 <script>
 (function(){
@@ -2050,7 +2050,7 @@ function toggleMenu(open){
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') toggleMenu(false); });
 
 /* ---------- application ---------- */
-function goTo(id){ if(id==='admin') S.admSec=null; S.idView=null; S.tab=id; S.formOpen=false; S.editing=null; S.filter=''; app(); window.scrollTo({top:0}); }
+function goTo(id){ if(id==='admin') S.admSec=null; if(id==='settings') S.setSec=null; S.idView=null; S.tab=id; S.formOpen=false; S.editing=null; S.filter=''; app(); window.scrollTo({top:0}); }
 const adminBadge=inMenu=>h('button',{class:'role role-btn',type:'button',title:'Ouvrir l’administration','aria-label':'Ouvrir l’administration','aria-current':S.tab==='admin'?'page':null,onclick:()=>{ if(inMenu) toggleMenu(false); goTo('admin'); }},'Admin');
 function app(){
   const me=S.me; applyBranch();
@@ -2875,47 +2875,69 @@ function settingsView(){
     me.matricule?row('Matricule',h('span',{class:'num'},me.matricule)):null,
     row('Rôle',me.role==='admin'?'Administrateur':'Agent'),
     me.createdAt?row('Compte créé le',fmt(me.createdAt)):null];
-  return h('div',{class:'set-wrap'},
-    h('section',{class:'panel'},
+  const sec_acc=()=>h('section',{class:'panel'},
       h('h2',{class:'admin-h'},'Mon compte'),
       h('div',{class:'acct'},avatarEl(me,'big'),h('div',{},h('b',{},me.name),h('small',{},me.grade))),
-      h('dl',{class:'rows'},rows.filter(Boolean))),
-    photoSection(),
-    signatureSection(),
-    codeSection(),
-    h('section',{class:'panel'},
+      h('dl',{class:'rows'},rows.filter(Boolean)));
+  const sec_branch=()=>h('section',{class:'panel'},
       h('h2',{class:'admin-h'},'Interface'),
       h('p',{class:'set-note'},'Choisis l’aspect du site : Police (bleu) ou Armée (vert). Automatique suit ton grade. Ce réglage ne change pas ton grade.'),
       h('div',{class:'seg-group',role:'group','aria-label':'Interface','style':'grid-template-columns:repeat(3,1fr)'},
         [['auto','Automatique'],['police','Police'],['army','Armée']].map(([v,l])=>{ const cur=store('rp_branch')||'auto';
-          return h('button',{type:'button',class:'seg'+(cur===v?' on':''),'aria-pressed':String(cur===v),onclick:()=>{ store('rp_branch',v==='auto'?null:v); app(); }},l); }))),
-    h('section',{class:'panel'},
+          return h('button',{type:'button',class:'seg'+(cur===v?' on':''),'aria-pressed':String(cur===v),onclick:()=>{ store('rp_branch',v==='auto'?null:v); app(); }},l); })));
+  const sec_theme=()=>h('section',{class:'panel'},
       h('h2',{class:'admin-h'},'Apparence'),
       h('p',{class:'set-note'},'Choisis l’affichage du site sur cet appareil. Automatique suit le réglage de ton appareil.'),
-      h('div',{class:'seg-group',role:'group','aria-label':'Thème'},themeBtns)),
-    festAvail('noel')?h('section',{class:'panel'},
+      h('div',{class:'seg-group',role:'group','aria-label':'Thème'},themeBtns));
+  const sec_noel=()=>festAvail('noel')?h('section',{class:'panel'},
       h('h2',{class:'admin-h'},'Mode Noël 🎄'),
       h('p',{class:'set-note'},'Guirlande lumineuse, bonnet de Père Noël, couleurs rouge et vert et neige qui tombe. Ce réglage n’apparaît que pendant la période de Noël. Enregistré sur cet appareil.'),
       h('div',{class:'seg-group',role:'group','aria-label':'Mode Noël','style':'grid-template-columns:repeat(2,1fr)'},
         [[true,'Activé'],[false,'Désactivé']].map(([v,l])=>h('button',{type:'button',class:'seg'+(noelOn()===v?' on':''),'aria-pressed':String(noelOn()===v),onclick:()=>{ store('rp_noel',v?null:'0'); if(v&&festAvail('ny')) store('rp_ny','0'); applyNoel(); app(); }},l))),
       noelOn()?h('p',{class:'set-note',style:'margin-top:16px'},'Neige qui tombe'):null,
       noelOn()?h('div',{class:'seg-group',role:'group','aria-label':'Neige','style':'grid-template-columns:repeat(2,1fr)'},
-        [[true,'Avec neige'],[false,'Sans neige']].map(([v,l])=>h('button',{type:'button',class:'seg'+(snowOn()===v?' on':''),'aria-pressed':String(snowOn()===v),onclick:()=>{ store('rp_snow',v?'1':'0'); applyNoel(); app(); }},l))):null):null,
-    festAvail('ny')?h('section',{class:'panel'},
+        [[true,'Avec neige'],[false,'Sans neige']].map(([v,l])=>h('button',{type:'button',class:'seg'+(snowOn()===v?' on':''),'aria-pressed':String(snowOn()===v),onclick:()=>{ store('rp_snow',v?'1':'0'); applyNoel(); app(); }},l))):null):null;
+  const sec_ny=()=>festAvail('ny')?h('section',{class:'panel'},
       h('h2',{class:'admin-h'},'Mode Nouvel An 🎆'),
       h('p',{class:'set-note'},'Étoiles dorées, bonnet de fête, confettis et feux d’artifice. Ce réglage n’apparaît que pendant la période du Nouvel An. Enregistré sur cet appareil.'),
       h('div',{class:'seg-group',role:'group','aria-label':'Mode Nouvel An','style':'grid-template-columns:repeat(2,1fr)'},
         [[true,'Activé'],[false,'Désactivé']].map(([v,l])=>h('button',{type:'button',class:'seg'+(nyOn()===v?' on':''),'aria-pressed':String(nyOn()===v),onclick:()=>{ store('rp_ny',v?null:'0'); if(v&&festAvail('noel')) store('rp_noel','0'); applyNoel(); app(); }},l))),
       nyOn()?h('p',{class:'set-note',style:'margin-top:16px'},'Confettis et feux d’artifice'):null,
       nyOn()?h('div',{class:'seg-group',role:'group','aria-label':'Animations','style':'grid-template-columns:repeat(2,1fr)'},
-        [[true,'Avec animations'],[false,'Sans animations']].map(([v,l])=>h('button',{type:'button',class:'seg'+(snowOn()===v?' on':''),'aria-pressed':String(snowOn()===v),onclick:()=>{ store('rp_snow',v?'1':'0'); applyNoel(); app(); }},l))):null):null,
-    h('section',{class:'panel'},
-      h('h2',{class:'admin-h'},'Tuto'),
-      h('p',{class:'set-note'},'Revois la visite guidée du site : menu, fiches, calendrier, profil et paramètres.'),
-      h('button',{class:'btn',type:'button',onclick:()=>tutoStart(true)},'Voir le tuto')),
-    h('section',{class:'panel'},
-      h('h2',{class:'admin-h'},'Session'),
-      h('button',{class:'btn danger',onclick:logout},ico('logout',16),'Se déconnecter')));
+        [[true,'Avec animations'],[false,'Sans animations']].map(([v,l])=>h('button',{type:'button',class:'seg'+(snowOn()===v?' on':''),'aria-pressed':String(snowOn()===v),onclick:()=>{ store('rp_snow',v?'1':'0'); applyNoel(); app(); }},l))):null):null;
+  const brLbl={auto:'Automatique',police:'Police',army:'Armée'}[store('rp_branch')||'auto'];
+  const thLbl={auto:'Automatique',light:'Clair',dark:'Sombre'}[cur];
+  const SEC=[
+    {id:'account',g:0,icon:'id',c:'#818cf8',t:'Mon compte',m:()=>gcode(me.grade),body:()=>[sec_acc()]},
+    {id:'photo',g:0,icon:'team',c:'#38bdf8',t:'Photo',m:()=>me.roblox?'@'+me.roblox:(me.photo?'Image':'Aucune'),body:()=>[photoSection()]},
+    {id:'signature',g:0,icon:'notes',c:'#a78bfa',t:'Signature',m:()=>me.signature?'Enregistrée':'Non créée',body:()=>[signatureSection()]},
+    {id:'code',g:0,icon:'gav',c:'#facc15',t:'Code secret',m:()=>'sécurité',body:()=>[codeSection()]},
+    {id:'branch',g:1,icon:'home',c:'#4ade80',t:'Interface',m:()=>brLbl,body:()=>[sec_branch()]},
+    {id:'theme',g:1,icon:'settings',c:'#94a3b8',t:'Apparence',m:()=>thLbl,body:()=>[sec_theme()]},
+    ...(festAvail('noel')?[{id:'noel',g:1,icon:'calendar',c:'#fb7185',t:'Mode Noël 🎄',m:()=>noelOn()?'activé':'désactivé',body:()=>[sec_noel()]}]:[]),
+    ...(festAvail('ny')?[{id:'ny',g:1,icon:'calendar',c:'#fbbf24',t:'Mode Nouvel An 🎆',m:()=>nyOn()?'activé':'désactivé',body:()=>[sec_ny()]}]:[])];
+  const go=id=>{ S.setSec=id; app(); window.scrollTo({top:0}); };
+  const cur2=SEC.find(x=>x.id===S.setSec);
+  if(cur2){
+    return h('div',{class:'set-wrap adm sfold'},
+      h('div',{class:'adm-nav'},h('button',{class:'adm-back',type:'button',onclick:()=>go(null)},'‹ Paramètres'),h('span',{class:'adm-crumb'},'/ '+cur2.t)),
+      h('div',{class:'adm-title',style:'--c:'+cur2.c},h('span',{class:'adm-ico'},ico(cur2.icon,22)),h('h2',{},cur2.t)),
+      ...cur2.body());
+  }
+  const rowBtn=x=>h('button',{class:'adm-row',type:'button',style:'--c:'+x.c,onclick:()=>go(x.id)},
+    h('span',{class:'adm-ico'},ico(x.icon,18)),h('span',{class:'n'},x.t),h('span',{class:'m'},x.m()),h('span',{class:'adm-go','aria-hidden':'true'},'›'));
+  return h('div',{class:'set-wrap adm'},
+    h('section',{class:'adm-hero'},h('p',{class:'kicker'},'Mon espace'),h('h2',{},'Paramètres'),
+      h('p',{class:'adm-sub'},'Compte, photo, signature, affichage et sécurité au même endroit.'),
+      h('div',{class:'acct'},avatarEl(me,'big'),h('div',{},h('b',{},me.name),h('small',{},me.grade)))),
+    h('div',{class:'adm-card'},
+      h('div',{class:'adm-sep'},'Mon profil'),
+      ...SEC.filter(x=>x.g===0).map(rowBtn),
+      h('div',{class:'adm-sep'},'Affichage'),
+      ...SEC.filter(x=>x.g===1).map(rowBtn),
+      h('div',{class:'adm-sep'},'Aide et session'),
+      h('button',{class:'adm-row',type:'button',style:'--c:#38bdf8',onclick:()=>tutoStart(true)},h('span',{class:'adm-ico'},ico('map',18)),h('span',{class:'n'},'Revoir le tuto'),h('span',{class:'m'},'visite guidée'),h('span',{class:'adm-go','aria-hidden':'true'},'›')),
+      h('button',{class:'adm-row',type:'button',style:'--c:#f87171',onclick:logout},h('span',{class:'adm-ico'},ico('logout',18)),h('span',{class:'n'},'Se déconnecter'),h('span',{class:'adm-go','aria-hidden':'true'},'›'))));
 }
 
 /* ---------- administration ---------- */
