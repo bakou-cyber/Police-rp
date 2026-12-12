@@ -862,6 +862,8 @@ body.is-gate .geo i:nth-child(3n+2){color:#8fb1ff}
 .eo.bmo .eo-strip{background:#d9770a}
 .eo.bmo .eo-g{color:#b45309}
 .eo.bmo .avatar{background:#7c3f06}
+:root{--g6:#4d7c0f}.gbadge.t6{--g:var(--g6)}
+.eo.arm .eo-strip{background:#4d7c0f}.eo.arm .eo-g{color:#8fbf3a}.eo.arm .avatar{background:#1f3a06}
 </style>
 <style>
 /* erreur de connexion */
@@ -950,8 +952,13 @@ const GRADE_GROUPS=[
  ['III. IGPN',['[CME] Commandant exceptionnel','[CMD] Commandant de police','[CDD] Commandant divisionnaire','[CEE] Capitaine exceptionnel','[CNE] Capitaine de police','[LTN] Lieutenant','[ECM] Élève commandement']],
  ['IV. Corps de commandement',['[MJE] Major exceptionnel','[MJR] Major de police','[BGC] Brigadier-chef','[BGD] Brigadier']],
  ['V. Corps des agents',['[GPX] Gardien de la paix','[E-GPX] Élève Gardien de la paix']],
- ['BMO · deuxième branche (hors Police)',['[BMO] BMO']]];
+ ['BMO · deuxième branche (hors Police)',['[BMO] BMO']],
+ ['Armée · militaires (hors Police)',['[A-GAR] Général d’armée','[A-GCA] Général de corps d’armée','[A-GDI] Général de division','[A-GBR] Général de brigade','[A-COL] Colonel','[A-LCL] Lieutenant-colonel','[A-CDT] Commandant','[A-CNE] Capitaine','[A-LTN] Lieutenant','[A-SLT] Sous-lieutenant','[A-ASP] Aspirant','[A-MAJ] Major','[A-ADC] Adjudant-chef','[A-ADJ] Adjudant','[A-SCH] Sergent-chef','[A-SGT] Sergent','[A-CCH] Caporal-chef','[A-CPL] Caporal','[A-SDT] Soldat']]];
 const BMO_GRADE='[BMO] BMO';
+const ARMY_GRADES=GRADE_GROUPS[GRADE_GROUPS.length-1][1];
+/* branches hors Police : colonnes à droite de la PN dans l'organigramme, onglets dans la liste */
+const BRANCHES=[{id:'BMO',label:'BMO',grades:[BMO_GRADE],cls:'bmo'},{id:'ARM',label:'Armée',grades:ARMY_GRADES,cls:'arm'}];
+const branchOf=g=>BRANCHES.find(b=>b.grades.includes(g))||null;
 function gradeBadge(g){
   const m=/^\[([^\]]+)\]\s*(.*)$/.exec(String(g||''));
   if(!m) return g?h('span',{class:'gbadge t4'},String(g)):null;
@@ -1320,7 +1327,7 @@ function identityView(){
   const rank=g=>{ const i=flat.indexOf(g); return i<0?999:i; };
   const row=(k,v)=>h('div',{},h('dt',{},k),h('dd',{},v));
   const card=a=>h('article',{class:'idcard','aria-label':'Identité de '+a.name},
-    h('div',{class:'id-top'},h('span',{},'Police · Carte de service'),a.role==='admin'?h('span',{class:'role'},'Admin'):null),
+    h('div',{class:'id-top'},h('span',{},(branchOf(a.grade)&&branchOf(a.grade).id==='ARM'?'Armée':'Police')+' · Carte de service'),a.role==='admin'?h('span',{class:'role'},'Admin'):null),
     h('div',{class:'id-body'},avatarEl(a,'xl'),
       h('div',{class:'id-info'},h('h3',{},a.name),gradeBadge(a.grade),
         h('dl',{class:'id-rows'},
@@ -2005,6 +2012,7 @@ ICONS.bell='M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z M10 21h4';
 ICONS.pdf='M12 4v11 M7 11l5 5 5-5 M5 20h14';
 const EXTRA=['email','effectif','formation'];
 const ALLG=GRADE_GROUPS.flatMap(([,l])=>l);
+const ladderOf=g=>{ const b=branchOf(g); return b?b.grades:ALLG.filter(x=>!branchOf(x)); };
 const gname=g=>String(g||'').replace(/^\[[^\]]+\]\s*/,'');
 const gcode=g=>(/^\[([^\]]+)\]/.exec(g)||[,g])[1];
 const canTrain=()=>!!S.me&&(S.me.role==='admin'||/^\[(DIR|CSG)\]/.test(S.me.grade||''));
@@ -2079,7 +2087,7 @@ function formationTop(){
     parts.push(h('section',{class:'panel'},h('h2',{class:'admin-h'},'Choisir un agent'),
       h('p',{class:'set-note'},'Grade actuel de chaque agent et grade visé (le grade juste au-dessus par défaut).'),msg,
       h('div',{class:'mini'},people.map(a=>{
-        const i=ALLG.indexOf(a.grade), up=i>0?ALLG.slice(0,i).reverse():[];
+        const L=ladderOf(a.grade), i=L.indexOf(a.grade), up=i>0?L.slice(0,i).reverse():[];
         const sel=h('select',{'aria-label':'Grade visé pour '+a.name},up.map(g=>h('option',{value:g},g)));
         const go=h('button',{class:'btn sm',type:'button',onclick:async()=>{
           if(kindDocs('formation').some(f=>f.joueurId===a.id&&f.statut==='En attente de réponse')){ msg.textContent=`${a.name} a déjà une formation en attente de réponse.`; return; }
@@ -2184,23 +2192,27 @@ function renderEffectif(){
   const acc=S.accounts.slice().sort((a,b)=>a.name.localeCompare(b.name,'fr'));
   const sw=h('div',{class:'seg-group',role:'group','aria-label':'Affichage','style':'grid-template-columns:repeat(2,1fr);max-width:300px;margin-bottom:14px'},
     [['chart','Organigramme'],['list','Liste']].map(([v,l])=>h('button',{type:'button',class:'seg'+(effView===v?' on':''),'aria-pressed':String(effView===v),onclick:()=>{ effView=v; effT.init=false; renderEffectif(); }},l)));
-  const nb=acc.filter(a=>a.grade===BMO_GRADE).length;
-  extraEl.replaceChildren(h('p',{class:'set-note'},`Effectif total : ${acc.length} membre${acc.length>1?'s':''}`+(nb?` · Police : ${acc.length-nb} · BMO : ${nb}`:'')),sw,...(effView==='list'?effList(acc):[effChart(acc)]));
+  const cnt=BRANCHES.map(b=>[b.label,acc.filter(a=>b.grades.includes(a.grade)).length]).filter(x=>x[1]), nb=cnt.reduce((t,x)=>t+x[1],0);
+  extraEl.replaceChildren(h('p',{class:'set-note'},`Effectif total : ${acc.length} membre${acc.length>1?'s':''}`+(nb?` · Police : ${acc.length-nb}`+cnt.map(([l,n])=>` · ${l} : ${n}`).join(''):'')),sw,...(effView==='list'?effList(acc):[effChart(acc)]));
 }
 function effList(acc){
-  const isB=a=>a.grade===BMO_GRADE, pn=acc.filter(a=>!isB(a)), bmo=acc.filter(isB);
-  const tabs=h('div',{class:'seg-group',role:'group','aria-label':'Unité','style':'grid-template-columns:repeat(2,1fr);max-width:300px;margin-bottom:14px'},
-    [['PN','PN',pn.length],['BMO','BMO',bmo.length]].map(([v,l,n])=>h('button',{type:'button',class:'seg'+(effUnit===v?' on':''),'aria-pressed':String(effUnit===v),onclick:()=>{ effUnit=v; renderEffectif(); }},`${l} (${n})`)));
+  const pn=acc.filter(a=>!branchOf(a.grade));
+  const units=[{id:'PN',label:'PN',m:pn},...BRANCHES.map(b=>({id:b.id,label:b.label,m:acc.filter(a=>b.grades.includes(a.grade))}))];
+  if(!units.some(u=>u.id===effUnit)) effUnit='PN';
+  const tabs=h('div',{class:'seg-group',role:'group','aria-label':'Unité','style':`grid-template-columns:repeat(${units.length},1fr);max-width:${units.length*130}px;margin-bottom:14px`},
+    units.map(u=>h('button',{type:'button',class:'seg'+(effUnit===u.id?' on':''),'aria-pressed':String(effUnit===u.id),onclick:()=>{ effUnit=u.id; renderEffectif(); }},`${u.label} (${u.m.length})`)));
   const chips=l=>h('div',{class:'chips'},l.map(a=>h('span',{class:'chip'},avatarEl(a),a.name,a.matricule?h('small',{},' · '+a.matricule):null)));
-  if(effUnit==='BMO') return [tabs,h('section',{class:'panel'},h('div',{class:'blk-h'},h('h3',{},'BMO'),h('span',{class:'pill info'},bmo.length+' membre'+(bmo.length>1?'s':''))),
-    bmo.length?chips(bmo.slice().sort((x,y)=>String(x.name).localeCompare(String(y.name),'fr'))):h('p',{class:'empty-s'},'Aucun membre de la BMO.'))];
+  const panel=(title,grades,list,unit,empty)=>{
+    const rows=grades.map(gr=>({gr,l:list.filter(a=>a.grade===gr)})).filter(x=>x.l.length);
+    return h('section',{class:'panel'},h('div',{class:'blk-h'},h('h3',{},title),h('span',{class:'pill info'},list.length+' '+unit+(list.length>1?'s':''))),
+      rows.length?rows.map(x=>h('div',{class:'eff-row'},h('div',{class:'eff-g'},gradeBadge(x.gr),h('b',{},gname(x.gr)),h('small',{},x.l.length)),chips(x.l))):h('p',{class:'empty-s'},empty));
+  };
+  if(effUnit!=='PN'){
+    const br=BRANCHES.find(x=>x.id===effUnit), l=acc.filter(a=>br.grades.includes(a.grade));
+    return [tabs,panel(br.id==='ARM'?'Armée · militaires':br.label,br.grades,l,br.id==='ARM'?'militaire':'membre',br.id==='ARM'?'Aucun militaire pour le moment.':'Aucun membre de la BMO.')];
+  }
   const known=new Set(ALLG), others=pn.filter(a=>!known.has(a.grade));
-  const blocks=GRADE_GROUPS.filter(([,g])=>!g.includes(BMO_GRADE)).map(([g,grades])=>{
-    const rows=grades.map(gr=>({gr,l:pn.filter(a=>a.grade===gr)})).filter(x=>x.l.length);
-    const n=rows.reduce((t,x)=>t+x.l.length,0);
-    return h('section',{class:'panel'},h('div',{class:'blk-h'},h('h3',{},g),h('span',{class:'pill info'},n+' agent'+(n>1?'s':''))),
-      rows.length?rows.map(x=>h('div',{class:'eff-row'},h('div',{class:'eff-g'},gradeBadge(x.gr),h('b',{},gname(x.gr)),h('small',{},x.l.length)),chips(x.l))):h('p',{class:'empty-s'},'Aucun agent dans ce corps.'));
-  });
+  const blocks=GRADE_GROUPS.filter(([,g])=>!branchOf(g[0])).map(([g,grades])=>panel(g,grades,pn.filter(a=>grades.includes(a.grade)),'agent','Aucun agent dans ce corps.'));
   if(others.length) blocks.push(h('section',{class:'panel'},h('div',{class:'blk-h'},h('h3',{},'Autres'),h('span',{class:'pill info'},others.length)),chips(others)));
   return [tabs,...blocks];
 }
@@ -2208,11 +2220,12 @@ function effList(acc){
 function effChart(acc){
   const CW=172,CH=156,GX=24,PER=6,TOP=44,DROP=30,GAP=70;
   const known=new Set(ALLG), others=acc.filter(a=>!known.has(a.grade));
-  const bmo=acc.filter(a=>a.grade===BMO_GRADE).sort((x,y)=>String(x.name).localeCompare(String(y.name),'fr')), BGAP=150;
-  const tiers=GRADE_GROUPS.filter(([,g])=>!g.includes(BMO_GRADE)).map(([g,grades])=>({g,l:acc.filter(a=>grades.includes(a.grade)).sort((x,y)=>grades.indexOf(x.grade)-grades.indexOf(y.grade)||String(x.name).localeCompare(String(y.name),'fr'))}));
+  const BGAP=150;
+  const brs=BRANCHES.map(b=>({b,m:acc.filter(a=>b.grades.includes(a.grade)).sort((x,y)=>b.grades.indexOf(x.grade)-b.grades.indexOf(y.grade)||String(x.name).localeCompare(String(y.name),'fr'))})).filter(x=>x.m.length);
+  const tiers=GRADE_GROUPS.filter(([,g])=>!branchOf(g[0])).map(([g,grades])=>({g,l:acc.filter(a=>grades.includes(a.grade)).sort((x,y)=>grades.indexOf(x.grade)-grades.indexOf(y.grade)||String(x.name).localeCompare(String(y.name),'fr'))}));
   if(others.length) tiers.push({g:'Autres',l:others});
   const used=tiers.filter(t=>t.l.length);
-  if(!used.length&&!bmo.length) return h('p',{class:'empty-s'},'Aucun agent pour le moment.');
+  if(!used.length&&!brs.length) return h('p',{class:'empty-s'},'Aucun agent pour le moment.');
   const W=Math.max(CW,used.length?Math.min(PER,Math.max(...used.map(t=>t.l.length)))*(CW+GX)-GX:0);
   const nodes=[],labels=[],juncs=[],links=[]; let y=TOP, prevEnd=null;
   used.forEach((t,ti)=>{
@@ -2235,20 +2248,20 @@ function effChart(acc){
       prevEnd=j; y=bottom+DROP+GAP;
     }
   });
-  /* BMO : colonne séparée, à droite de la PN, sans lien avec la hiérarchie */
-  let Wb=0, yb=TOP;
-  if(bmo.length){
-    const PB=Math.min(4,bmo.length), x0b=W+BGAP; Wb=PB*(CW+GX)-GX;
-    labels.push({x:x0b+Wb/2,y:TOP-62,c:1,t:(GRADE_GROUPS.find(([,g])=>g.includes(BMO_GRADE))||['BMO'])[0]});
-    let prevRow=null;
-    for(let i=0;i<bmo.length;i+=PB){
-      const r=bmo.slice(i,i+PB), rw=r.length*(CW+GX)-GX, x0=x0b+(Wb-rw)/2;
+  /* branches (BMO, Armée) : colonnes séparées à droite de la PN, sans lien avec la hiérarchie */
+  let xOff=W, yMax=0;
+  brs.forEach(({b,m})=>{
+    const PB=Math.min(4,m.length), x0b=xOff+BGAP, Wb=PB*(CW+GX)-GX; let yb=TOP, prevRow=null;
+    labels.push({x:x0b+Wb/2,y:TOP-62,c:1,t:(GRADE_GROUPS.find(([,g])=>g.includes(b.grades[0]))||[b.label])[0]});
+    for(let i=0;i<m.length;i+=PB){
+      const r=m.slice(i,i+PB), rw=r.length*(CW+GX)-GX, x0=x0b+(Wb-rw)/2;
       const rn=r.map((a,j)=>{ const o=effOff[a.id]||(effOff[a.id]={dx:0,dy:0}); const n={a,bx:x0+j*(CW+GX),by:yb,o,x:0,y:0}; n.x=n.bx+o.dx; n.y=n.by+o.dy; nodes.push(n); return n; });
       if(prevRow) rn.forEach((n,j)=>links.push([prevRow[Math.min(j,prevRow.length-1)],n]));
       prevRow=rn; yb+=CH+GX;
     }
-  }
-  const WT=W+(bmo.length?BGAP+Wb:0), H=Math.max(y,yb)+10;
+    xOff=x0b+Wb; yMax=Math.max(yMax,yb);
+  });
+  const WT=xOff, H=Math.max(y,yMax)+10;
   const svgNS='http://www.w3.org/2000/svg', svg=document.createElementNS(svgNS,'svg');
   svg.setAttribute('class','eo-svg'); svg.setAttribute('width',WT); svg.setAttribute('height',H);
   const bot=o=>o.isJ?[o.x,o.y]:[o.x+CW/2,o.y+CH], top=o=>o.isJ?[o.x,o.y]:[o.x+CW/2,o.y];
@@ -2263,7 +2276,7 @@ function effChart(acc){
   };
   const byEl=new Map();
   const cards=nodes.map(n=>{
-    const el=h('div',{class:'eo'+(n.a.id===S.me.id?' me':'')+(n.a.grade===BMO_GRADE?' bmo':''),style:`left:${n.x}px;top:${n.y}px`,title:n.a.name},
+    const el=h('div',{class:'eo'+(n.a.id===S.me.id?' me':'')+((branchOf(n.a.grade)||{}).cls?' '+branchOf(n.a.grade).cls:''),style:`left:${n.x}px;top:${n.y}px`,title:n.a.name},
       h('i',{class:'eo-strip'}),avatarEl(n.a),
       effCode(n.a.grade)?h('span',{class:'eo-tag'},effCode(n.a.grade)):null,
       h('b',{class:'eo-n'},n.a.name),h('small',{class:'eo-g'},gname(n.a.grade)),
