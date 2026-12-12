@@ -2497,13 +2497,21 @@ function renderAccounts(){
       try{ await adminUnlinkRoblox(a.id); }catch(err){ rmsg.className='rbx-msg bad'; rmsg.textContent=errText(err)||'Échec.'; b.disabled=false; }
     }},'Délier'):null;
     const rtog=h('button',{class:'btn ghost sm',type:'button',onclick:()=>{ const hid=!rbx.hidden; rbx.hidden=hid; rlink.hidden=hid; if(runlink) runlink.hidden=hid; if(!hid) rbx.focus(); }},'Compte Roblox');
+    const gsel=gradeSelect('ag-'+a.id,'grade',a.grade); gsel.hidden=true; gsel.setAttribute('aria-label','Nouveau grade pour '+a.name);
+    const gok=h('button',{class:'btn sm',type:'button',hidden:true,onclick:async e=>{
+      const b=e.currentTarget, g=gsel.value; if(!g||g===a.grade){ gsel.hidden=true; gok.hidden=true; return; }
+      b.disabled=true;
+      try{ await S.db.doc('accounts/'+a.id).update({grade:g}); logAction('Compte','Grade modifié',`${a.name} : ${a.grade} → ${g}`); }
+      catch(err){ b.disabled=false; gsel.setAttribute('aria-invalid','true'); }
+    }},'Valider le grade');
     const me=a.id===S.me.id;
     return h('div',{class:'acc'},
       avatarEl(a),
       h('div',{class:'id'},h('b',{},a.name),h('small',{},`${a.login}${a.matricule?' · '+a.matricule:''} · `,gradeBadge(a.grade)),h('small',{class:'lastlog'},'Dernière connexion : '+(a.lastLogin?ago(a.lastLogin):'jamais')),h('small',{class:'lastlog'},'Roblox : '+(a.roblox?'@'+a.roblox+(a.robloxLocked?' (lié par un admin)':''):'non lié')),rmsg),
       h('span',{class:'pill '+(a.role==='admin'?'info':'ok')},a.role==='admin'?'Admin':'Agent'),
-      code,ok,rbx,rlink,runlink,
+      code,ok,gsel,gok,rbx,rlink,runlink,
       rtog,
+      h('button',{class:'btn ghost sm',type:'button',onclick:()=>{ gsel.hidden=!gsel.hidden; gok.hidden=gsel.hidden; if(!gsel.hidden) gsel.focus(); }},'Changer le grade'),
       h('button',{class:'btn ghost sm',onclick:e=>{code.hidden=!code.hidden;ok.hidden=code.hidden;if(!code.hidden)code.focus();}},'Changer le code'),
       me?null:delBtn(()=>{ logAction('Compte','Compte supprimé',`${a.name} (${a.login||a.id}) · ${a.grade}`); return S.db.doc('accounts/'+a.id).delete(); }));
   }));
