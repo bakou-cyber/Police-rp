@@ -9,14 +9,8 @@
 [functions]
   node_bundler = "esbuild"
 
-# L'application appelle /api/... (stockage des données + Netlify Blobs pour les photos).
-# On redirige ces appels vers la fonction « api » (fichier netlify/functions/api.mjs ou api.js).
-# Si ta fonction porte un autre nom, change uniquement la ligne « to ».
-[[redirects]]
-  from = "/api/*"
-  to = "/.netlify/functions/api/:splat"
-  status = 200
-  force = true
+# Les appels /api/... (données + photos) sont gérés par netlify/functions/api.mjs,
+# qui déclare lui-même son adresse (config.path). Aucune redirection n'est nécessaire.
 
 # ---------- En-têtes HTTP ----------
 
