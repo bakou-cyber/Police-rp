@@ -1,92 +1,116 @@
-// API de stockage du site (Netlify Functions + Netlify Blobs)
+// Stockage partagé de l'intranet (Netlify Functions v2 + Netlify Blobs)
+// Routes attendues par index.html :
+//   GET    /api/ver                 -> versions des collections { collection: version }
+//   GET    /api/col/<collection>    -> [{ id, data }, ...]
+//   GET    /api/doc/<col>/<id>      -> document (404 s'il n'existe pas)
+//   PUT    /api/doc/<col>/<id>      -> remplace le document
+//   PATCH  /api/doc/<col>/<id>      -> fusionne des champs (404 s'il n'existe pas)
+//   DELETE /api/doc/<col>/<id>      -> supprime le document
+//   POST   /api/photo               -> { data: "data:image/...;base64,..." } -> { url }
+//   GET    /api/photo/<id>          -> l'image
 import { getStore } from "@netlify/blobs";
 
-export const config = { path: "/api/*" };
-
-const COLS = new Set(["accounts", "reports", "fines", "gav", "wanted", "vehicles", "notes", "calendar"]);
-const ID_RE = /^[A-Za-z0-9._-]{1,80}$/;
-const MAX_DOC = 900000;
-const MAX_PHOTO = 450000;
-const LIST_LIMIT = 500;
+const COL = /^[a-z0-9_-]{1,40}$/;
+const ID = /^[A-Za-z0-9._@+:~%-]{1,120}$/;
+const MAX_BODY = 1_000_000;      // 1 Mo par document
+const MAX_PHOTO = 900_000;       // taille max (texte base64) d'une photo
+const MAX_LIST = 600;            // fiches renvoyées par rubrique (les plus récentes)
 
 const json = (data, status = 200) =>
-  new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
-const bad = (status, msg) => json({ error: msg }, status);
+  new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  });
 
 export default async (req) => {
-  const store = getStore({ name: "police-rp", consistency: "strong" });
+  const store = getStore({ name: "intranet", consistency: "strong" });
   const url = new URL(req.url);
-  const parts = url.pathname.replace(/^\/api\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
-  const method = req.method;
-  const bump = (col) => store.set("ver/" + col, String(Date.now()) + Math.random().toString(36).slice(2, 6));
+  let parts;
+  try {
+    parts = url.pathname
+      .replace(/^\/(?:\.netlify\/functions\/)?api\/?/, "")
+      .split("/").filter(Boolean).map(decodeURIComponent);
+  } catch { return json({ error: "bad_path" }, 400); }
+
+  const method = req.method.toUpperCase();
+  const [kind, col, id] = parts;
+
+  const readVer = async () => (await store.get("_ver", { type: "json" })) || {};
+  const bump = async (c) => { const v = await readVer(); v[c] = Date.now(); await store.setJSON("_ver", v); };
 
   try {
-    if (parts[0] === "ver" && method === "GET") {
-      const out = {};
-      await Promise.all([...COLS].map(async (c) => { out[c] = (await store.get("ver/" + c)) || "0"; }));
-      return json(out);
+    /* ---- versions ---- */
+    if (kind === "ver" && method === "GET") return json(await readVer());
+
+    /* ---- liste d'une collection ---- */
+    if (kind === "col" && method === "GET") {
+      if (!COL.test(col || "")) return json({ error: "bad_collection" }, 400);
+      const prefix = `doc/${col}/`;
+      const { blobs } = await store.list({ prefix });
+      const keys = blobs.map((b) => b.key).sort().slice(0, MAX_LIST);
+      const docs = await Promise.all(keys.map(async (key) => ({
+        id: key.slice(prefix.length),
+        data: await store.get(key, { type: "json" }),
+      })));
+      return json(docs.filter((d) => d.data && typeof d.data === "object"));
     }
 
-    if (parts[0] === "col" && method === "GET") {
-      const col = parts[1];
-      if (!COLS.has(col)) return bad(404, "collection inconnue");
-      const { blobs } = await store.list({ prefix: col + "/" });
-      const keys = blobs.map((b) => b.key).sort().slice(0, LIST_LIMIT);
-      const docs = await Promise.all(keys.map(async (k) => ({ id: k.slice(col.length + 1), data: await store.get(k, { type: "json" }) })));
-      return json(docs.filter((d) => d.data));
-    }
-
-    if (parts[0] === "doc") {
-      const [, col, id] = parts;
-      if (!COLS.has(col) || !ID_RE.test(id || "")) return bad(404, "introuvable");
-      const key = col + "/" + id;
+    /* ---- un document ---- */
+    if (kind === "doc") {
+      if (!COL.test(col || "") || !ID.test(id || "")) return json({ error: "bad_path" }, 400);
+      const key = `doc/${col}/${id}`;
 
       if (method === "GET") {
         const d = await store.get(key, { type: "json" });
-        return d ? json(d) : bad(404, "introuvable");
+        return d ? json(d) : json({ error: "not_found" }, 404);
+      }
+      if (method === "DELETE") {
+        await store.delete(key); await bump(col);
+        return json({ ok: true });
       }
       if (method === "PUT" || method === "PATCH") {
         const text = await req.text();
-        if (text.length > MAX_DOC) return bad(413, "fiche trop volumineuse");
-        let body; try { body = JSON.parse(text); } catch { return bad(400, "JSON invalide"); }
-        if (!body || typeof body !== "object" || Array.isArray(body)) return bad(400, "objet attendu");
+        if (text.length > MAX_BODY) return json({ error: "too_large" }, 413);
+        let body;
+        try { body = JSON.parse(text); } catch { return json({ error: "bad_json" }, 400); }
+        if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "bad_body" }, 400);
         if (method === "PATCH") {
           const cur = await store.get(key, { type: "json" });
-          if (!cur) return bad(404, "introuvable");
+          if (!cur) return json({ error: "not_found" }, 404);
           body = { ...cur, ...body };
         }
-        await store.setJSON(key, body);
-        await bump(col);
-        return json({ ok: true });
-      }
-      if (method === "DELETE") {
-        await store.delete(key);
-        await bump(col);
+        await store.setJSON(key, body); await bump(col);
         return json({ ok: true });
       }
     }
 
-    if (parts[0] === "photo" && method === "POST") {
-      const { data } = await req.json();
-      if (typeof data !== "string" || data.length > MAX_PHOTO) return bad(413, "photo trop lourde");
-      const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(data);
-      if (!m) return bad(400, "format d'image non accepté");
-      const bin = Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0));
-      const id = crypto.randomUUID();
-      await store.set("photo/" + id, bin.buffer);
-      return json({ url: "/api/photo/" + id });
+    /* ---- photos ---- */
+    if (kind === "photo" && method === "POST") {
+      const text = await req.text();
+      if (text.length > MAX_PHOTO * 1.4) return json({ error: "too_large" }, 413);
+      let body; try { body = JSON.parse(text); } catch { return json({ error: "bad_json" }, 400); }
+      const m = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(String(body && body.data || ""));
+      if (!m || m[2].length > MAX_PHOTO) return json({ error: "bad_image" }, 400);
+      const buf = Buffer.from(m[2], "base64");
+      const pid = crypto.randomUUID();
+      await store.set(`photo/${pid}`, buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), { metadata: { type: m[1] } });
+      return json({ url: `/api/photo/${pid}` });
+    }
+    if (kind === "photo" && method === "GET") {
+      if (!/^[0-9a-f-]{36}$/.test(col || "")) return json({ error: "bad_path" }, 400);
+      const r = await store.getWithMetadata(`photo/${col}`, { type: "arrayBuffer" });
+      if (!r) return json({ error: "not_found" }, 404);
+      return new Response(r.data, { headers: {
+        "content-type": (r.metadata && r.metadata.type) || "image/jpeg",
+        "cache-control": "public, max-age=31536000, immutable",
+      } });
     }
 
-    if (parts[0] === "photo" && method === "GET" && parts[1]) {
-      if (!/^[0-9a-f-]{36}$/.test(parts[1])) return bad(404, "introuvable");
-      const buf = await store.get("photo/" + parts[1], { type: "arrayBuffer" });
-      if (!buf) return bad(404, "introuvable");
-      return new Response(buf, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=31536000, immutable" } });
-    }
-
-    return bad(404, "route inconnue");
+    return json({ error: "not_found" }, 404);
   } catch (e) {
-    console.error(e);
-    return bad(500, "erreur serveur");
+    console.error("api error", e);
+    return json({ error: "server" }, 500);
   }
 };
+
+export const config = { path: ["/api", "/api/*"] };
