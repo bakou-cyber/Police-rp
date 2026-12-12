@@ -1,0 +1,54 @@
+# Configuration Netlify : Intranet Police RP
+# Site statique (index.html + sw.js) + fonctions serverless (dossier netlify/functions)
+
+[build]
+  # Pas de commande de build : les fichiers sont servis tels quels depuis la racine du dépôt
+  publish = "."
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+# L'application appelle /api/... (stockage des données + Netlify Blobs pour les photos).
+# On redirige ces appels vers la fonction « api » (fichier netlify/functions/api.mjs ou api.js).
+# Si ta fonction porte un autre nom, change uniquement la ligne « to ».
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+  force = true
+
+# ---------- En-têtes HTTP ----------
+
+# Les données ne doivent jamais être mises en cache
+[[headers]]
+  for = "/api/*"
+  [headers.values]
+    Cache-Control = "no-store"
+
+# Le service worker doit toujours être revérifié, sinon les mises à jour n'arrivent pas
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+    Service-Worker-Allowed = "/"
+
+# La page principale est revérifiée à chaque ouverture (nouvelle version visible tout de suite)
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+# Sécurité de base sur tout le site
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
