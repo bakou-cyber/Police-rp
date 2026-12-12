@@ -871,6 +871,37 @@ body.is-gate .gate .form.bad input{box-shadow:0 0 0 3px #ff5a6e;animation:gshake
 body.is-gate .gate .form.bad .msg{background:rgba(255,90,110,.16);border:1px solid rgba(255,90,110,.55);color:#ffb3bc;border-radius:12px;padding:10px 12px;font-weight:600}
 @keyframes gshake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
 @media (prefers-reduced-motion:reduce){ body.is-gate .gate .form.bad input{animation:none} }
+
+/* ===== thème Armée (vert) : appliqué aux comptes militaires ===== */
+:root[data-branch="army"]{--accent:#15803d;--accent-ink:#fff;--accent-soft:#dcf5e6;--navy:#0d3b20;--navy-2:#14532d;--info:#15803d;--infobg:#dcf5e6}
+:root[data-branch="army"]:not([data-theme="light"]){--bg:#020f07;--panel:#03170c;--panel-2:#02100a;--line:#0f3320;--line-2:#0c2a1b;--field:#020d07;--hover:#0a2a17;--navy:#03140a;--navy-2:#06210f;--accent:#22c55e;--accent-ink:#03140a;--accent-soft:#0a2e1a;--info:#4ade80;--infobg:#0a2e1a}
+:root[data-branch="army"]:not([data-theme="light"]) body:not(.is-gate){background:radial-gradient(60% 40% at 0% 60%,rgba(34,140,76,.18),transparent),#020f07}
+:root[data-branch="army"] .band{background:var(--navy)}
+:root[data-branch="army"] .who .role{background:#15803d}
+:root[data-branch="army"] .stat{background:var(--panel)}
+:root[data-branch="army"] .drawer{background:radial-gradient(120% 40% at 0% 0%,rgba(34,197,94,.16),transparent 70%),linear-gradient(180deg,#04170c 0%,#020f07 55%,#010a04 100%);border-right-color:#0f3320}
+:root[data-branch="army"] .drawer::after{background:linear-gradient(180deg,#15803d 0 33.3%,#bbf7d0 33.3% 66.6%,#14532d 66.6%)}
+:root[data-branch="army"] .d-brand .emb,:root[data-branch="army"] .d-brand svg{filter:drop-shadow(0 2px 8px rgba(34,197,94,.45))}
+:root[data-branch="army"] .drawer .d-card .avatar{border-color:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.2),0 6px 16px rgba(0,0,0,.4)}
+:root[data-branch="army"] .drawer .item[aria-current="page"]{box-shadow:0 8px 22px rgba(34,197,94,.28),0 1px 0 rgba(255,255,255,.6) inset}
+
+/* ===== mode clair : corrige les couleurs sombres figées du thème « tableau de bord » ===== */
+:root[data-theme="light"] .band{background:var(--navy)}
+:root[data-theme="light"] .out-btn,:root[data-theme="light"] .burger{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22);color:#fff}
+:root[data-theme="light"] .stat,:root[data-theme="light"] .prof-total,:root[data-theme="light"] .act{background:var(--panel)}
+:root[data-theme="light"] .stat:hover,:root[data-theme="light"] .rec:hover{border-color:var(--accent);background:var(--panel)}
+:root[data-theme="light"] .long,:root[data-theme="light"] .day{background:var(--panel-2)}
+:root[data-theme="light"] input,:root[data-theme="light"] select,:root[data-theme="light"] textarea{background:#fff;color:var(--ink);border-color:var(--line)}
+:root[data-theme="light"] .btn{background:var(--accent);color:var(--accent-ink)}
+:root[data-theme="light"] .btn:hover{background:var(--accent);filter:brightness(1.1)}
+:root[data-theme="light"] .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+:root[data-theme="light"] .btn.ghost:hover{background:var(--hover)}
+:root[data-theme="light"] .btn.danger{background:transparent}
+:root[data-theme="light"] .seg.on,:root[data-theme="light"] .to-top{background:var(--accent);color:var(--accent-ink)}
+:root[data-theme="light"] .drawer{--ink:#f1f5fb;--muted:#8693a8;--line:#0f2038;--panel:#031225;--hover:#0a1b33}
+:root[data-theme="light"]{scrollbar-color:#aeb8cc var(--bg)}
+:root[data-theme="light"] *::-webkit-scrollbar-track{background:var(--bg)}
+:root[data-theme="light"] *::-webkit-scrollbar-thumb{background:#aeb8cc;border-color:var(--bg)}
 </style>
 
 
@@ -942,9 +973,16 @@ function ico(n,s){
 }
 function emblem(s){
   const e=document.createElement('span'); e.className='emb'; e.setAttribute('aria-hidden','true');
-  e.innerHTML='<svg viewBox="0 0 40 44" width="'+(s||38)+'" height="'+Math.round((s||38)*1.1)+'"><path d="M20 2L36 8v14c0 10-7 17-16 20C11 39 4 32 4 22V8z" fill="rgba(255,255,255,.1)" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><polygon points="20,13.5 22.4,19.4 28.7,19.7 23.8,23.6 25.4,29.7 20,26.3 14.6,29.7 16.2,23.6 11.3,19.7 17.6,19.4" fill="#f2c94c"/></svg>';
+  const w=s||38, army=uiArmy();
+  e.innerHTML=army
+    ?'<svg viewBox="0 0 40 44" width="'+w+'" height="'+Math.round(w*1.1)+'"><path d="M20 2L36 8v14c0 10-7 17-16 20C11 39 4 32 4 22V8z" fill="rgba(74,222,128,.16)" stroke="#bbf7d0" stroke-width="1.6" stroke-linejoin="round"/><g stroke="#4ade80" stroke-width="2.4" stroke-linecap="round"><path d="M12 16l16 16M28 16L12 32"/></g><g stroke="#bbf7d0" stroke-width="2" stroke-linecap="round"><path d="M10 29l4 4M30 29l-4 4"/></g><polygon points="20,9 21.6,13 26,13.3 22.6,16 23.7,20.2 20,17.8 16.3,20.2 17.4,16 14,13.3 18.4,13" fill="#22c55e"/></svg>'
+    :'<svg viewBox="0 0 40 44" width="'+w+'" height="'+Math.round(w*1.1)+'"><path d="M20 2L36 8v14c0 10-7 17-16 20C11 39 4 32 4 22V8z" fill="rgba(255,255,255,.1)" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><polygon points="20,13.5 22.4,19.4 28.7,19.7 23.8,23.6 25.4,29.7 20,26.3 14.6,29.7 16.2,23.6 11.3,19.7 17.6,19.4" fill="#f2c94c"/></svg>';
   return e;
 }
+const isArmyGrade=g=>typeof ARMY_GRADES!=='undefined'&&ARMY_GRADES.includes(g);
+/* interface Armée (vert) ou Police (bleu) : choix dans Paramètres, sinon selon le grade */
+const uiArmy=()=>{ const p=store('rp_branch'); return p==='army'||(p!=='police'&&!!S.me&&isArmyGrade(S.me.grade)); };
+function applyBranch(){ const r=document.documentElement; if(S.me&&uiArmy()) r.setAttribute('data-branch','army'); else r.removeAttribute('data-branch'); }
 
 const GRADE_GROUPS=[
  ['I. Direction générale',['[DIR] Directeur général','[CSG] Commissaire général','[CSD] Commissaire divisionnaire','[CSP] Commissaire de police','[ECS] Élève commissaire']],
@@ -1453,7 +1491,7 @@ function startData(){
   },e=>{ S.dataErr=errText(e); renderList(); }));
 }
 function logout(){
-  logAction('Compte','Déconnexion');
+  logAction('Compte','Déconnexion'); document.documentElement.removeAttribute('data-branch');
   closeNotif(); S.pingId=null;
   unsubs.forEach(u=>u()); unsubs=[]; SECTIONS.forEach(s=>S.data[s.id]=[]); ['formation','mails','annonces','logs'].forEach(k=>S.data[k]=[]);
   S.me=null; S.formOpen=false; S.editing=null; S.tab='home'; store('rp_session',null); route();
@@ -1573,7 +1611,7 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape') toggleMenu(false);
 function goTo(id){ S.idView=null; S.tab=id; S.formOpen=false; S.editing=null; S.filter=''; app(); window.scrollTo({top:0}); }
 const adminBadge=inMenu=>h('button',{class:'role role-btn',type:'button',title:'Ouvrir l’administration','aria-label':'Ouvrir l’administration','aria-current':S.tab==='admin'?'page':null,onclick:()=>{ if(inMenu) toggleMenu(false); goTo('admin'); }},'Admin');
 function app(){
-  const me=S.me;
+  const me=S.me; applyBranch();
   closeNotif();
   document.body.classList.toggle('side-min',store('sidemin')==='1');
   lockScroll(false);
@@ -1591,7 +1629,7 @@ function app(){
   const band=h('header',{class:'band'},
     h('div',{class:'wrap top'},
       menuBtn,bellBtn,
-      h('div',{class:'brand'},emblem(38),h('div',{style:'min-width:0'},h('p',{class:'rf'},'République française'),h('h1',{},'Police'),h('small',{},'Intranet du commissariat · jeu de rôle'))),
+      h('div',{class:'brand'},emblem(38),h('div',{style:'min-width:0'},h('p',{class:'rf'},'République française'),h('h1',{},uiArmy()?'Armée':'Police'),h('small',{},uiArmy()?'Intranet militaire · jeu de rôle':'Intranet du commissariat · jeu de rôle'))),
       h('div',{class:'who'},
         h('button',{class:'av-btn',type:'button','aria-label':'Ouvrir mon profil',title:'Mon profil',onclick:()=>goTo('profile')},avatarEl(me)),
         h('span',{class:'who-txt'},h('b',{},me.name),h('small',{},gradeBadge(me.grade))),
@@ -1603,7 +1641,7 @@ function app(){
   const footItem=(id,label,icon,i)=>h('button',{class:'item',type:'button',title:label,style:'--c:var(--c-'+(id==='profile'?'identity':id)+');--i:'+i,'aria-current':S.tab===id?'page':null,onclick:()=>goTo(id)},ico(icon,20),lbl(label));
   const side=tabs.filter(t=>!t.side&&!t.hide);
   const drawer=h('aside',{class:'drawer',id:'drawer','aria-label':'Menu'},
-    h('div',{class:'d-brand'},emblem(34),h('div',{class:'d-brand-t'},h('b',{},'Police'),h('small',{},'Intranet du commissariat')),
+    h('div',{class:'d-brand'},emblem(34),h('div',{class:'d-brand-t'},h('b',{},uiArmy()?'Armée':'Police'),h('small',{},uiArmy()?'Intranet militaire':'Intranet du commissariat')),
       h('button',{class:'d-min',type:'button','aria-label':'Réduire le menu',title:'Réduire / agrandir',onclick:()=>{ const m=!document.body.classList.contains('side-min'); document.body.classList.toggle('side-min',m); store('sidemin',m?'1':'0'); }},ico('up',16))),
     h('div',{class:'d-card'},
       h('button',{class:'av-btn',type:'button','aria-label':'Ouvrir mon profil',title:'Mon profil',onclick:()=>{ toggleMenu(false); goTo('profile'); }},avatarEl(me),h('i',{class:'dot','aria-hidden':'true'})),
@@ -2359,6 +2397,12 @@ function settingsView(){
       h('dl',{class:'rows'},rows.filter(Boolean))),
     photoSection(),
     codeSection(),
+    h('section',{class:'panel'},
+      h('h2',{class:'admin-h'},'Interface'),
+      h('p',{class:'set-note'},'Choisis l’aspect du site : Police (bleu) ou Armée (vert). Automatique suit ton grade. Ce réglage ne change pas ton grade.'),
+      h('div',{class:'seg-group',role:'group','aria-label':'Interface','style':'grid-template-columns:repeat(3,1fr)'},
+        [['auto','Automatique'],['police','Police'],['army','Armée']].map(([v,l])=>{ const cur=store('rp_branch')||'auto';
+          return h('button',{type:'button',class:'seg'+(cur===v?' on':''),'aria-pressed':String(cur===v),onclick:()=>{ store('rp_branch',v==='auto'?null:v); app(); }},l); }))),
     h('section',{class:'panel'},
       h('h2',{class:'admin-h'},'Apparence'),
       h('p',{class:'set-note'},'Choisis l’affichage du site sur cet appareil. Automatique suit le réglage de ton appareil.'),
