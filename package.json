@@ -1,9 +1,9 @@
 {
   "name": "intranet-police-rp",
-  "version": "1.0.0",
   "private": true,
-  "description": "Intranet Police Nationale (jeu de rôle) - site statique + stockage Netlify Blobs",
+  "type": "module",
   "dependencies": {
     "@netlify/blobs": "^8.1.0"
   }
 }
+
