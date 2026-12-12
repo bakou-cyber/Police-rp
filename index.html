@@ -915,6 +915,75 @@ body.is-gate .gate .form.bad .msg{background:rgba(255,90,110,.16);border:1px sol
 
 
 
+
+<style id="noel-css">
+/* ===== Mode Noël ===== */
+:root[data-noel="1"]{--accent:#c62828;--accent-ink:#fff;--accent-soft:#fde8e8;--navy:#14532d;--navy-2:#1b6b3a;--info:#a16207;--infobg:#fdf3d0;--snow:#8fb8e8}
+:root[data-noel="1"]:not([data-theme="light"]){--bg:#04140d;--panel:#082117;--panel-2:#06180f;--line:#14402b;--line-2:#103420;--field:#05130c;--hover:#0d2d1d;--navy:#04140d;--navy-2:#0a2417;--accent:#ef4444;--accent-ink:#fff;--accent-soft:#3a1013;--info:#f2c94c;--infobg:#2b2408;--snow:#fff}
+:root[data-noel="1"]:not([data-theme="light"]) body:not(.is-gate){background:radial-gradient(60% 40% at 0% 60%,rgba(34,140,76,.20),transparent),radial-gradient(50% 35% at 100% 0%,rgba(220,50,50,.12),transparent),#04140d}
+:root[data-noel="1"] .band{background:var(--navy)}
+:root[data-noel="1"] .who .role{background:#c62828}
+:root[data-noel="1"]:not([data-theme="light"]) :is(.stat,.act,.prof-total){background:#06180f}
+:root[data-noel="1"]:not([data-theme="light"]) :is(.long,.day){background:#05140c}
+:root[data-noel="1"]:not([data-theme="light"]) :is(input,select,textarea){background:#05130c}
+:root[data-noel="1"] .drawer{background:radial-gradient(120% 40% at 0% 0%,rgba(239,68,68,.16),transparent 70%),radial-gradient(90% 30% at 100% 100%,rgba(34,197,94,.14),transparent 70%),linear-gradient(180deg,#07210f 0%,#04140d 55%,#020b07 100%);border-right-color:#14402b}
+:root[data-noel="1"] .drawer::after{background:linear-gradient(180deg,#d32f2f 0 33.3%,#f4f6fb 33.3% 66.6%,#2e9d57 66.6%);opacity:.8}
+:root[data-noel="1"] .d-foot{border-top-color:#14402b}
+:root[data-noel="1"] .d-brand .emb,:root[data-noel="1"] .d-brand svg{filter:drop-shadow(0 2px 8px rgba(239,68,68,.5))}
+:root[data-noel="1"] .drawer .d-card .avatar{border-color:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.22),0 6px 16px rgba(0,0,0,.4)}
+:root[data-noel="1"] .drawer .item[aria-current="page"]{box-shadow:0 8px 22px rgba(239,68,68,.28),0 1px 0 rgba(255,255,255,.6) inset}
+:root[data-noel="1"] .d-brand-t b::after,:root[data-noel="1"] .brand h1::after{content:" 🎄"}
+:root[data-noel="1"] .hello::after{content:" · Joyeux Noël ! 🎅"}
+:root[data-noel="1"] html,:root[data-noel="1"]{scrollbar-color:#1c5a3a #04140d}
+:root[data-noel="1"] *::-webkit-scrollbar-track{background:#04140d}
+:root[data-noel="1"] *::-webkit-scrollbar-thumb{background:#1c5a3a;border-color:#04140d}
+/* bonnet de Père Noël sur ta photo */
+:root[data-noel="1"] .av-btn::after{content:"";position:absolute;top:-13px;left:-5px;width:68%;aspect-ratio:40/34;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 34'%3E%3Cpath d='M6 26C7 11 18 2 31 7c-5 3-6 10-4 19z' fill='%23d8343a'/%3E%3Crect x='3' y='23' width='34' height='9' rx='4.5' fill='%23fff'/%3E%3Ccircle cx='32' cy='6' r='4.6' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat;transform:rotate(-14deg);pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));z-index:2}
+/* place pour la guirlande */
+:root[data-noel="1"] .band .top{padding-top:26px}
+:root[data-noel="1"] .d-brand{padding-top:calc(env(safe-area-inset-top,0px) + 32px)}
+/* guirlande lumineuse */
+#garland{position:fixed;top:0;left:0;right:0;height:34px;display:flex;overflow:hidden;pointer-events:none;z-index:998}
+#garland b{flex:none;position:relative;height:13px;margin-top:-3px;border-bottom:2px solid #2c4a37;border-radius:0 0 50% 50%/0 0 100% 100%}
+#garland b i{position:absolute;right:-5px;bottom:-14px;width:10px;height:15px;border-radius:50% 50% 50% 50%/55% 55% 45% 45%;background:var(--bc);box-shadow:0 0 12px 2px var(--bc);animation:noel-tw 1.8s ease-in-out infinite var(--d,0s)}
+#garland b i::before{content:"";position:absolute;left:2px;top:-4px;width:6px;height:5px;border-radius:1px;background:#1c2b22}
+#garland .c0{--bc:#ff4b4b}#garland .c1{--bc:#ffd34d}#garland .c2{--bc:#39d27a}#garland .c3{--bc:#4db3ff}
+@keyframes noel-tw{0%,100%{opacity:1;filter:brightness(1.15)}50%{opacity:.45;filter:brightness(.7)}}
+/* congère en bas + neige */
+#snowbank{position:fixed;left:0;right:0;bottom:0;height:9px;pointer-events:none;z-index:997;background:radial-gradient(circle at 11px 11px,#fff 9px,transparent 10px) 0 0/22px 9px repeat-x;opacity:.92;filter:drop-shadow(0 -2px 4px rgba(255,255,255,.25))}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:999}
+:root[data-noel="1"][data-theme="light"] #snowbank{filter:drop-shadow(0 -1px 2px rgba(60,100,160,.35))}
+/* connexion : un peu de fête aussi */
+:root[data-noel="1"] body.is-gate .gate .btn{box-shadow:0 8px 24px rgba(239,68,68,.35)}
+@media (prefers-reduced-motion:reduce){ #garland b i{animation:none} }
+</style>
+
+<style id="tuto-css">
+.tuto{width:min(100%,460px);text-align:center;display:grid;gap:12px;justify-items:center;padding:20px 22px 22px}
+.tuto.slide{animation:tuto-in .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes tuto-in{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+.tuto-top{display:flex;justify-content:space-between;align-items:center;width:100%}
+.tuto-n{font-size:.78rem;font-weight:600;color:var(--muted);letter-spacing:.06em}
+.tuto-skip{background:none;border:0;color:var(--muted);font:inherit;font-size:.85rem;padding:6px 8px;border-radius:8px;cursor:pointer}
+.tuto-skip:hover{color:var(--ink);background:var(--hover)}
+.tuto-ico{display:grid;place-items:center;width:76px;height:76px;border-radius:24px;color:var(--tc,#3b82f6);
+  background:color-mix(in srgb,var(--tc,#3b82f6) 16%,transparent);border:1px solid color-mix(in srgb,var(--tc,#3b82f6) 35%,transparent);
+  box-shadow:0 10px 30px color-mix(in srgb,var(--tc,#3b82f6) 25%,transparent)}
+.tuto h2{margin:2px 0 0;font-family:inherit;text-transform:none;letter-spacing:0;font-size:1.35rem}
+.tuto-p{margin:0;color:var(--muted);line-height:1.5;font-size:.95rem}
+.tuto-l{list-style:none;margin:0;padding:0;display:grid;gap:6px;width:100%;text-align:left}
+.tuto-l li{position:relative;padding:8px 10px 8px 30px;border-radius:10px;background:var(--panel-2);border:1px solid var(--line);font-size:.88rem;line-height:1.4}
+.tuto-l li::before{content:"";position:absolute;left:11px;top:14px;width:8px;height:8px;border-radius:50%;background:var(--tc,var(--accent));background:var(--accent)}
+.tuto-go{margin-top:2px}
+.tuto-dots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:4px}
+.tuto-dots .d{width:8px;height:8px;padding:0;border-radius:50%;border:0;background:var(--line);cursor:pointer;transition:width .2s,background .2s}
+.tuto-dots .d.on{width:22px;border-radius:6px;background:var(--accent)}
+.tuto-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.tuto-btns .btn{width:100%;justify-content:center}
+.tuto-btns>span:first-child:empty{display:block}
+.tuto-btns .tuto-next:only-child,.tuto-btns span+.tuto-next{grid-column:1/-1}
+@media (prefers-reduced-motion:reduce){ .tuto.slide{animation:none} }
+</style>
 <div id="root"></div>
 
 <script>
@@ -955,6 +1024,54 @@ const IDRE=/^[a-z0-9._-]{3,30}$/;
 const normId=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,'.');
 const initials=n=>String(n||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase()||'?';
 function applyTheme(t){ const r=document.documentElement; if(t==='light'||t==='dark') r.setAttribute('data-theme',t); else r.removeAttribute('data-theme'); }
+
+/* ---------- mode Noël (réglable dans Paramètres) ---------- */
+function noelOn(){ const v=store('rp_noel'); if(v==='1') return true; if(v==='0') return false; const d=new Date(),m=d.getMonth(); return m===11||(m===0&&d.getDate()<=6); }
+function snowOn(){ return store('rp_snow')!=='0'; }
+let snowRaf=0, snowSize=null, garlandRz=null;
+function snowStop(){ cancelAnimationFrame(snowRaf); snowRaf=0; if(snowSize){ removeEventListener('resize',snowSize); snowSize=null; } const c=document.getElementById('snow'); if(c) c.remove(); }
+function snowStart(){
+  if(document.getElementById('snow')) return;
+  const c=document.createElement('canvas'); c.id='snow'; c.setAttribute('aria-hidden','true'); document.body.appendChild(c);
+  const x=c.getContext('2d'); if(!x) return;
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let W=0,H=0,dpr=1,t=0,col='#fff',fr=0;
+  snowSize=()=>{ dpr=Math.min(devicePixelRatio||1,2); W=c.width=Math.round(innerWidth*dpr); H=c.height=Math.round(innerHeight*dpr); };
+  snowSize(); addEventListener('resize',snowSize);
+  const n=Math.round(Math.min(110,Math.max(36,innerWidth/13)));
+  const fl=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,r:(Math.random()*2.2+.8)*dpr,v:(Math.random()*.7+.45)*dpr,ph:Math.random()*6.283,a:Math.random()*.45+.45}));
+  const draw=()=>{
+    if(fr++%90===0) col=getComputedStyle(document.documentElement).getPropertyValue('--snow').trim()||'#fff';
+    x.clearRect(0,0,W,H); x.fillStyle=col;
+    for(const f of fl){
+      x.globalAlpha=f.a; x.beginPath(); x.arc(f.x+Math.sin(t+f.ph)*10*dpr,f.y,f.r,0,6.283); x.fill();
+      if(!reduce){ f.y+=f.v; if(f.y>H+10){ f.y=-10; f.x=Math.random()*W; } }
+    }
+    t+=.014; snowRaf=reduce?0:requestAnimationFrame(draw);
+  };
+  draw();
+}
+function garlandBuild(){
+  let g=document.getElementById('garland');
+  if(!g){ g=document.createElement('div'); g.id='garland'; g.setAttribute('aria-hidden','true'); document.body.appendChild(g); }
+  const step=innerWidth<600?46:60, n=Math.ceil(innerWidth/step)+1;
+  g.replaceChildren(...Array.from({length:n},(_,i)=>{ const b=document.createElement('b'); b.className='c'+(i%4); b.style.width=step+'px'; b.style.setProperty('--d',((i*.37)%2).toFixed(2)+'s'); b.appendChild(document.createElement('i')); return b; }));
+}
+function applyNoel(){
+  const r=document.documentElement, on=noelOn();
+  if(on){
+    r.setAttribute('data-noel','1');
+    garlandBuild();
+    if(!garlandRz){ let tm; garlandRz=()=>{ clearTimeout(tm); tm=setTimeout(garlandBuild,150); }; addEventListener('resize',garlandRz); }
+    if(!document.getElementById('snowbank')){ const b=document.createElement('div'); b.id='snowbank'; b.setAttribute('aria-hidden','true'); document.body.appendChild(b); }
+    if(snowOn()) snowStart(); else snowStop();
+  } else {
+    r.removeAttribute('data-noel');
+    snowStop();
+    if(garlandRz){ removeEventListener('resize',garlandRz); garlandRz=null; }
+    ['garland','snowbank'].forEach(id=>{ const e=document.getElementById(id); if(e) e.remove(); });
+  }
+}
 
 /* icônes (tracés simples, héritent de la couleur du texte) */
 const ICONS={
@@ -1317,6 +1434,65 @@ function codeSection(){
     h('p',{class:'set-note'},'Choisis un nouveau code pour te connecter (4 caractères minimum).'),
     codeForm());
 }
+
+/* ---------- tutoriel (1re connexion + bouton dans Paramètres) ---------- */
+let tutoTm=0;
+const tutoKey=()=>'rp_tuto_'+(S.me?S.me.id:'');
+const tutoSeen=()=>!!S.me&&(!!S.me.tutoSeen||store(tutoKey())==='1');
+function tutoMark(){
+  if(!S.me) return; store(tutoKey(),'1');
+  if(!S.me.tutoSeen){ S.me={...S.me,tutoSeen:true}; try{ S.db.doc('accounts/'+S.me.id).update({tutoSeen:true}).catch(()=>{}); }catch(e){} }
+}
+function queueTuto(delay){
+  clearTimeout(tutoTm);
+  const go=()=>{
+    if(!S.me||tutoSeen()||document.querySelector('.tuto-bg')) return;
+    if(document.querySelector('.modal-bg')){ tutoTm=setTimeout(go,1500); return; }   /* attend la fin du code secret / de la photo */
+    tutoStart(false);
+  };
+  tutoTm=setTimeout(go,delay);
+}
+function tutoSteps(){
+  const wide=innerWidth>=900, me=S.me;
+  const st=[
+    {icon:'home',c:'#3b82f6',t:'Bienvenue '+String(me.name||'').split(' ')[0]+' !',p:'Voici une visite guidée d’une minute pour bien démarrer sur l’intranet du commissariat. Tu peux la quitter à tout moment avec « Passer ».',l:['Site de jeu de rôle fictif : n’y saisis aucune information réelle.','Tu pourras la revoir dans Paramètres, bloc « Tuto ».']},
+    {icon:'map',c:'#22c55e',t:'Naviguer dans le site',p:wide?'Le menu est la barre à gauche. Touche une rubrique pour l’ouvrir ; la flèche à côté du logo réduit la barre.':'Touche le bouton menu en haut de l’écran pour ouvrir la barre latérale, puis choisis une rubrique.',l:['Ta photo ouvre ton profil.','Le bas du menu regroupe Mon profil, Identité, Paramètres et la déconnexion.']},
+    {icon:'home',c:'#38bdf8',t:'L’accueil',p:'Le tableau de bord résume l’activité : nombre de fiches par rubrique, dernières actions et annonces. Touche une carte pour ouvrir la rubrique.',go:'home',goLabel:'Accueil'},
+    {icon:'reports',c:'#fb923c',t:'Créer et suivre des fiches',p:'Procès-verbaux, amendes, gardes à vue, avis de recherche, véhicules, casier et notes fonctionnent pareil.',l:['Bouton « Nouveau… » pour créer une fiche, avec photos si besoin.','Le statut (payée, levée, retrouvé…) se change directement sur la fiche.','Tu peux modifier ou supprimer tes propres fiches.'],go:'reports',goLabel:'Procès-verbaux'},
+    {icon:'calendar',c:'#facc15',t:'Calendrier et annonces',p:'Le calendrier affiche les événements qui te concernent (tout le monde, ton grade ou toi). Les annulations et nouveautés sont aussi annoncées sur l’accueil.',go:'calendar',goLabel:'Calendrier'},
+    {icon:'mail',c:'#818cf8',t:'E-mail, effectif et radio',p:'Écris à d’autres agents dans E-mail, consulte les agents par grade dans Effectif, retrouve les Codes radio et repère les lieux sur la Carte.',go:'email',goLabel:'E-mail'},
+    {icon:'id',c:'#f472b6',t:'Ton profil',p:'Touche ta photo en haut du menu : tu verras ton nom, ton grade et toutes tes actions (amendes, gardes à vue…), filtrables par rubrique.',go:'profile',goLabel:'Mon profil'},
+    {icon:'settings',c:'#a78bfa',t:'Les paramètres',p:'Mets à jour ta photo Roblox, change ton code secret, choisis le thème clair ou sombre, l’interface Police ou Armée et active le mode Noël.',l:['Tu peux relancer ce tuto depuis le bloc « Tuto ».'],go:'settings',goLabel:'Paramètres'}];
+  if(me.role==='admin') st.splice(7,0,{icon:'admin',c:'#f87171',t:'Administration',p:'En tant qu’administrateur, tu crées les comptes, fixes les grades, gères les accès et modères les fiches depuis la rubrique Administration.',go:'admin',goLabel:'Administration'});
+  return st;
+}
+function tutoStart(manual){
+  if(!S.me||document.querySelector('.tuto-bg')) return;
+  const steps=tutoSteps(); let i=0;
+  const box=h('div',{class:'modal tuto',role:'dialog','aria-modal':'true','aria-labelledby':'tuto-t'});
+  const bg=h('div',{class:'modal-bg tuto-bg'},box);
+  const onKey=e=>{ if(e.key==='Escape') close(); else if(e.key==='ArrowRight') go(1); else if(e.key==='ArrowLeft') go(-1); };
+  function close(){ bg.remove(); document.removeEventListener('keydown',onKey); tutoMark(); }
+  function go(n){ i=Math.max(0,Math.min(steps.length-1,i+n)); draw(); }
+  function draw(){
+    const t=steps[i], last=i===steps.length-1;
+    box.replaceChildren(
+      h('div',{class:'tuto-top'},h('span',{class:'tuto-n'},(i+1)+' / '+steps.length),h('button',{class:'tuto-skip',type:'button',onclick:close},last?'Fermer':'Passer')),
+      h('div',{class:'tuto-ico',style:'--tc:'+t.c},ico(t.icon,34)),
+      h('h2',{id:'tuto-t'},t.t),
+      h('p',{class:'tuto-p'},t.p),
+      t.l?h('ul',{class:'tuto-l'},t.l.map(x=>h('li',{},x))):null,
+      t.go?h('button',{class:'btn ghost sm tuto-go',type:'button',onclick:()=>{ close(); goTo(t.go); }},'Ouvrir « '+t.goLabel+' »'):null,
+      h('div',{class:'tuto-dots'},steps.map((_,k)=>h('button',{type:'button',class:'d'+(k===i?' on':''),'aria-label':'Étape '+(k+1),onclick:()=>{ i=k; draw(); }}))),
+      h('div',{class:'tuto-btns'},
+        i>0?h('button',{class:'btn ghost',type:'button',onclick:()=>go(-1)},'Précédent'):h('span',{}),
+        h('button',{class:'btn tuto-next',type:'button',onclick:()=>last?close():go(1)},last?'C’est parti !':'Suivant')));
+    box.classList.remove('slide'); void box.offsetWidth; box.classList.add('slide');
+    const nx=box.querySelector('.tuto-next'); if(nx) nx.focus({preventScroll:true});
+  }
+  draw(); document.addEventListener('keydown',onKey); document.body.append(bg);
+}
+
 function askPhoto(){
   if(!S.me||S.me.photoAsked||document.querySelector('.modal-ask,.modal-code')) return;
   let pending=null, rbx=null;
@@ -1488,7 +1664,7 @@ function restore(){
 }
 function pingLogin(){ if(!S.me||S.pingId===S.me.id) return; S.pingId=S.me.id; S.db.doc('accounts/'+S.me.id).update({lastLogin:Date.now()}).catch(()=>{}); }
 function route(){
-  if(S.me){ pingLogin(); const first=!splashDone; startData(); app(); splash(); if(!S.me.codeAsked) setTimeout(askCode,first?3300:300); else if(!S.me.photoAsked) setTimeout(askPhoto,first?3300:300); }
+  if(S.me){ pingLogin(); const first=!splashDone; startData(); app(); splash(); if(!S.me.codeAsked) setTimeout(askCode,first?3300:300); else if(!S.me.photoAsked) setTimeout(askPhoto,first?3300:300); queueTuto(first?4200:1500); }
   else if(S.accounts.length===0) setup();
   else login();
 }
@@ -2457,6 +2633,18 @@ function settingsView(){
       h('p',{class:'set-note'},'Choisis l’affichage du site sur cet appareil. Automatique suit le réglage de ton appareil.'),
       h('div',{class:'seg-group',role:'group','aria-label':'Thème'},themeBtns)),
     h('section',{class:'panel'},
+      h('h2',{class:'admin-h'},'Mode Noël 🎄'),
+      h('p',{class:'set-note'},'Guirlande lumineuse, bonnet de Père Noël, couleurs rouge et vert et neige qui tombe. Réglage enregistré sur cet appareil. Activé par défaut en décembre.'),
+      h('div',{class:'seg-group',role:'group','aria-label':'Mode Noël','style':'grid-template-columns:repeat(2,1fr)'},
+        [[true,'Activé'],[false,'Désactivé']].map(([v,l])=>h('button',{type:'button',class:'seg'+(noelOn()===v?' on':''),'aria-pressed':String(noelOn()===v),onclick:()=>{ store('rp_noel',v?'1':'0'); applyNoel(); app(); }},l))),
+      noelOn()?h('p',{class:'set-note',style:'margin-top:16px'},'Neige qui tombe'):null,
+      noelOn()?h('div',{class:'seg-group',role:'group','aria-label':'Neige','style':'grid-template-columns:repeat(2,1fr)'},
+        [[true,'Avec neige'],[false,'Sans neige']].map(([v,l])=>h('button',{type:'button',class:'seg'+(snowOn()===v?' on':''),'aria-pressed':String(snowOn()===v),onclick:()=>{ store('rp_snow',v?'1':'0'); applyNoel(); app(); }},l))):null),
+    h('section',{class:'panel'},
+      h('h2',{class:'admin-h'},'Tuto'),
+      h('p',{class:'set-note'},'Revois la visite guidée du site : menu, fiches, calendrier, profil et paramètres.'),
+      h('button',{class:'btn',type:'button',onclick:()=>tutoStart(true)},'Voir le tuto')),
+    h('section',{class:'panel'},
       h('h2',{class:'admin-h'},'Session'),
       h('button',{class:'btn danger',onclick:logout},ico('logout',16),'Se déconnecter')));
 }
@@ -2934,7 +3122,7 @@ function exportStats(){
   printDoc('Statistiques du commissariat',html);
 }
 
-applyTheme(store('rp_theme'));
+applyTheme(store('rp_theme')); applyNoel();
 boot();
 })();
 </script>
