@@ -2080,7 +2080,7 @@ function formationTop(){
   if(!canTrain()) return h('p',{class:'msg',role:'alert'},'Accès réservé au directeur général, aux commissaires généraux et aux administrateurs.');
   const open=!!S.trainOpen;
   const btn=h('button',{class:'btn',onclick:()=>{ S.trainOpen=!S.trainOpen; app(); }},open?null:ico('training',16),open?'Fermer':'Formation');
-  const parts=[h('div',{class:'bar'},h('div',{class:'sum'},'Suivi des formations et des promotions'),btn)];
+  const parts=[h('div',{class:'bar'},h('div',{class:'sum'},'Suivi des formations et des promotions · ouvert au directeur général, aux commissaires généraux et aux administrateurs'),btn)];
   if(open){
     const msg=h('p',{class:'msg',role:'alert'});
     const people=S.accounts.slice().sort((a,b)=>(ALLG.indexOf(a.grade)<0?99:ALLG.indexOf(a.grade))-(ALLG.indexOf(b.grade)<0?99:ALLG.indexOf(b.grade))||a.name.localeCompare(b.name,'fr'));
