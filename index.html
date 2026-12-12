@@ -1102,7 +1102,47 @@ button.adm-row:hover::before{opacity:1}
 .sigimg.big{height:72px;max-width:260px}
 .sigprev{margin:0 0 14px}
 </style>
-<style id="set-css">.sfold .panel>.admin-h:first-child{display:none}.set-wrap.adm .acct{margin-top:2px}</style><div id="root"></div>
+<style id="set-css">.sfold .panel>.admin-h:first-child{display:none}.set-wrap.adm .acct{margin-top:2px}</style><style id="mc-brig-css">
+:root{--c-journal:#0891b2;--t-journal:#67e8f9}
+:root:not([data-theme="light"]){--c-journal:#22d3ee}
+/* signature : onglets, styles, encres */
+.sigmodal{width:min(100%,460px)}
+.sig-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;margin:0 0 12px}
+.sig-tabs button{border:0;background:none;border-radius:7px;padding:9px 10px;font-weight:600;color:var(--muted)}
+.sig-tabs button.on{background:var(--accent);color:var(--accent-ink)}
+.sig-typed{display:grid;gap:10px;margin:0 0 14px}
+.sig-styles{display:grid;gap:8px;grid-template-columns:repeat(2,1fr)}
+.sig-st{display:grid;gap:2px;justify-items:start;text-align:left;padding:8px 12px 6px;border-radius:12px;border:2px solid var(--line);background:#fff;color:#111;min-width:0;overflow:hidden}
+.sig-st.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--focus)}
+.sig-st .sf{font-size:1.55rem;line-height:1.25;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sig-st small{color:#6b7280;font-size:.68rem}
+.sig-inks{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+.sig-il{font-size:.8rem;font-weight:600;color:var(--muted)}
+.sig-ink{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);background:var(--ic);padding:0}
+.sig-ink.on{box-shadow:0 0 0 3px var(--focus);border-color:#fff}
+/* brigades */
+.brig{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.brig-o{display:grid;gap:3px;justify-items:start;text-align:left;padding:12px 14px 12px 18px;border-radius:14px;border:1px solid var(--line);background:var(--panel-2);color:var(--ink);position:relative;overflow:hidden}
+.brig-o i{position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--bc)}
+.brig-o b{font-size:1rem}.brig-o small{color:var(--muted);font-size:.74rem}
+.brig-o.on{border-color:var(--bc);box-shadow:0 0 0 3px color-mix(in srgb,var(--bc) 30%,transparent)}
+/* thèmes de brigade (même principe que le thème Armée) */
+:root[data-brigade]{--accent:var(--brL);--accent-ink:#fff;--accent-soft:color-mix(in srgb,var(--brL) 14%,#fff);--info:var(--brL);--infobg:color-mix(in srgb,var(--brL) 14%,#fff);--navy:var(--navyD);--navy-2:var(--navyD2)}
+:root[data-brigade]:not([data-theme="light"]){--bg:var(--bgD);--panel:var(--panD);--panel-2:var(--pan2D);--line:var(--lineD);--line-2:var(--line2D);--field:var(--bgD);--hover:var(--hovD);--accent:var(--br);--accent-ink:var(--brInk);--accent-soft:color-mix(in srgb,var(--br) 16%,var(--panD));--info:var(--br);--infobg:color-mix(in srgb,var(--br) 16%,var(--panD))}
+:root[data-brigade]:not([data-theme="light"]) body:not(.is-gate){background:radial-gradient(60% 40% at 0% 60%,color-mix(in srgb,var(--br) 14%,transparent),transparent),var(--bgD)}
+:root[data-brigade] .band{background:var(--navy)}
+:root[data-brigade] .who .role{background:var(--brL);color:#fff}
+:root[data-brigade] .stat{background:var(--panel)}
+:root[data-brigade] .drawer{background:radial-gradient(120% 40% at 0% 0%,color-mix(in srgb,var(--br) 18%,transparent),transparent 70%),linear-gradient(180deg,var(--navyD2) 0%,var(--bgD) 60%,#000 140%);border-right-color:var(--lineD)}
+:root[data-brigade] .drawer::after{background:linear-gradient(180deg,var(--br) 0 33.3%,#f4f6fb 33.3% 66.6%,var(--brL) 66.6%)}
+:root[data-brigade] .d-brand .emb,:root[data-brigade] .d-brand svg{filter:drop-shadow(0 2px 8px color-mix(in srgb,var(--br) 55%,transparent))}
+:root[data-brigade] .drawer .d-card .avatar{border-color:var(--br);box-shadow:0 0 0 3px color-mix(in srgb,var(--br) 22%,transparent),0 6px 16px rgba(0,0,0,.4)}
+:root[data-brigade] .drawer .item[aria-current="page"]{box-shadow:0 8px 22px color-mix(in srgb,var(--br) 30%,transparent),0 1px 0 rgba(255,255,255,.6) inset}
+:root[data-brigade="bac"]{--br:#ff4d4d;--brL:#c81e1e;--brInk:#1a0000;--navyD:#1a0a0c;--navyD2:#240d10;--bgD:#0b0809;--panD:#151012;--pan2D:#0f0b0c;--lineD:#2e1d20;--line2D:#241719;--hovD:#221619}
+:root[data-brigade="crs"]{--br:#fbbf24;--brL:#b45309;--brInk:#1a1200;--navyD:#050c26;--navyD2:#0a1538;--bgD:#04091a;--panD:#0a1230;--pan2D:#070d24;--lineD:#1a2650;--line2D:#131c3e;--hovD:#111b40}
+:root[data-brigade="moto"]{--br:#fb923c;--brL:#c2410c;--brInk:#1a0d00;--navyD:#140c05;--navyD2:#1d1208;--bgD:#0c0a08;--panD:#16120e;--pan2D:#100d0a;--lineD:#33281d;--line2D:#271e15;--hovD:#241b12}
+</style>
+<div id="root"></div>
 
 <script>
 (function(){
@@ -1223,6 +1263,7 @@ const ICONS={
   gav:'M6 11h12v10H6z M8.5 11V8a3.5 3.5 0 0 1 7 0v3',
   wanted:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 1v3 M12 20v3 M1 12h3 M20 12h3',
   notes:'M5 4h14v12l-5 5H5z M14 21v-5h5 M8 9h8 M8 13h4',
+  journal:'M6 3h12v18H6z M9 8h6 M9 12h6 M9 16h3',
   admin:'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5 M16.5 4.5a3.3 3.3 0 0 1 0 6.3 M18 14.8c1.9.7 3.2 2.4 3.5 5.2',
   search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M20 20l-4-4',
   plus:'M12 5v14 M5 12h14',
@@ -1250,7 +1291,8 @@ function emblem(s){
 const isArmyGrade=g=>typeof ARMY_GRADES!=='undefined'&&ARMY_GRADES.includes(g);
 /* interface Armée (vert) ou Police (bleu) : choix dans Paramètres, sinon selon le grade */
 const uiArmy=()=>{ const p=store('rp_branch'); return p==='army'||(p!=='police'&&!!S.me&&isArmyGrade(S.me.grade)); };
-function applyBranch(){ const r=document.documentElement; if(S.me&&uiArmy()) r.setAttribute('data-branch','army'); else r.removeAttribute('data-branch'); }
+function applyBranch(){ const r=document.documentElement; if(S.me&&uiArmy()) r.setAttribute('data-branch','army'); else r.removeAttribute('data-branch');
+  const bg=S.me&&!uiArmy()&&S.me.brigade; if(bg&&['bac','crs','moto'].includes(bg)) r.setAttribute('data-brigade',bg); else r.removeAttribute('data-brigade'); }
 
 const GRADE_GROUPS=[
  ['I. Direction générale',['[DIR] Directeur général','[CSG] Commissaire général','[CSD] Commissaire divisionnaire','[CSP] Commissaire de police','[ECS] Élève commissaire']],
@@ -1282,7 +1324,7 @@ function gradeSelect(id,name,def){
 }
 const TONE={'Impayée':'warn','Payée':'ok','Contestée':'info','En cours':'warn','Levée':'ok','Déférée':'info','Actif':'warn','Recherché':'bad','Retrouvé':'ok','Annulé':'info','Connu':'info','Surveillé':'warn','Dangereux':'bad'};
 const DANGER={'Faible':'info','Moyenne':'warn','Élevée':'bad'};
-const PREFIX={casier:'CAS',reports:'RAP',fines:'AMD',gav:'GAV',wanted:'AVR',vehicles:'VEH',notes:'NOT',calendar:'CAL'};
+const PREFIX={casier:'CAS',reports:'RAP',fines:'AMD',gav:'GAV',wanted:'AVR',vehicles:'VEH',notes:'NOT',journal:'MCO',calendar:'CAL'};
 const MOTIFS=['Excès de vitesse','Feu rouge grillé','Stationnement gênant','Refus de priorité','Conduite sans permis','Défaut d’assurance','Usage du téléphone au volant','Non-port de la ceinture','Dépassement dangereux','Rodéo urbain'];
 function plate(v){ return h('span',{class:'plate'},h('i',{},'F'),h('b',{},String(v).toUpperCase())); }
 
@@ -1347,6 +1389,13 @@ const SECTIONS=[
    {k:'visibilite',label:'Visibilité',type:'select',options:['Équipe','Privée']},
    {k:'texte',label:'Note',type:'textarea',req:1}],
    summary:l=>`${l.length} note${l.length>1?'s':''}`},
+ {id:'journal',icon:'journal',label:'Main courante',one:'entrée',nw:'Nouvelle entrée',cr:'Ajouter à la main courante',md:'Modifier l’entrée',
+   head:d=>(d.heure&&String(d.heure).length>10?String(d.heure).slice(11,16)+' · ':'')+(d.objet||''),fields:[
+   {k:'objet',label:'Événement',req:1,ph:'ex. Patrouille, Intervention…',list:['Prise de service','Fin de service','Patrouille','Intervention','Contrôle routier','Interpellation','Appel radio','Incident','Transport','Autre']},
+   {k:'heure',label:'Date et heure',type:'datetime-local',def:'now',req:1,show:v=>fmt(v)},
+   {k:'lieu',label:'Lieu'},
+   {k:'texte',label:'Détails',type:'textarea'}],
+   summary:l=>{ const t=new Date().toDateString(), n=l.filter(x=>new Date(x.heure||x.createdAt).toDateString()===t).length; return `${n} entrée${n>1?'s':''} aujourd’hui · ${l.length} au total`; }},
  {id:'calendar',icon:'calendar',label:'Calendrier',one:'événement',adminOnly:true,nw:'Nouvel événement',cr:'Créer l’événement',md:'Modifier l’événement',head:d=>(d.debut&&String(d.debut).length>10?String(d.debut).slice(11,16)+' · ':'')+d.titre,fields:[
    {k:'titre',label:'Titre',req:1},
    {k:'debut',label:'Début',type:'datetime-local',def:'now',req:1,show:v=>fmt(v)},
@@ -1648,52 +1697,121 @@ async function saveSignature(url){
   S.me={...S.me,...upd};
 }
 /* fenêtre de dessin ; manual=true quand elle est ouverte depuis les Paramètres */
+const SIG_FONTS=[['Great Vibes','Élégant'],['Dancing Script','Fluide'],['Allura','Classique'],['Caveat','Manuscrit'],['Homemade Apple','Stylo']];
+const SIG_INKS=[['#0a1f4d','Bleu nuit'],['#111827','Noir'],['#1d4ed8','Bleu stylo']];
+const sigW=f=>(f==='Dancing Script'||f==='Caveat')?600:400;
+function loadSigFonts(){
+  if(document.getElementById('sig-fonts')) return;
+  const l=document.createElement('link'); l.id='sig-fonts'; l.rel='stylesheet';
+  l.href='https://fonts.googleapis.com/css2?family=Great+Vibes&family=Dancing+Script:wght@600&family=Allura&family=Caveat:wght@600&family=Homemade+Apple&display=swap';
+  document.head.append(l);
+}
+async function typedPng(text,font,ink){
+  const size=64, f=`${sigW(font)} ${size}px "${font}", cursive`;
+  try{ await document.fonts.load(f,text); }catch(e){}
+  const m=document.createElement('canvas').getContext('2d'); m.font=f;
+  const w=Math.ceil(m.measureText(text).width)+40, hh=Math.round(size*1.9);
+  const c=document.createElement('canvas'); c.width=w; c.height=hh;
+  const x=c.getContext('2d'); x.font=f; x.fillStyle=ink; x.fillText(text,20,Math.round(hh*0.66));
+  const k=Math.min(1,360/w,120/hh), out=document.createElement('canvas');
+  out.width=Math.max(1,Math.round(w*k)); out.height=Math.max(1,Math.round(hh*k));
+  out.getContext('2d').drawImage(c,0,0,out.width,out.height);
+  return out.toDataURL('image/png');
+}
+/* fenêtre de signature : dessin ou texte tapé (5 styles, 3 encres) ; manual=true quand elle est ouverte depuis les Paramètres */
 function askSignature(manual){
   if(!S.me||(!manual&&S.me.sigAsked)||document.querySelector('.modal-sig,.modal-ask,.modal-code')) return;
+  loadSigFonts();
   const msg=h('p',{class:'msg',role:'alert'});
   const cv=h('canvas',{class:'sig-pad','aria-label':'Zone de signature'});
   const hint=h('span',{class:'sig-hint'},'Signe ici avec le doigt ou la souris');
-  const box=h('div',{class:'modal',role:'dialog','aria-modal':'true','aria-labelledby':'sig-t'});
+  const wrap=h('div',{class:'sig-wrap'},cv,hint);
+  const box=h('div',{class:'modal sigmodal',role:'dialog','aria-modal':'true','aria-labelledby':'sig-t'});
   const bg=h('div',{class:'modal-bg modal-sig'},box);
   const onKey=e=>{ if(e.key==='Escape') close(); };
   function close(){ bg.remove(); document.removeEventListener('keydown',onKey); }
+  let mode='draw', font=SIG_FONTS[0][0], ink=SIG_INKS[0][0], typed=String(S.me.name||'');
   let ctx,dpr=1,drawing=false,inked=false,last=null,bb=null;
-  const fit=()=>{ const r=cv.getBoundingClientRect(); dpr=Math.min(3,window.devicePixelRatio||1); cv.width=Math.round(r.width*dpr); cv.height=Math.round(r.height*dpr);
-    ctx=cv.getContext('2d'); ctx.scale(dpr,dpr); ctx.lineCap='round'; ctx.lineJoin='round'; ctx.lineWidth=2.6; ctx.strokeStyle='#0a1f4d'; inked=false; bb=null; hint.hidden=false; };
+  const fit=()=>{ const r=cv.getBoundingClientRect(); if(!r.width) return; dpr=Math.min(3,window.devicePixelRatio||1); cv.width=Math.round(r.width*dpr); cv.height=Math.round(r.height*dpr);
+    ctx=cv.getContext('2d'); ctx.scale(dpr,dpr); ctx.lineCap='round'; ctx.lineJoin='round'; ctx.lineWidth=2.6; ctx.strokeStyle=ink; inked=false; bb=null; hint.hidden=false; };
   const pt=e=>{ const r=cv.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top}; };
   const grow=p=>{ bb=bb?{x0:Math.min(bb.x0,p.x),y0:Math.min(bb.y0,p.y),x1:Math.max(bb.x1,p.x),y1:Math.max(bb.y1,p.y)}:{x0:p.x,y0:p.y,x1:p.x,y1:p.y}; };
   cv.addEventListener('pointerdown',e=>{ e.preventDefault(); cv.setPointerCapture(e.pointerId); drawing=true; last=pt(e); grow(last); inked=true; hint.hidden=true; msg.textContent='';
-    ctx.beginPath(); ctx.arc(last.x,last.y,1.3,0,7); ctx.fillStyle='#0a1f4d'; ctx.fill(); });
+    ctx.beginPath(); ctx.arc(last.x,last.y,1.3,0,7); ctx.fillStyle=ink; ctx.fill(); });
   cv.addEventListener('pointermove',e=>{ if(!drawing) return; e.preventDefault(); const p=pt(e), m={x:(last.x+p.x)/2,y:(last.y+p.y)/2};
-    ctx.beginPath(); ctx.moveTo(last.x,last.y); ctx.quadraticCurveTo(last.x,last.y,m.x,m.y); ctx.lineTo(p.x,p.y); ctx.stroke(); grow(p); last=p; });
+    ctx.strokeStyle=ink; ctx.beginPath(); ctx.moveTo(last.x,last.y); ctx.quadraticCurveTo(last.x,last.y,m.x,m.y); ctx.lineTo(p.x,p.y); ctx.stroke(); grow(p); last=p; });
   const end=()=>{ drawing=false; };
   cv.addEventListener('pointerup',end); cv.addEventListener('pointercancel',end);
-  const clear=()=>{ fit(); msg.textContent=''; };
   const exportPng=()=>{
     const pad=8, x0=Math.max(0,bb.x0-pad), y0=Math.max(0,bb.y0-pad), w=Math.min(cv.width/dpr,bb.x1+pad)-x0, hh=Math.min(cv.height/dpr,bb.y1+pad)-y0;
     const k=Math.min(1,360/w,120/hh), out=document.createElement('canvas'); out.width=Math.max(1,Math.round(w*k)); out.height=Math.max(1,Math.round(hh*k));
     out.getContext('2d').drawImage(cv,x0*dpr,y0*dpr,w*dpr,hh*dpr,0,0,out.width,out.height);
     return out.toDataURL('image/png');
   };
+  /* mode texte */
+  const txt=h('input',{type:'text',id:'sig-txt',maxlength:'40',value:typed,placeholder:'Ton nom','aria-label':'Texte de la signature',autocomplete:'off',oninput:e=>{ typed=e.target.value; drawStyles(); }});
+  const styles=h('div',{class:'sig-styles'});
+  function drawStyles(){ styles.replaceChildren(...SIG_FONTS.map(([f,l])=>h('button',{type:'button',class:'sig-st'+(f===font?' on':''),'aria-pressed':String(f===font),onclick:()=>{ font=f; drawStyles(); }},
+    h('span',{class:'sf',style:`font-family:"${f}",cursive;font-weight:${sigW(f)};color:${ink}`},typed.trim()||'Ta signature'),h('small',{},l)))); }
+  const typedBox=h('div',{class:'sig-typed',hidden:true},h('label',{for:'sig-txt'},'Texte'),txt,styles);
+  /* encre + onglets */
+  const inks=h('div',{class:'sig-inks',role:'group','aria-label':'Couleur d’encre'});
+  function drawInks(){ inks.replaceChildren(h('span',{class:'sig-il'},'Encre'),...SIG_INKS.map(([c,l])=>h('button',{type:'button',class:'sig-ink'+(c===ink?' on':''),style:'--ic:'+c,title:l,'aria-label':l,'aria-pressed':String(c===ink),onclick:()=>{ ink=c; if(ctx) ctx.strokeStyle=c; drawInks(); drawStyles(); }}))); }
+  const tabs=h('div',{class:'sig-tabs',role:'group','aria-label':'Mode'});
+  const clearB=h('button',{class:'btn ghost',type:'button',onclick:()=>{ fit(); msg.textContent=''; }},'Effacer');
+  function drawTabs(){ tabs.replaceChildren(...[['draw','Dessiner'],['type','Taper']].map(([v,l])=>h('button',{type:'button',class:mode===v?'on':'','aria-pressed':String(mode===v),onclick:()=>setMode(v)},l))); }
+  function setMode(m){ mode=m; wrap.hidden=m!=='draw'; typedBox.hidden=m!=='type'; clearB.hidden=m!=='draw'; drawTabs(); msg.textContent=''; if(m==='draw'&&!inked) fit(); }
   const save=async()=>{
-    if(!inked||!bb||(bb.x1-bb.x0<12&&bb.y1-bb.y0<12)) return msg.textContent='Trace ta signature avant d’enregistrer.';
-    msg.className='msg'; msg.textContent='Enregistrement…';
-    try{ await saveSignature(exportPng()); close(); if(manual) app(); }
-    catch(e){ msg.textContent=errText(e)||'Impossible d’enregistrer la signature.'; }
+    msg.className='msg'; let url;
+    try{
+      if(mode==='draw'){
+        if(!inked||!bb||(bb.x1-bb.x0<12&&bb.y1-bb.y0<12)) return msg.textContent='Trace ta signature avant d’enregistrer.';
+        url=exportPng();
+      } else {
+        const t=typed.trim(); if(!t) return msg.textContent='Écris ton nom pour créer ta signature.';
+        msg.textContent='Création…'; url=await typedPng(t,font,ink);
+      }
+      msg.textContent='Enregistrement…';
+      await saveSignature(url); close(); if(manual) app();
+    }catch(e){ msg.textContent=errText(e)||'Impossible d’enregistrer la signature.'; }
   };
   const later=async()=>{ if(!manual){ try{ await saveSignature(S.me.signature||null); }catch(e){} } close(); };
   box.append(
     h('h2',{id:'sig-t'},manual?'Refaire ma signature':'Ta signature'),
-    h('p',{},manual?'Dessine ta nouvelle signature : elle remplacera l’ancienne sur tes fiches.':'Dessine ta signature. Elle apparaîtra en petit en bas de chacune de tes fiches (procès-verbaux, amendes, gardes à vue…) et sur les PDF. Tu pourras la refaire dans Paramètres.'),
-    h('div',{class:'sig-wrap'},cv,hint),
+    h('p',{},manual?'Dessine-la ou tape-la : elle remplacera l’ancienne sur tes fiches.':'Dessine ta signature, ou tape ton nom dans le style de ton choix. Elle apparaîtra en petit en bas de chacune de tes fiches (procès-verbaux, amendes, gardes à vue…) et sur les PDF. Tu pourras la refaire dans Paramètres.'),
+    tabs,wrap,typedBox,inks,
     h('div',{class:'btns'},
       h('button',{class:'btn',type:'button',onclick:save},'Enregistrer ma signature'),
-      h('button',{class:'btn ghost',type:'button',onclick:clear},'Effacer'),
+      clearB,
       h('button',{class:'btn ghost',type:'button',onclick:manual?close:later},manual?'Annuler':'Plus tard')),
     msg);
-  document.body.append(bg); document.addEventListener('keydown',onKey); fit();
-  window.addEventListener('resize',function rs(){ if(!bg.isConnected){ window.removeEventListener('resize',rs); return; } if(!inked) fit(); });
+  document.body.append(bg); document.addEventListener('keydown',onKey);
+  drawTabs(); drawInks(); drawStyles(); fit();
+  window.addEventListener('resize',function rs(){ if(!bg.isConnected){ window.removeEventListener('resize',rs); return; } if(mode==='draw'&&!inked) fit(); });
 }
+
+/* ---------- brigades : thème de couleurs choisi dans Paramètres ---------- */
+const BRIGADES=[
+  {id:'bac',label:'BAC',desc:'Anti-criminalité · rouge',c:'#ff4d4d'},
+  {id:'crs',label:'CRS',desc:'Maintien de l’ordre · or',c:'#fbbf24'},
+  {id:'moto',label:'Motards',desc:'Brigade motocycliste · orange',c:'#fb923c'}];
+async function saveBrigade(v){
+  const upd={brigade:v||null};
+  await S.db.doc('accounts/'+S.me.id).update(upd);
+  S.me={...S.me,...upd}; applyBranch();
+}
+function brigadePanel(){
+  const me=S.me, msg=h('p',{class:'msg',role:'alert'}), cur=me.brigade||'';
+  const pick=async v=>{ msg.textContent=''; try{ await saveBrigade(v); app(); }catch(e){ msg.textContent=errText(e); } };
+  const opt=(id,label,desc,c)=>h('button',{type:'button',class:'brig-o'+(cur===id?' on':''),style:'--bc:'+c,'aria-pressed':String(cur===id),onclick:()=>pick(id)},
+    h('i',{}),h('b',{},label),h('small',{},desc));
+  return h('section',{class:'panel'},
+    h('h2',{class:'admin-h'},'Brigade'),
+    h('p',{class:'set-note'},'Choisis ta brigade : les couleurs du site (menu, boutons, accents) prennent celles de ta brigade. Le thème Armée garde la priorité sur les comptes militaires.'),
+    h('div',{class:'brig'},opt('','Aucune','Bleu Police par défaut','#2f63e6'),...BRIGADES.map(b=>opt(b.id,b.label,b.desc,b.c))),
+    msg);
+}
+
 function signatureSection(){
   const me=S.me, msg=h('p',{class:'msg',role:'alert'});
   let armed=false;
@@ -1800,7 +1918,7 @@ function profileView(){
 }
 
 /* ---------- récompenses : points et rangs ---------- */
-const PTS={reports:5,fines:3,gav:8,wanted:6,vehicles:4,casier:5,notes:1,calendar:2};
+const PTS={reports:5,fines:3,gav:8,wanted:6,vehicles:4,casier:5,notes:1,journal:1,calendar:2};
 const starP=(cx,cy,r)=>{ let d=''; for(let i=0;i<10;i++){ const a=-Math.PI/2+i*Math.PI/5, q=i%2?r*.42:r; d+=(i?'L':'M')+(cx+q*Math.cos(a)).toFixed(2)+' '+(cy+q*Math.sin(a)).toFixed(2); } return d+'z'; };
 const chev=n=>Array.from({length:n},(_,i)=>`<path d="M4 ${n===3?4+i*6:6+i*6.5}l8 5 8-5" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
 const TIERS=[
@@ -1846,7 +1964,7 @@ function renderProfile(){
   mine.sort((a,b)=>(b.d.createdAt||0)-(a.d.createdAt||0));
   const count=id=>mine.filter(x=>x.sec.id===id).length;
   const shown=f==='all'?mine:mine.filter(x=>x.sec.id===f);
-  const COLORS={casier:'#d6a46a',reports:'#38bdf8',fines:'#fb923c',gav:'#818cf8',wanted:'#fb7185',vehicles:'#f472b6',notes:'#4ade80',calendar:'#facc15'};
+  const COLORS={casier:'#d6a46a',reports:'#38bdf8',fines:'#fb923c',gav:'#818cf8',wanted:'#fb7185',vehicles:'#f472b6',notes:'#4ade80',journal:'#22d3ee',calendar:'#facc15'};
   const hero=h('section',{class:'prof-hero'},
     avatarEl(me,'xl'),
     h('div',{class:'prof-id'},
@@ -1933,7 +2051,7 @@ function startData(){
   },e=>{ S.dataErr=errText(e); renderList(); }));
 }
 function logout(){
-  logAction('Compte','Déconnexion'); document.documentElement.removeAttribute('data-branch');
+  logAction('Compte','Déconnexion'); document.documentElement.removeAttribute('data-branch'); document.documentElement.removeAttribute('data-brigade');
   closeNotif(); S.pingId=null;
   unsubs.forEach(u=>u()); unsubs=[]; SECTIONS.forEach(s=>S.data[s.id]=[]); ['formation','mails','annonces','logs'].forEach(k=>S.data[k]=[]);
   S.me=null; S.formOpen=false; S.editing=null; S.tab='home'; store('rp_session',null); route();
@@ -2219,7 +2337,7 @@ const MAX_PICS=3;
 const PV_INFO='Cette personne est désormais connue de l’ensemble des services de police.';
 const PV_WARN='Si cette personne remet son skin interdit avant la fin de sa peine, veuillez prendre une capture d’écran ou un REC comme preuve, puis ouvrir un ticket « Prison à vie » dans la catégorie LEGAL en expliquant la situation et en joignant les preuves.';
 const noticeBox=()=>h('div',{class:'pv-notes'},h('p',{class:'pv-n info'},h('b',{},'Information'),PV_INFO),h('p',{class:'pv-n warn'},h('b',{},'Attention'),PV_WARN));
-const PHOTO_LABEL={casier:'Photos de la personne et de son véhicule (captures Roblox)',vehicles:'Photo du véhicule (capture Roblox)',reports:'Photos (le skin Roblox est ajouté automatiquement, tu peux en ajouter d’autres)',fines:'Photo de la personne (capture Roblox)',gav:'Photo de la personne (capture Roblox)',wanted:'Photo de la personne recherchée (capture Roblox)',notes:'Photos jointes'};
+const PHOTO_LABEL={journal:'Photos jointes',casier:'Photos de la personne et de son véhicule (captures Roblox)',vehicles:'Photo du véhicule (capture Roblox)',reports:'Photos (le skin Roblox est ajouté automatiquement, tu peux en ajouter d’autres)',fines:'Photo de la personne (capture Roblox)',gav:'Photo de la personne (capture Roblox)',wanted:'Photo de la personne recherchée (capture Roblox)',notes:'Photos jointes'};
 function compress(file){
   return new Promise((ok,ko)=>{
     const url=URL.createObjectURL(file), im=new Image();
@@ -2914,6 +3032,7 @@ function settingsView(){
     {id:'code',g:0,icon:'gav',c:'#facc15',t:'Code secret',m:()=>'sécurité',body:()=>[codeSection()]},
     {id:'branch',g:1,icon:'home',c:'#4ade80',t:'Interface',m:()=>brLbl,body:()=>[sec_branch()]},
     {id:'theme',g:1,icon:'settings',c:'#94a3b8',t:'Apparence',m:()=>thLbl,body:()=>[sec_theme()]},
+    {id:'brigade',g:1,icon:'admin',c:'#f59e0b',t:'Brigade',m:()=>{ const b=BRIGADES.find(x=>x.id===me.brigade); return b?b.label:'Aucune'; },body:()=>[brigadePanel()]},
     ...(festAvail('noel')?[{id:'noel',g:1,icon:'calendar',c:'#fb7185',t:'Mode Noël 🎄',m:()=>noelOn()?'activé':'désactivé',body:()=>[sec_noel()]}]:[]),
     ...(festAvail('ny')?[{id:'ny',g:1,icon:'calendar',c:'#fbbf24',t:'Mode Nouvel An 🎆',m:()=>nyOn()?'activé':'désactivé',body:()=>[sec_ny()]}]:[])];
   const go=id=>{ S.setSec=id; app(); window.scrollTo({top:0}); };
@@ -3442,7 +3561,7 @@ function exportList(sec){
 }
 
 /* ---------- statistiques (admin) ---------- */
-const STAT_COL={casier:'#d6a46a',reports:'#38bdf8',fines:'#fb923c',gav:'#818cf8',wanted:'#fb7185',vehicles:'#f472b6',notes:'#4ade80'};
+const STAT_COL={casier:'#d6a46a',reports:'#38bdf8',fines:'#fb923c',gav:'#818cf8',wanted:'#fb7185',vehicles:'#f472b6',notes:'#4ade80',journal:'#22d3ee'};
 function computeStats(){
   const now=Date.now(), DAY=864e5, secs=SECTIONS.filter(x=>x.id!=='calendar'), all=[];
   secs.forEach(x=>(S.data[x.id]||[]).forEach(d=>all.push({x,d})));
