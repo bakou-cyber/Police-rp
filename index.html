@@ -964,7 +964,7 @@ function plate(v){ return h('span',{class:'plate'},h('i',{},'F'),h('b',{},String
 const SECTIONS=[
  {id:'reports',icon:'reports',label:'Procès-verbaux',one:'procès-verbal',nw:'Nouveau procès-verbal',cr:'Créer le procès-verbal',md:'Modifier le procès-verbal',
    head:d=>d.roblox?'@'+String(d.roblox).replace(/^@+/,''):(d.titre||'(sans pseudo)'),photoBefore:'casier',notice:true,fields:[
-   {k:'roblox',label:'@ Roblox',req:1,ph:'@PseudoRoblox'},
+   {k:'roblox',label:'@ Roblox',req:1,ph:'@PseudoRoblox',rbx:1},
    {k:'discord',label:'Pseudo Discord (facultatif)'},
    {k:'role',label:'Rôle dans le serveur (facultatif)'},
    {k:'peine',label:'Peine',req:1,ph:'ex. Prison 30 minutes'},
@@ -972,14 +972,16 @@ const SECTIONS=[
    summary:l=>`${l.length} ${l.length>1?'procès-verbaux':'procès-verbal'}`},
  {id:'fines',icon:'fines',label:'Amendes',one:'amende',head:d=>d.nom,status:['Impayée','Payée','Contestée'],fields:[
    {k:'nom',label:'Nom et prénom du contrevenant',req:1},
-   {k:'plaque',label:'Plaque d’immatriculation',show:v=>plate(v)},
+   {k:'roblox',label:'@ Roblox (facultatif : ajoute sa photo)',ph:'@PseudoRoblox',rbx:1},
+      {k:'plaque',label:'Plaque d’immatriculation',show:v=>plate(v)},
    {k:'motif',label:'Motif',req:1,list:MOTIFS},
    {k:'montant',label:'Montant (€)',type:'number',req:1,show:v=>h('span',{class:'num'},fmtEUR.format(v))},
    {k:'statut',label:'Statut',type:'select',options:['Impayée','Payée','Contestée'],hidden:1}],
    summary:l=>{const due=l.filter(x=>x.statut==='Impayée').reduce((a,x)=>a+(+x.montant||0),0);return `${l.length} amende${l.length>1?'s':''} · ${fmtEUR.format(due)} à régler`;}},
  {id:'gav',icon:'gav',label:'Gardes à vue',one:'garde à vue',head:d=>d.nom,status:['En cours','Levée','Déférée'],fields:[
    {k:'nom',label:'Identité du gardé à vue',req:1},
-   {k:'motif',label:'Motif de la mesure',req:1},
+   {k:'roblox',label:'@ Roblox (facultatif : ajoute sa photo)',ph:'@PseudoRoblox',rbx:1},
+      {k:'motif',label:'Motif de la mesure',req:1},
    {k:'duree',label:'Durée prévue (1 à 25 minutes)',type:'select',options:Array.from({length:25},(_,i)=>`${i+1} min`),def:'25 min'},
    {k:'avocat',label:'Avocat demandé',type:'select',options:['Non','Oui']},
    {k:'statut',label:'Statut',type:'select',options:['En cours','Levée','Déférée'],hidden:1},
@@ -987,7 +989,8 @@ const SECTIONS=[
    summary:l=>{const n=l.filter(x=>x.statut==='En cours').length;return `${n} en cours · ${l.length} au total`;}},
  {id:'wanted',icon:'wanted',label:'Avis de recherche',one:'avis de recherche',head:d=>d.nom,status:['Actif','Retrouvé','Annulé'],fields:[
    {k:'nom',label:'Personne recherchée',req:1},
-   {k:'motif',label:'Motif de la recherche',req:1},
+   {k:'roblox',label:'@ Roblox (facultatif : ajoute sa photo)',ph:'@PseudoRoblox',rbx:1},
+      {k:'motif',label:'Motif de la recherche',req:1},
    {k:'danger',label:'Dangerosité',type:'select',options:['Faible','Moyenne','Élevée'],show:v=>h('span',{class:'pill '+(DANGER[v]||'info')},v)},
    {k:'lieu',label:'Dernier lieu connu'},
    {k:'statut',label:'Statut',type:'select',options:['Actif','Retrouvé','Annulé'],hidden:1},
@@ -1005,7 +1008,7 @@ const SECTIONS=[
    summary:l=>{const n=l.filter(x=>x.statut==='Recherché').length;return `${n} recherché${n>1?'s':''} · ${l.length} au total`;}},
  {id:'casier',icon:'casier',label:'Casier judiciaire',one:'dossier',nw:'Nouveau dossier',cr:'Créer le dossier',md:'Modifier le dossier',head:d=>d.nom,status:['Connu','Surveillé','Dangereux'],fields:[
    {k:'nom',label:'Nom et prénom (RP)',req:1},
-   {k:'roblox',label:'@ Roblox',ph:'@PseudoRoblox'},
+   {k:'roblox',label:'@ Roblox (ajoute sa photo)',ph:'@PseudoRoblox',rbx:1},
    {k:'plaque',label:'Plaque d’immatriculation du véhicule',show:v=>plate(v)},
    {k:'modele',label:'Marque et modèle du véhicule'},
    {k:'couleur',label:'Couleur du véhicule'},
@@ -1714,7 +1717,7 @@ const MAX_PICS=3;
 const PV_INFO='Cette personne est désormais connue de l’ensemble des services de police.';
 const PV_WARN='Si cette personne remet son skin interdit avant la fin de sa peine, veuillez prendre une capture d’écran ou un REC comme preuve, puis ouvrir un ticket « Prison à vie » dans la catégorie LEGAL en expliquant la situation et en joignant les preuves.';
 const noticeBox=()=>h('div',{class:'pv-notes'},h('p',{class:'pv-n info'},h('b',{},'Information'),PV_INFO),h('p',{class:'pv-n warn'},h('b',{},'Attention'),PV_WARN));
-const PHOTO_LABEL={casier:'Photos de la personne et de son véhicule (captures Roblox)',vehicles:'Photo du véhicule (capture Roblox)',reports:'Photo du skin Roblox (capture d’écran)',fines:'Photo de la personne (capture Roblox)',gav:'Photo de la personne (capture Roblox)',wanted:'Photo de la personne recherchée (capture Roblox)',notes:'Photos jointes'};
+const PHOTO_LABEL={casier:'Photos de la personne et de son véhicule (captures Roblox)',vehicles:'Photo du véhicule (capture Roblox)',reports:'Photos (la photo Roblox est ajoutée automatiquement, tu peux en ajouter d’autres)',fines:'Photo de la personne (capture Roblox)',gav:'Photo de la personne (capture Roblox)',wanted:'Photo de la personne recherchée (capture Roblox)',notes:'Photos jointes'};
 function compress(file){
   return new Promise((ok,ko)=>{
     const url=URL.createObjectURL(file), im=new Image();
@@ -1883,7 +1886,30 @@ function formBlock(sec){
   const msg=h('span',{class:'msg',role:'alert'});
   const form=h('form',{class:'form',novalidate:true});
   let gradePick=()=>[];
-  let pics=(d&&d.photos)?d.photos.slice():[], photosDone=false;
+  let pics=(d&&d.photos)?d.photos.slice():[], photosDone=false, redrawPics=()=>{};
+  /* photo Roblox ajoutée automatiquement à partir du pseudo */
+  let rbxInput=null, avatarUrl=(d&&d.avatar)||null, failedKey='';
+  const rbxKey=v=>String(v||'').trim().replace(/^@+/,'').toLowerCase();
+  let lastRbx=(d&&d.avatar)?rbxKey(d.roblox):'';
+  const rbxNote=h('small',{class:'rbx-msg',role:'status'});
+  async function fetchAvatar(raw){
+    const key=rbxKey(raw);
+    if(!key){ if(avatarUrl){ pics=pics.filter(x=>x!==avatarUrl); avatarUrl=null; redrawPics(); } lastRbx=''; failedKey=''; rbxNote.textContent=''; return; }
+    if(key===lastRbx) return;
+    rbxNote.className='rbx-msg'; rbxNote.textContent='Recherche de la photo Roblox…';
+    try{
+      const r=await robloxPhoto(raw);
+      const url=await sendAvatar(await compressAvatar(r.blob));
+      if(rbxKey(rbxInput.value)!==key) return;               /* le pseudo a changé entre-temps */
+      pics=pics.filter(x=>x!==avatarUrl);
+      if(pics.length>=MAX_PICS){ rbxNote.className='rbx-msg bad'; rbxNote.textContent=`${MAX_PICS} photos maximum : retire une photo pour ajouter celle de Roblox.`; return; }
+      pics.unshift(url); avatarUrl=url; lastRbx=rbxKey(r.name); failedKey='';
+      rbxInput.value='@'+r.name; redrawPics();
+      rbxNote.className='rbx-msg ok'; rbxNote.textContent='Photo de @'+r.name+' ajoutée automatiquement.';
+    }catch(e){
+      failedKey=key; rbxNote.className='rbx-msg bad'; rbxNote.textContent=rbxErr(e)+' La fiche peut quand même être enregistrée.';
+    }
+  }
   const addPhotos=()=>{
     if(photosDone||sec.id==='calendar') return; photosDone=true;
     const prev=h('div',{class:'pics'}), note=h('p',{class:'upl-note'});
@@ -1896,7 +1922,7 @@ function formBlock(sec){
       }
       file.value=''; draw();
     }});
-    draw();
+    draw(); redrawPics=draw;
     form.append(h('div',{class:'wide'},h('label',{for:'f-'+sec.id+'-photos'},PHOTO_LABEL[sec.id]||'Photos jointes'),file,prev,note));
     };
   for(const f of sec.fields){
@@ -1917,7 +1943,8 @@ function formBlock(sec){
     if(f.type==='textarea') inp=h('textarea',{id,name:f.k},cur||'');
     else if(f.type==='select'){ const opts=(typeof f.options==='function'?f.options():f.options).map(o=>typeof o==='string'?{v:o,l:o}:o); inp=h('select',{id,name:f.k},opts.map(o=>h('option',{value:o.v},o.l))); inp.value=cur||opts[0].v; }
     else { inp=h('input',{id,name:f.k,type:f.type||'text',list:f.list?'dl-'+f.k:null,step:f.type==='number'?'0.01':null,min:f.type==='number'?'0':null,autocomplete:'off',placeholder:f.ph||null}); inp.value=cur??''; }
-    form.append(h('div',{class:f.type==='textarea'?'wide':''},h('label',{for:id},f.label+(f.req?' *':'')),inp,f.list?h('datalist',{id:'dl-'+f.k},f.list.map(o=>h('option',{value:o}))):null));
+    if(f.rbx){ rbxInput=inp; inp.addEventListener('change',()=>fetchAvatar(inp.value)); }
+    form.append(h('div',{class:f.type==='textarea'?'wide':''},h('label',{for:id},f.label+(f.req?' *':'')),inp,f.rbx?rbxNote:null,f.list?h('datalist',{id:'dl-'+f.k},f.list.map(o=>h('option',{value:o}))):null));
   }
   addPhotos();
   const save=h('button',{class:'btn',type:'submit'},d?'Enregistrer':(sec.cr||`Créer le ${sec.one}`));
@@ -1930,6 +1957,11 @@ function formBlock(sec){
     if(sec.id==='gav'){ const ms=parseDur(vals.duree); if(!ms||ms>25*6e4) return msg.textContent='La durée doit être comprise entre 1 et 25 minutes.'; vals.duree=fmtDur(ms); }
     if(sec.id==='calendar'&&vals.fin&&vals.fin<vals.debut) return msg.textContent='La fin doit être après le début.';
     if(sec.adminOnly&&S.me.role!=='admin') return msg.textContent='Seuls les administrateurs peuvent faire cela.';
+    if(rbxInput){
+      const k=rbxKey(rbxInput.value);
+      if(k&&k!==lastRbx&&k!==failedKey){ save.disabled=true; msg.textContent='Ajout de la photo Roblox…'; await fetchAvatar(rbxInput.value); msg.textContent=''; save.disabled=false; }
+      vals.roblox=rbxInput.value.trim(); vals.avatar=avatarUrl||null;
+    }
     if(sec.id!=='calendar'){ if(pics.join('').length>850000) return msg.textContent='Les photos sont trop lourdes, retire-en une.'; vals.photos=pics; }
     if(sec.id==='calendar'){ vals.grades=gradePick(); vals.cible='all'; }
     save.disabled=true; const now=Date.now();
