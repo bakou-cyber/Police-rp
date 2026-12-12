@@ -840,6 +840,19 @@ body.is-gate .geo i:nth-child(3n+2){color:#8fb1ff}
 .rd-code{justify-self:start;font:700 .82rem var(--mono);padding:3px 9px;border-radius:7px;background:color-mix(in srgb,var(--gc) 16%,transparent);color:var(--gc);letter-spacing:.02em;white-space:nowrap}
 </style>
 <style>
+/* procès-verbal : avertissements */
+.pv-notes{display:grid;gap:8px;margin-top:14px}
+.pv-n{margin:0;padding:10px 12px;border-radius:10px;font-size:.86rem;line-height:1.45;border:1px solid transparent}
+.pv-n b{display:block;font:700 .7rem var(--body);letter-spacing:.09em;text-transform:uppercase;margin-bottom:2px}
+.pv-n.info{background:var(--infobg);color:var(--info);border-color:color-mix(in srgb,var(--info) 30%,transparent)}
+.pv-n.warn{background:var(--warnbg);color:var(--warn);border-color:color-mix(in srgb,var(--warn) 35%,transparent)}
+</style>
+<style>
+/* casier judiciaire */
+:root{--c-casier:#d6a46a;--t-casier:#f0c48f}
+.linkish{background:none;border:0;padding:0;color:var(--accent);font:inherit;text-decoration:underline;cursor:pointer;border-radius:0}
+</style>
+<style>
 /* erreur de connexion */
 body.is-gate .gate .form.bad input{box-shadow:0 0 0 3px #ff5a6e;animation:gshake .45s}
 body.is-gate .gate .form.bad .msg{background:rgba(255,90,110,.16);border:1px solid rgba(255,90,110,.55);color:#ffb3bc;border-radius:12px;padding:10px 12px;font-weight:600}
@@ -941,21 +954,22 @@ function gradeSelect(id,name,def){
   const sel=h('select',{id,name},GRADE_GROUPS.map(([g,l])=>h('optgroup',{label:g},l.map(o=>h('option',{value:o},o)))));
   sel.value=def; return sel;
 }
-const TONE={'Impayée':'warn','Payée':'ok','Contestée':'info','En cours':'warn','Levée':'ok','Déférée':'info','Actif':'warn','Recherché':'bad','Retrouvé':'ok','Annulé':'info'};
+const TONE={'Impayée':'warn','Payée':'ok','Contestée':'info','En cours':'warn','Levée':'ok','Déférée':'info','Actif':'warn','Recherché':'bad','Retrouvé':'ok','Annulé':'info','Connu':'info','Surveillé':'warn','Dangereux':'bad'};
 const DANGER={'Faible':'info','Moyenne':'warn','Élevée':'bad'};
-const PREFIX={reports:'RAP',fines:'AMD',gav:'GAV',wanted:'AVR',vehicles:'VEH',notes:'NOT',calendar:'CAL'};
+const PREFIX={casier:'CAS',reports:'RAP',fines:'AMD',gav:'GAV',wanted:'AVR',vehicles:'VEH',notes:'NOT',calendar:'CAL'};
 const MOTIFS=['Excès de vitesse','Feu rouge grillé','Stationnement gênant','Refus de priorité','Conduite sans permis','Défaut d’assurance','Usage du téléphone au volant','Non-port de la ceinture','Dépassement dangereux','Rodéo urbain'];
 function plate(v){ return h('span',{class:'plate'},h('i',{},'F'),h('b',{},String(v).toUpperCase())); }
 
 /* ---------- sections ---------- */
 const SECTIONS=[
- {id:'reports',icon:'reports',label:'Rapports',one:'rapport',head:d=>d.titre,fields:[
-   {k:'titre',label:'Titre du rapport',req:1},
-   {k:'lieu',label:'Lieu'},
-   {k:'faits',label:'Date et heure des faits',type:'datetime-local',def:'now',show:v=>fmt(v)},
-   {k:'personnes',label:'Personnes impliquées'},
-   {k:'contenu',label:'Déroulé des faits',type:'textarea',req:1}],
-   summary:l=>`${l.length} rapport${l.length>1?'s':''}`},
+ {id:'reports',icon:'reports',label:'Procès-verbaux',one:'procès-verbal',nw:'Nouveau procès-verbal',cr:'Créer le procès-verbal',md:'Modifier le procès-verbal',
+   head:d=>d.roblox?'@'+String(d.roblox).replace(/^@+/,''):(d.titre||'(sans pseudo)'),photoBefore:'casier',notice:true,fields:[
+   {k:'roblox',label:'@ Roblox',req:1,ph:'@PseudoRoblox'},
+   {k:'discord',label:'Pseudo Discord (facultatif)'},
+   {k:'role',label:'Rôle dans le serveur (facultatif)'},
+   {k:'peine',label:'Peine',req:1,ph:'ex. Prison 30 minutes'},
+   {k:'casier',label:'Casier judiciaire',type:'textarea'}],
+   summary:l=>`${l.length} ${l.length>1?'procès-verbaux':'procès-verbal'}`},
  {id:'fines',icon:'fines',label:'Amendes',one:'amende',head:d=>d.nom,status:['Impayée','Payée','Contestée'],fields:[
    {k:'nom',label:'Nom et prénom du contrevenant',req:1},
    {k:'plaque',label:'Plaque d’immatriculation',show:v=>plate(v)},
@@ -989,6 +1003,16 @@ const SECTIONS=[
    {k:'statut',label:'Statut',type:'select',options:['Recherché','Retrouvé','Annulé'],hidden:1},
    {k:'signalement',label:'Signalement (signes distinctifs, occupants…)',type:'textarea'}],
    summary:l=>{const n=l.filter(x=>x.statut==='Recherché').length;return `${n} recherché${n>1?'s':''} · ${l.length} au total`;}},
+ {id:'casier',icon:'casier',label:'Casier judiciaire',one:'dossier',nw:'Nouveau dossier',cr:'Créer le dossier',md:'Modifier le dossier',head:d=>d.nom,status:['Connu','Surveillé','Dangereux'],fields:[
+   {k:'nom',label:'Nom et prénom (RP)',req:1},
+   {k:'roblox',label:'@ Roblox',ph:'@PseudoRoblox'},
+   {k:'plaque',label:'Plaque d’immatriculation du véhicule',show:v=>plate(v)},
+   {k:'modele',label:'Marque et modèle du véhicule'},
+   {k:'couleur',label:'Couleur du véhicule'},
+   {k:'autres',label:'Autres véhicules (un par ligne : plaque – modèle)',type:'textarea'},
+   {k:'statut',label:'Statut',type:'select',options:['Connu','Surveillé','Dangereux'],hidden:1},
+   {k:'antecedents',label:'Casier judiciaire (infractions, peines…)',type:'textarea'}],
+   summary:l=>{const n=l.filter(x=>x.statut==='Dangereux').length;return `${l.length} dossier${l.length>1?'s':''}${n?` · ${n} dangereux`:''}`;}},
  {id:'notes',icon:'notes',label:'Notes',one:'note',head:d=>d.titre,fields:[
    {k:'titre',label:'Titre',req:1},
    {k:'visibilite',label:'Visibilité',type:'select',options:['Équipe','Privée']},
@@ -1318,7 +1342,7 @@ function renderProfile(){
   mine.sort((a,b)=>(b.d.createdAt||0)-(a.d.createdAt||0));
   const count=id=>mine.filter(x=>x.sec.id===id).length;
   const shown=f==='all'?mine:mine.filter(x=>x.sec.id===f);
-  const COLORS={reports:'#38bdf8',fines:'#fb923c',gav:'#818cf8',wanted:'#fb7185',vehicles:'#f472b6',notes:'#4ade80',calendar:'#facc15'};
+  const COLORS={casier:'#d6a46a',reports:'#38bdf8',fines:'#fb923c',gav:'#818cf8',wanted:'#fb7185',vehicles:'#f472b6',notes:'#4ade80',calendar:'#facc15'};
   const hero=h('section',{class:'prof-hero'},
     avatarEl(me,'xl'),
     h('div',{class:'prof-id'},
@@ -1634,7 +1658,7 @@ function renderHome(){
     S.dataErr?h('p',{class:'msg',role:'alert'},S.dataErr):null,
     annoncesBlock(),
     h('div',{class:'stats'},
-      stat(String(reports.length),'rapports','reports','reports'),
+      stat(String(reports.length),'procès-verbaux','reports','reports'),
       stat(fmtEUR0.format(due),'amendes à régler','fines','fines'),
       stat(String(open.length),'gardes à vue en cours','gav','gav',open.length>0),
       stat(String(wanted.length),'avis de recherche actifs','wanted','wanted',wanted.length>0),
@@ -1687,7 +1711,10 @@ function renderList(){
 
 /* ---------- pièces jointes ---------- */
 const MAX_PICS=3;
-const PHOTO_LABEL={vehicles:'Photo du véhicule (capture Roblox)',reports:'Photos / preuves (captures d’écran)',fines:'Photo de la personne (capture Roblox)',gav:'Photo de la personne (capture Roblox)',wanted:'Photo de la personne recherchée (capture Roblox)',notes:'Photos jointes'};
+const PV_INFO='Cette personne est désormais connue de l’ensemble des services de police.';
+const PV_WARN='Si cette personne remet son skin interdit avant la fin de sa peine, veuillez prendre une capture d’écran ou un REC comme preuve, puis ouvrir un ticket « Prison à vie » dans la catégorie LEGAL en expliquant la situation et en joignant les preuves.';
+const noticeBox=()=>h('div',{class:'pv-notes'},h('p',{class:'pv-n info'},h('b',{},'Information'),PV_INFO),h('p',{class:'pv-n warn'},h('b',{},'Attention'),PV_WARN));
+const PHOTO_LABEL={casier:'Photos de la personne et de son véhicule (captures Roblox)',vehicles:'Photo du véhicule (capture Roblox)',reports:'Photo du skin Roblox (capture d’écran)',fines:'Photo de la personne (capture Roblox)',gav:'Photo de la personne (capture Roblox)',wanted:'Photo de la personne recherchée (capture Roblox)',notes:'Photos jointes'};
 function compress(file){
   return new Promise((ok,ko)=>{
     const url=URL.createObjectURL(file), im=new Image();
@@ -1804,6 +1831,13 @@ function card(sec,d){
     rows.push(h('div',{},h('dt',{},'Début'),h('dd',{},fmt(d.createdAt))));
     rows.push(h('div',{},h('dt',{},'Fin prévue'),h('dd',{},fmt(end),d.statut==='En cours'?h('span',{},' · ',h('span',{class:'count','data-end':end})):null)));
   }
+  if(sec.id==='casier'){
+    const rb=String(d.roblox||'').replace(/^@+/,'').toLowerCase();
+    const nPv=rb?(S.data.reports||[]).filter(x=>String(x.roblox||'').replace(/^@+/,'').toLowerCase()===rb).length:0;
+    if(nPv) rows.push(h('div',{},h('dt',{},'Procès-verbaux'),h('dd',{},h('button',{class:'linkish',type:'button',onclick:()=>{ goTo('reports'); S.filter=rb; const q=document.getElementById('q'); if(q) q.value=rb; renderList(); }},nPv+' à son nom'))));
+    const pl=String(d.plaque||'').replace(/\s+/g,'').toUpperCase();
+    if(pl&&(S.data.vehicles||[]).some(v=>v.statut==='Recherché'&&String(v.plaque||'').replace(/\s+/g,'').toUpperCase()===pl)) rows.push(h('div',{},h('dt',{},'Alerte'),h('dd',{},h('span',{class:'pill bad'},'Véhicule recherché'))));
+  }
   let pill=null, stamp=null;
   const STAMP={'Actif':'Recherché'};
   if(sec.status){
@@ -1821,6 +1855,7 @@ function card(sec,d){
     rows.length?h('dl',{class:'rows'},rows):null,
     longs.map(f=>h('p',{class:'long'},h('b',{},f.label),d[f.k])),
     (d.photos&&d.photos.length)?h('div',{class:'pics'},d.photos.map((p,i)=>picThumb(p,S.me.role==='admin'?()=>S.db.doc(sec.id+'/'+d.id).update({photos:d.photos.filter((_,j)=>j!==i),updatedAt:Date.now()}).catch(err=>{S.dataErr=errText(err);renderList();}):null))):null,
+    sec.notice?noticeBox():null,
     h('div',{class:'rec-a'},
       h('button',{class:'btn ghost sm',type:'button',title:'Exporter cette fiche en PDF',onclick:()=>exportRecord(sec,d)},ico('pdf',14),'PDF'),
       ...(mine?[h('button',{class:'btn ghost sm',onclick:()=>{S.editing=d.id;S.formOpen=true;app();window.scrollTo({top:0});}},'Modifier'),
@@ -1848,8 +1883,25 @@ function formBlock(sec){
   const msg=h('span',{class:'msg',role:'alert'});
   const form=h('form',{class:'form',novalidate:true});
   let gradePick=()=>[];
+  let pics=(d&&d.photos)?d.photos.slice():[], photosDone=false;
+  const addPhotos=()=>{
+    if(photosDone||sec.id==='calendar') return; photosDone=true;
+    const prev=h('div',{class:'pics'}), note=h('p',{class:'upl-note'});
+    const draw=()=>{ prev.replaceChildren(...pics.map((p,i)=>picThumb(p,()=>{ pics.splice(i,1); draw(); }))); prev.hidden=!pics.length; note.textContent=`${pics.length}/${MAX_PICS} photo${pics.length>1?'s':''} · JPG ou PNG, réduites automatiquement`; };
+    const file=h('input',{type:'file',id:'f-'+sec.id+'-photos',accept:'image/*',multiple:true,onchange:async()=>{
+      msg.textContent='';
+      for(const fl of [...file.files]){
+        if(pics.length>=MAX_PICS){ msg.textContent=`${MAX_PICS} photos maximum par fiche.`; break; }
+        try{ const du=await compress(fl); pics.push(S.db.uploadPhoto?await S.db.uploadPhoto(du):du); }catch(e){ msg.textContent='Une image n’a pas pu être envoyée.'; }
+      }
+      file.value=''; draw();
+    }});
+    draw();
+    form.append(h('div',{class:'wide'},h('label',{for:'f-'+sec.id+'-photos'},PHOTO_LABEL[sec.id]||'Photos jointes'),file,prev,note));
+    };
   for(const f of sec.fields){
     if(f.hidden&&!d&&f.type!=='select') continue;
+    if(sec.photoBefore&&f.k===sec.photoBefore) addPhotos();
     if(f.type==='grades'){
       const sel=new Set(d&&Array.isArray(d.grades)?d.grades:[]), boxes=[];
       const all=h('input',{type:'checkbox',checked:!sel.size});
@@ -1867,21 +1919,7 @@ function formBlock(sec){
     else { inp=h('input',{id,name:f.k,type:f.type||'text',list:f.list?'dl-'+f.k:null,step:f.type==='number'?'0.01':null,min:f.type==='number'?'0':null,autocomplete:'off',placeholder:f.ph||null}); inp.value=cur??''; }
     form.append(h('div',{class:f.type==='textarea'?'wide':''},h('label',{for:id},f.label+(f.req?' *':'')),inp,f.list?h('datalist',{id:'dl-'+f.k},f.list.map(o=>h('option',{value:o}))):null));
   }
-  let pics=(d&&d.photos)?d.photos.slice():[];
-  if(sec.id!=='calendar'){
-    const prev=h('div',{class:'pics'}), note=h('p',{class:'upl-note'});
-    const draw=()=>{ prev.replaceChildren(...pics.map((p,i)=>picThumb(p,()=>{ pics.splice(i,1); draw(); }))); prev.hidden=!pics.length; note.textContent=`${pics.length}/${MAX_PICS} photo${pics.length>1?'s':''} · JPG ou PNG, réduites automatiquement`; };
-    const file=h('input',{type:'file',id:'f-'+sec.id+'-photos',accept:'image/*',multiple:true,onchange:async()=>{
-      msg.textContent='';
-      for(const fl of [...file.files]){
-        if(pics.length>=MAX_PICS){ msg.textContent=`${MAX_PICS} photos maximum par fiche.`; break; }
-        try{ const du=await compress(fl); pics.push(S.db.uploadPhoto?await S.db.uploadPhoto(du):du); }catch(e){ msg.textContent='Une image n’a pas pu être envoyée.'; }
-      }
-      file.value=''; draw();
-    }});
-    draw();
-    form.append(h('div',{class:'wide'},h('label',{for:'f-'+sec.id+'-photos'},PHOTO_LABEL[sec.id]||'Photos jointes'),file,prev,note));
-  }
+  addPhotos();
   const save=h('button',{class:'btn',type:'submit'},d?'Enregistrer':(sec.cr||`Créer le ${sec.one}`));
   form.append(h('div',{class:'actions'},save,h('button',{class:'btn ghost',type:'button',onclick:()=>{S.formOpen=false;S.editing=null;app();}},'Annuler'),msg));
   form.addEventListener('submit',async e=>{
@@ -1914,6 +1952,7 @@ ICONS.mail='M3 6h18v12H3z M3 7l9 7 9-7';
 ICONS.team='M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M3 19c.5-3 3-4.5 6-4.5s5.5 1.5 6 4.5 M17 11a2.5 2.5 0 1 0 0-5 M18 14.5c2 .4 3 1.8 3.5 4.5';
 ICONS.training='M12 4l9 4-9 4-9-4z M7 10.5V15c0 1.5 2.2 3 5 3s5-1.5 5-3v-4.5 M21 8v6';
 ICONS.radio='M4 10h16v10H4z M16 3.5L8.5 10 M8 14h5 M8 17h5 M17 15.5h.01';
+ICONS.casier='M4 6h6l2 2h8v11H4z M9 14h6';
 ICONS.bell='M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z M10 21h4';
 ICONS.pdf='M12 4v11 M7 11l5 5 5-5 M5 20h14';
 const EXTRA=['email','effectif','formation'];
@@ -2502,7 +2541,7 @@ const PDF_CSS='@page{size:A4;margin:14mm}*{box-sizing:border-box}body{font:12px/
  +'.blk p{margin:0;white-space:pre-wrap;border-left:3px solid #0b2a6f;padding:4px 0 4px 10px;background:#f7f9fd}'
  +'.pics{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}.pics img{width:100%;max-height:90mm;object-fit:contain;border:1px solid #d0d5dd;border-radius:4px}'
  +'.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 14px}.kp div{border:1px solid #d0d5dd;border-radius:6px;padding:8px;background:#f7f9fd}.kp b{display:block;font-size:20px;color:#0b2a6f}.kp small{color:#555;font-size:10px}'
- +'h2{font-size:13px;margin:16px 0 4px;color:#0b2a6f}footer{margin-top:22px;padding-top:8px;border-top:1px solid #d0d5dd;font-size:9.5px;color:#666}';
+ +'h2{font-size:13px;margin:16px 0 4px;color:#0b2a6f}.nt{border:1px solid;border-radius:6px;padding:8px 10px;margin:10px 0;font-size:11px;page-break-inside:avoid}.nt.i{background:#eef2fb;border-color:#9db3e6}.nt.w{background:#fff4e5;border-color:#f0b35a}footer{margin-top:22px;padding-top:8px;border-top:1px solid #d0d5dd;font-size:9.5px;color:#666}';
 const pdfHead=sub=>`<header><div><div class="s">République française</div><div class="n">POLICE NATIONALE</div><div class="s">Intranet du commissariat · jeu de rôle</div></div><div class="r">${esc(sub)}</div></header>`;
 const pdfFoot=()=>`<footer>Édité par ${esc(S.me.name)} le ${esc(fmt(Date.now()))} · Document fictif de jeu de rôle : il ne contient aucune information réelle.</footer>`;
 function printDoc(title,body){
@@ -2543,6 +2582,7 @@ function exportRecord(sec,d){
     +(rows.length?`<table>${rows.map(r=>`<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('')}</table>`:'')
     +longs.map(f=>`<div class="blk"><h3>${esc(f.label)}</h3><p>${esc(d[f.k])}</p></div>`).join('')
     +((d.photos&&d.photos.length)?`<div class="pics">${d.photos.map(src=>`<img src="${esc(src)}" alt="">`).join('')}</div>`:'')
+    +(sec.notice?`<div class="nt i"><b>INFORMATION :</b> ${esc(PV_INFO)}</div><div class="nt w"><b>ATTENTION :</b> ${esc(PV_WARN)}</div>`:'')
     +pdfFoot();
   printDoc(`${ref} - ${title}`,html);
 }
@@ -2558,7 +2598,7 @@ function exportList(sec){
 }
 
 /* ---------- statistiques (admin) ---------- */
-const STAT_COL={reports:'#38bdf8',fines:'#fb923c',gav:'#818cf8',wanted:'#fb7185',vehicles:'#f472b6',notes:'#4ade80'};
+const STAT_COL={casier:'#d6a46a',reports:'#38bdf8',fines:'#fb923c',gav:'#818cf8',wanted:'#fb7185',vehicles:'#f472b6',notes:'#4ade80'};
 function computeStats(){
   const now=Date.now(), DAY=864e5, secs=SECTIONS.filter(x=>x.id!=='calendar'), all=[];
   secs.forEach(x=>(S.data[x.id]||[]).forEach(d=>all.push({x,d})));
