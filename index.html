@@ -984,6 +984,62 @@ body.is-gate .gate .form.bad .msg{background:rgba(255,90,110,.16);border:1px sol
 .tuto-btns .tuto-next:only-child,.tuto-btns span+.tuto-next{grid-column:1/-1}
 @media (prefers-reduced-motion:reduce){ .tuto.slide{animation:none} }
 </style>
+
+<style id="ny-rewards-css">
+/* ===== Mode Nouvel An ===== */
+:root[data-newyear="1"]{--accent:#b8860b;--accent-ink:#fff;--accent-soft:#fbf1d0;--navy:#1b1f4b;--navy-2:#272d6b;--info:#7c3aed;--infobg:#efe7ff;--snow:#fff}
+:root[data-newyear="1"]:not([data-theme="light"]){--bg:#070818;--panel:#0d1030;--panel-2:#0a0c26;--line:#23275a;--line-2:#1b1e47;--field:#080a22;--hover:#151a45;--navy:#070818;--navy-2:#10143a;--accent:#f5c542;--accent-ink:#1a1400;--accent-soft:#2c2406;--info:#c4b5fd;--infobg:#201a45}
+:root[data-newyear="1"]:not([data-theme="light"]) body:not(.is-gate){background:radial-gradient(55% 40% at 0% 55%,rgba(124,58,237,.22),transparent),radial-gradient(50% 35% at 100% 0%,rgba(245,197,66,.14),transparent),#070818}
+:root[data-newyear="1"] .band{background:var(--navy)}
+:root[data-newyear="1"] .who .role{background:#7c3aed}
+:root[data-newyear="1"]:not([data-theme="light"]) :is(.stat,.act,.prof-total){background:#0a0c26}
+:root[data-newyear="1"]:not([data-theme="light"]) :is(.long,.day){background:#080a22}
+:root[data-newyear="1"]:not([data-theme="light"]) :is(input,select,textarea){background:#080a22}
+:root[data-newyear="1"] .drawer{background:radial-gradient(120% 40% at 0% 0%,rgba(245,197,66,.16),transparent 70%),radial-gradient(90% 30% at 100% 100%,rgba(124,58,237,.2),transparent 70%),linear-gradient(180deg,#0e1038 0%,#070818 55%,#04040f 100%);border-right-color:#23275a}
+:root[data-newyear="1"] .drawer::after{background:linear-gradient(180deg,#f5c542 0 33.3%,#f4f6fb 33.3% 66.6%,#7c3aed 66.6%);opacity:.85}
+:root[data-newyear="1"] .d-foot{border-top-color:#23275a}
+:root[data-newyear="1"] .d-brand .emb,:root[data-newyear="1"] .d-brand svg{filter:drop-shadow(0 2px 8px rgba(245,197,66,.55))}
+:root[data-newyear="1"] .drawer .d-card .avatar{border-color:#f5c542;box-shadow:0 0 0 3px rgba(245,197,66,.22),0 6px 16px rgba(0,0,0,.4)}
+:root[data-newyear="1"] .drawer .item[aria-current="page"]{box-shadow:0 8px 22px rgba(245,197,66,.28),0 1px 0 rgba(255,255,255,.6) inset}
+:root[data-newyear="1"] .d-brand-t b::after,:root[data-newyear="1"] .brand h1::after{content:" 🎆"}
+:root[data-newyear="1"] .hello::after{content:" · Bonne année " var(--ny-year,"") " ! 🥂"}
+:root[data-newyear="1"] .av-btn::after{content:"";position:absolute;top:-14px;left:-3px;width:62%;aspect-ratio:1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 4l12 30H8z' fill='%237c3aed'/%3E%3Cpath d='M14 20l14 4-2 5-18-5zM11 30l18 5-1 3H9z' fill='%23f5c542' opacity='.9'/%3E%3Ccircle cx='20' cy='4' r='4' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat;transform:rotate(-12deg);pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));z-index:2}
+:root[data-newyear="1"] .band .top{padding-top:26px}
+:root[data-newyear="1"] .d-brand{padding-top:calc(env(safe-area-inset-top,0px) + 32px)}
+:root[data-newyear="1"] body.is-gate .gate .btn{box-shadow:0 8px 24px rgba(245,197,66,.35)}
+#garland.ny b{border-bottom-color:#8a7430}
+#garland.ny .c0{--bc:#f5c542}#garland.ny .c1{--bc:#ffffff}#garland.ny .c2{--bc:#b79cff}#garland.ny .c3{--bc:#ff7ab6}
+#garland.ny b i{width:15px;height:15px;right:-7px;bottom:-14px;border-radius:0;box-shadow:none;background:var(--bc);filter:drop-shadow(0 0 5px var(--bc));
+  clip-path:polygon(50% 0,61% 35%,98% 38%,68% 59%,79% 95%,50% 73%,21% 95%,32% 59%,2% 38%,39% 35%)}
+#garland.ny b i::before{display:none}
+
+/* ===== Récompenses (profil) ===== */
+.rw{display:grid;gap:12px}
+.rw-cur{display:flex;align-items:center;gap:14px;padding:14px;border-radius:16px;color:var(--tc);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--tc) 18%,transparent),transparent 70%);border:1px solid color-mix(in srgb,var(--tc) 40%,transparent)}
+.rw-cur>div:nth-child(2){flex:1;display:grid;line-height:1.15}
+.rw-cur small{color:var(--muted);font-size:.74rem}
+.rw-cur b{font-size:1.5rem;font-weight:700;color:var(--ink)}
+.rw-pts{text-align:right;display:grid}
+.rw-pts b{font-size:1.7rem;color:var(--tc)}
+.rw-bar{height:10px;border-radius:999px;background:var(--line);overflow:hidden}
+.rw-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 55%,transparent),var(--tc));box-shadow:0 0 12px var(--tc);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.rw .set-note{margin:0}
+.tiers{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding-top:12px}
+.tier{position:relative;display:grid;justify-items:center;gap:3px;padding:16px 2px 10px;border-radius:16px;background:var(--panel-2);border:1px solid var(--line);color:var(--tc);text-align:center;min-width:0}
+.tier b{font-size:clamp(.62rem,2.6vw,.95rem);color:var(--ink);font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.tier small{font-size:clamp(.56rem,2.2vw,.8rem);color:var(--muted)}
+.tier .tier-ico svg{width:clamp(22px,6.5vw,34px);height:auto;filter:drop-shadow(0 2px 6px color-mix(in srgb,var(--tc) 45%,transparent))}
+.tier.lock{opacity:.5}
+.tier.lock .tier-ico{filter:grayscale(.55)}
+.tier.cur{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 12%,var(--panel-2));box-shadow:0 0 0 3px color-mix(in srgb,var(--tc) 28%,transparent),0 10px 24px color-mix(in srgb,var(--tc) 22%,transparent)}
+.tier-you{position:absolute;top:-10px;left:50%;transform:translateX(-50%);padding:2px 10px;border-radius:999px;background:var(--tc);color:#101018;font-size:.7rem;font-weight:800;letter-spacing:.04em}
+.rw-chips{display:flex;flex-wrap:wrap;gap:6px}
+.rw-chip{padding:5px 10px;border-radius:999px;background:var(--panel-2);border:1px solid var(--line);font-size:.78rem;color:var(--muted)}
+.rw-chip b{color:var(--accent)}
+.rw-note{font-size:.76rem}
+@media (max-width:380px){ .tiers{gap:5px} .tier{padding:14px 0 8px;border-radius:12px} }
+</style>
 <div id="root"></div>
 
 <script>
@@ -1025,49 +1081,69 @@ const normId=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,'.');
 const initials=n=>String(n||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase()||'?';
 function applyTheme(t){ const r=document.documentElement; if(t==='light'||t==='dark') r.setAttribute('data-theme',t); else r.removeAttribute('data-theme'); }
 
-/* ---------- mode Noël (réglable dans Paramètres) ---------- */
-function noelOn(){ const v=store('rp_noel'); if(v==='1') return true; if(v==='0') return false; const d=new Date(),m=d.getMonth(); return m===11||(m===0&&d.getDate()<=6); }
+/* ---------- modes de fête : Noël et Nouvel An (réglables dans Paramètres) ---------- */
+function noelOn(){ const v=store('rp_noel'); if(v==='1') return true; if(v==='0') return false; const d=new Date(); return d.getMonth()===11&&d.getDate()<=30; }
+function nyOn(){ const v=store('rp_ny'); if(v==='1') return true; if(v==='0') return false; const d=new Date(),m=d.getMonth(),j=d.getDate(); return (m===11&&j===31)||(m===0&&j<=6); }
 function snowOn(){ return store('rp_snow')!=='0'; }
+function nyYear(){ const d=new Date(); return d.getMonth()===11?d.getFullYear()+1:d.getFullYear(); }
 let snowRaf=0, snowSize=null, garlandRz=null;
 function snowStop(){ cancelAnimationFrame(snowRaf); snowRaf=0; if(snowSize){ removeEventListener('resize',snowSize); snowSize=null; } const c=document.getElementById('snow'); if(c) c.remove(); }
-function snowStart(){
+function snowStart(mode){
   if(document.getElementById('snow')) return;
   const c=document.createElement('canvas'); c.id='snow'; c.setAttribute('aria-hidden','true'); document.body.appendChild(c);
   const x=c.getContext('2d'); if(!x) return;
-  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  let W=0,H=0,dpr=1,t=0,col='#fff',fr=0;
+  const party=mode==='party', reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const COL=['#f5c542','#b79cff','#ff7ab6','#5ad1ff','#ff6b4a','#5be3a0'];
+  let W=0,H=0,dpr=1,t=0,col='#fff',fr=0,nextB=performance.now()+600; const bursts=[];
   snowSize=()=>{ dpr=Math.min(devicePixelRatio||1,2); W=c.width=Math.round(innerWidth*dpr); H=c.height=Math.round(innerHeight*dpr); };
   snowSize(); addEventListener('resize',snowSize);
-  const n=Math.round(Math.min(110,Math.max(36,innerWidth/13)));
-  const fl=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,r:(Math.random()*2.2+.8)*dpr,v:(Math.random()*.7+.45)*dpr,ph:Math.random()*6.283,a:Math.random()*.45+.45}));
+  const n=Math.round(Math.min(110,Math.max(36,innerWidth/(party?16:13))));
+  const fl=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,r:(Math.random()*2.2+.8)*dpr,v:(Math.random()*.7+.45)*dpr*(party?1.1:1),ph:Math.random()*6.283,a:Math.random()*.45+.45,
+    w:(Math.random()*5+4)*dpr,hh:(Math.random()*3+3)*dpr,rot:Math.random()*6.283,vr:(Math.random()-.5)*.14,c:COL[(Math.random()*COL.length)|0]}));
+  const burst=()=>{ const cx=W*(.15+Math.random()*.7), cy=H*(.1+Math.random()*.32), c1=COL[(Math.random()*COL.length)|0], k=44+((Math.random()*20)|0);
+    for(let i=0;i<k;i++){ const an=i/k*6.283+Math.random()*.2, sp=(1.2+Math.random()*2.6)*dpr, life=55+((Math.random()*35)|0); bursts.push({x:cx,y:cy,vx:Math.cos(an)*sp,vy:Math.sin(an)*sp,l:life,m:life,c:c1}); } };
   const draw=()=>{
     if(fr++%90===0) col=getComputedStyle(document.documentElement).getPropertyValue('--snow').trim()||'#fff';
-    x.clearRect(0,0,W,H); x.fillStyle=col;
-    for(const f of fl){
-      x.globalAlpha=f.a; x.beginPath(); x.arc(f.x+Math.sin(t+f.ph)*10*dpr,f.y,f.r,0,6.283); x.fill();
-      if(!reduce){ f.y+=f.v; if(f.y>H+10){ f.y=-10; f.x=Math.random()*W; } }
+    x.clearRect(0,0,W,H);
+    if(party){
+      for(const f of fl){ x.globalAlpha=.9; x.fillStyle=f.c; x.save(); x.translate(f.x+Math.sin(t+f.ph)*14*dpr,f.y); x.rotate(f.rot); x.fillRect(-f.w/2,-f.hh/2,f.w,f.hh); x.restore();
+        if(!reduce){ f.y+=f.v; f.rot+=f.vr; if(f.y>H+12){ f.y=-12; f.x=Math.random()*W; } } }
+      if(!reduce){
+        const now=performance.now(); if(now>nextB){ burst(); nextB=now+1100+Math.random()*1300; }
+        x.globalCompositeOperation='lighter';
+        for(let i=bursts.length-1;i>=0;i--){ const p=bursts[i]; p.x+=p.vx; p.y+=p.vy; p.vy+=.03*dpr; p.vx*=.985; p.l--; if(p.l<=0){ bursts.splice(i,1); continue; }
+          x.globalAlpha=p.l/p.m; x.fillStyle=p.c; x.beginPath(); x.arc(p.x,p.y,1.7*dpr,0,6.283); x.fill(); }
+        x.globalCompositeOperation='source-over';
+      }
+    } else {
+      x.fillStyle=col;
+      for(const f of fl){ x.globalAlpha=f.a; x.beginPath(); x.arc(f.x+Math.sin(t+f.ph)*10*dpr,f.y,f.r,0,6.283); x.fill();
+        if(!reduce){ f.y+=f.v; if(f.y>H+10){ f.y=-10; f.x=Math.random()*W; } } }
     }
-    t+=.014; snowRaf=reduce?0:requestAnimationFrame(draw);
+    x.globalAlpha=1; t+=.014; snowRaf=reduce?0:requestAnimationFrame(draw);
   };
   draw();
 }
-function garlandBuild(){
+function garlandBuild(ny){
   let g=document.getElementById('garland');
   if(!g){ g=document.createElement('div'); g.id='garland'; g.setAttribute('aria-hidden','true'); document.body.appendChild(g); }
+  g.className=ny?'ny':'';
   const step=innerWidth<600?46:60, n=Math.ceil(innerWidth/step)+1;
   g.replaceChildren(...Array.from({length:n},(_,i)=>{ const b=document.createElement('b'); b.className='c'+(i%4); b.style.width=step+'px'; b.style.setProperty('--d',((i*.37)%2).toFixed(2)+'s'); b.appendChild(document.createElement('i')); return b; }));
 }
 function applyNoel(){
-  const r=document.documentElement, on=noelOn();
-  if(on){
-    r.setAttribute('data-noel','1');
-    garlandBuild();
-    if(!garlandRz){ let tm; garlandRz=()=>{ clearTimeout(tm); tm=setTimeout(garlandBuild,150); }; addEventListener('resize',garlandRz); }
-    if(!document.getElementById('snowbank')){ const b=document.createElement('div'); b.id='snowbank'; b.setAttribute('aria-hidden','true'); document.body.appendChild(b); }
-    if(snowOn()) snowStart(); else snowStop();
+  const r=document.documentElement, ny=nyOn(), noel=noelOn()&&!ny, any=ny||noel;
+  if(noel) r.setAttribute('data-noel','1'); else r.removeAttribute('data-noel');
+  if(ny){ r.setAttribute('data-newyear','1'); r.style.setProperty('--ny-year','"'+nyYear()+'"'); } else { r.removeAttribute('data-newyear'); r.style.removeProperty('--ny-year'); }
+  snowStop();
+  if(any){
+    garlandBuild(ny);
+    if(!garlandRz){ let tm; garlandRz=()=>{ clearTimeout(tm); tm=setTimeout(()=>garlandBuild(nyOn()),150); }; addEventListener('resize',garlandRz); }
+    const sb=document.getElementById('snowbank');
+    if(noel&&!sb){ const b=document.createElement('div'); b.id='snowbank'; b.setAttribute('aria-hidden','true'); document.body.appendChild(b); }
+    if(!noel&&sb) sb.remove();
+    if(snowOn()) snowStart(ny?'party':'snow');
   } else {
-    r.removeAttribute('data-noel');
-    snowStop();
     if(garlandRz){ removeEventListener('resize',garlandRz); garlandRz=null; }
     ['garland','snowbank'].forEach(id=>{ const e=document.getElementById(id); if(e) e.remove(); });
   }
@@ -1461,7 +1537,7 @@ function tutoSteps(){
     {icon:'reports',c:'#fb923c',t:'Créer et suivre des fiches',p:'Procès-verbaux, amendes, gardes à vue, avis de recherche, véhicules, casier et notes fonctionnent pareil.',l:['Bouton « Nouveau… » pour créer une fiche, avec photos si besoin.','Le statut (payée, levée, retrouvé…) se change directement sur la fiche.','Tu peux modifier ou supprimer tes propres fiches.'],go:'reports',goLabel:'Procès-verbaux'},
     {icon:'calendar',c:'#facc15',t:'Calendrier et annonces',p:'Le calendrier affiche les événements qui te concernent (tout le monde, ton grade ou toi). Les annulations et nouveautés sont aussi annoncées sur l’accueil.',go:'calendar',goLabel:'Calendrier'},
     {icon:'mail',c:'#818cf8',t:'E-mail, effectif et radio',p:'Écris à d’autres agents dans E-mail, consulte les agents par grade dans Effectif, retrouve les Codes radio et repère les lieux sur la Carte.',go:'email',goLabel:'E-mail'},
-    {icon:'id',c:'#f472b6',t:'Ton profil',p:'Touche ta photo en haut du menu : tu verras ton nom, ton grade et toutes tes actions (amendes, gardes à vue…), filtrables par rubrique.',go:'profile',goLabel:'Mon profil'},
+    {icon:'id',c:'#f472b6',t:'Ton profil',p:'Touche ta photo en haut du menu : tu verras ton nom, ton grade et toutes tes actions (amendes, gardes à vue…), filtrables par rubrique. Tu y vois aussi tes points et ton rang de récompense.',go:'profile',goLabel:'Mon profil'},
     {icon:'settings',c:'#a78bfa',t:'Les paramètres',p:'Mets à jour ta photo Roblox, change ton code secret, choisis le thème clair ou sombre, l’interface Police ou Armée et active le mode Noël.',l:['Tu peux relancer ce tuto depuis le bloc « Tuto ».'],go:'settings',goLabel:'Paramètres'}];
   if(me.role==='admin') st.splice(7,0,{icon:'admin',c:'#f87171',t:'Administration',p:'En tant qu’administrateur, tu crées les comptes, fixes les grades, gères les accès et modères les fiches depuis la rubrique Administration.',go:'admin',goLabel:'Administration'});
   return st;
@@ -1581,6 +1657,43 @@ function profileView(){
   profEl=h('div',{class:'prof'});
   return profEl;
 }
+
+/* ---------- récompenses : points et rangs ---------- */
+const PTS={reports:5,fines:3,gav:8,wanted:6,vehicles:4,casier:5,notes:1,calendar:2};
+const TIERS=[
+ {n:'Recrue',pts:0,c:'#94a3b8',ic:'shield'},{n:'Bronze',pts:15,c:'#cd8b5b',ic:'medal'},{n:'Argent',pts:60,c:'#b9c5d8',ic:'rosette'},
+ {n:'Or',pts:150,c:'#f0b429',ic:'crown'},{n:'Platine',pts:350,c:'#4cc3e8',ic:'star'},{n:'Diamant',pts:700,c:'#b18cff',ic:'gem'},
+ {n:'Émeraude',pts:1300,c:'#2fb67f',ic:'gem'},{n:'Rubis',pts:2500,c:'#ec4a6f',ic:'gem'},{n:'Légende',pts:5000,c:'#f2803a',ic:'flame'},{n:'Mythique',pts:10000,c:'#a855f7',ic:'bolt'}];
+const TIER_SVG={
+ shield:'<path d="M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z"/><path d="M12 7l1.6 3.4 3.7.4-2.8 2.5.8 3.7L12 15l-3.3 2 .8-3.7-2.8-2.5 3.7-.4z" fill="rgba(0,0,0,.35)"/>',
+ medal:'<path d="M5 2h5l2 6-3 2zM19 2h-5l-2 6 3 2z"/><circle cx="12" cy="15" r="6.5"/><path d="M12 11.5l1.2 2.5 2.8.3-2.1 1.9.6 2.7-2.5-1.4-2.5 1.4.6-2.7L8 14.3l2.8-.3z" fill="rgba(0,0,0,.35)"/>',
+ rosette:'<path d="M8 14l-2 8 6-3 6 3-2-8z"/><circle cx="12" cy="9" r="6.5"/><circle cx="12" cy="9" r="3" fill="rgba(0,0,0,.3)"/>',
+ crown:'<path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5z"/>',
+ star:'<path d="M12 2l3 6.5 7 .9-5.2 4.8 1.4 7L12 17.8 5.8 21.2l1.4-7L2 9.4l7-.9z"/>',
+ gem:'<path d="M7 3h10l5 6-10 12L2 9z"/><path d="M2 9h20M9 3l-2 6 5 12 5-12-2-6" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/>',
+ flame:'<path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z"/>',
+ bolt:'<path d="M13 2L4 14h6l-1 8 11-13h-7z"/>'};
+function tierIco(k,sz){ const e=document.createElement('span'); e.className='tier-ico'; e.setAttribute('aria-hidden','true'); e.innerHTML='<svg viewBox="0 0 24 24" width="'+(sz||34)+'" height="'+(sz||34)+'" fill="currentColor">'+TIER_SVG[k]+'</svg>'; return e; }
+function rewardsPanel(mine){
+  const by={}; mine.forEach(({sec})=>{ by[sec.id]=(by[sec.id]||0)+(PTS[sec.id]||1); });
+  const total=Object.values(by).reduce((a,b)=>a+b,0);
+  let idx=0; TIERS.forEach((t,k)=>{ if(total>=t.pts) idx=k; });
+  const cur=TIERS[idx], nxt=TIERS[idx+1];
+  const pct=nxt?Math.max(2,Math.round((total-cur.pts)/(nxt.pts-cur.pts)*100)):100;
+  const tiles=TIERS.map((t,k)=>h('div',{class:'tier'+(k===idx?' cur':'')+(k>idx?' lock':''),style:'--tc:'+t.c,title:t.n+' · '+(t.pts?t.pts+' pts':'départ')},
+    k===idx?h('span',{class:'tier-you'},'TOI'):null,tierIco(t.ic),h('b',{},t.n),h('small',{},t.pts?t.pts+' pts':'Départ')));
+  const chips=SECTIONS.filter(sec=>by[sec.id]).map(sec=>h('span',{class:'rw-chip'},sec.label+' ',h('b',{},'+'+by[sec.id])));
+  return h('section',{class:'panel rw'},
+    h('div',{class:'blk-h'},h('h3',{},'Récompenses'),h('span',{class:'pill info'},total+' pts')),
+    h('div',{class:'rw-cur',style:'--tc:'+cur.c},tierIco(cur.ic,44),
+      h('div',{},h('small',{},'Ton rang'),h('b',{},cur.n)),
+      h('div',{class:'rw-pts'},h('b',{},String(total)),h('small',{},'points'))),
+    h('div',{class:'rw-bar',role:'progressbar','aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':String(pct),style:'--tc:'+(nxt?nxt.c:cur.c)},h('i',{style:'width:'+pct+'%'})),
+    h('p',{class:'set-note'},nxt?`Encore ${nxt.pts-total} pts pour devenir ${nxt.n}.`:'Rang maximum atteint, bravo !'),
+    h('div',{class:'tiers'},tiles),
+    chips.length?h('div',{class:'rw-chips'},chips):null,
+    h('p',{class:'set-note rw-note'},'Chaque fiche créée rapporte des points : PV 5 · Garde à vue 8 · Avis de recherche 6 · Casier 5 · Véhicule 4 · Amende 3 · Événement 2 · Note 1.'));
+}
 function renderProfile(){
   if(!profEl) return;
   const me=S.me, f=S.profFilter||'all';
@@ -1616,7 +1729,7 @@ function renderProfile(){
         d.statut?h('span',{class:'pill '+(TONE[d.statut]||'info')},d.statut):null,
         h('small',{},fmt(d.createdAt))));
   };
-  profEl.replaceChildren(hero,
+  profEl.replaceChildren(hero,rewardsPanel(mine),
     h('section',{class:'panel'},
       h('div',{class:'blk-h'},h('h3',{},f==='all'?'Toutes mes actions':'Mes '+SECTIONS.find(x=>x.id===f).label.toLowerCase()),
         f!=='all'?h('button',{class:'btn ghost sm',type:'button',onclick:()=>{ S.profFilter='all'; renderProfile(); }},'Tout afficher'):null),
@@ -2634,12 +2747,20 @@ function settingsView(){
       h('div',{class:'seg-group',role:'group','aria-label':'Thème'},themeBtns)),
     h('section',{class:'panel'},
       h('h2',{class:'admin-h'},'Mode Noël 🎄'),
-      h('p',{class:'set-note'},'Guirlande lumineuse, bonnet de Père Noël, couleurs rouge et vert et neige qui tombe. Réglage enregistré sur cet appareil. Activé par défaut en décembre.'),
+      h('p',{class:'set-note'},'Guirlande lumineuse, bonnet de Père Noël, couleurs rouge et vert et neige qui tombe. Activé par défaut du 1er au 30 décembre. Réglage enregistré sur cet appareil.'),
       h('div',{class:'seg-group',role:'group','aria-label':'Mode Noël','style':'grid-template-columns:repeat(2,1fr)'},
-        [[true,'Activé'],[false,'Désactivé']].map(([v,l])=>h('button',{type:'button',class:'seg'+(noelOn()===v?' on':''),'aria-pressed':String(noelOn()===v),onclick:()=>{ store('rp_noel',v?'1':'0'); applyNoel(); app(); }},l))),
+        [[true,'Activé'],[false,'Désactivé']].map(([v,l])=>h('button',{type:'button',class:'seg'+(noelOn()===v?' on':''),'aria-pressed':String(noelOn()===v),onclick:()=>{ store('rp_noel',v?'1':'0'); if(v) store('rp_ny','0'); applyNoel(); app(); }},l))),
       noelOn()?h('p',{class:'set-note',style:'margin-top:16px'},'Neige qui tombe'):null,
       noelOn()?h('div',{class:'seg-group',role:'group','aria-label':'Neige','style':'grid-template-columns:repeat(2,1fr)'},
         [[true,'Avec neige'],[false,'Sans neige']].map(([v,l])=>h('button',{type:'button',class:'seg'+(snowOn()===v?' on':''),'aria-pressed':String(snowOn()===v),onclick:()=>{ store('rp_snow',v?'1':'0'); applyNoel(); app(); }},l))):null),
+    h('section',{class:'panel'},
+      h('h2',{class:'admin-h'},'Mode Nouvel An 🎆'),
+      h('p',{class:'set-note'},'Étoiles dorées, bonnet de fête, confettis et feux d’artifice. Activé par défaut du 31 décembre au 6 janvier. Activer l’un des deux modes de fête désactive l’autre.'),
+      h('div',{class:'seg-group',role:'group','aria-label':'Mode Nouvel An','style':'grid-template-columns:repeat(2,1fr)'},
+        [[true,'Activé'],[false,'Désactivé']].map(([v,l])=>h('button',{type:'button',class:'seg'+(nyOn()===v?' on':''),'aria-pressed':String(nyOn()===v),onclick:()=>{ store('rp_ny',v?'1':'0'); if(v) store('rp_noel','0'); applyNoel(); app(); }},l))),
+      nyOn()?h('p',{class:'set-note',style:'margin-top:16px'},'Confettis et feux d’artifice'):null,
+      nyOn()?h('div',{class:'seg-group',role:'group','aria-label':'Animations','style':'grid-template-columns:repeat(2,1fr)'},
+        [[true,'Avec animations'],[false,'Sans animations']].map(([v,l])=>h('button',{type:'button',class:'seg'+(snowOn()===v?' on':''),'aria-pressed':String(snowOn()===v),onclick:()=>{ store('rp_snow',v?'1':'0'); applyNoel(); app(); }},l))):null),
     h('section',{class:'panel'},
       h('h2',{class:'admin-h'},'Tuto'),
       h('p',{class:'set-note'},'Revois la visite guidée du site : menu, fiches, calendrier, profil et paramètres.'),
