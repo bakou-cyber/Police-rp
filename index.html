@@ -1048,6 +1048,49 @@ body.is-gate .gate .form.bad .msg{background:rgba(255,90,110,.16);border:1px sol
 .fest-row small{color:var(--muted)}
 .fest-row .seg{font-size:.82rem;padding-inline:6px}
 </style>
+
+<style id="adm-css">
+.adm{display:grid;gap:14px}
+.adm-hero{position:relative;overflow:hidden;padding:22px 20px 18px;border-radius:20px;border:1px solid var(--line);
+  background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--accent) 26%,transparent),transparent 62%),radial-gradient(80% 100% at 100% 100%,color-mix(in srgb,#7c3aed 18%,transparent),transparent 70%),var(--panel)}
+.adm-hero h2{margin:2px 0 4px;font-size:1.7rem;font-family:inherit;text-transform:none;letter-spacing:0}
+.adm-sub{margin:0 0 16px;color:var(--muted);font-size:.9rem}
+.adm-stats{margin:0;grid-template-columns:repeat(3,minmax(0,1fr))}
+.adm-stats .stat{padding:12px 12px 10px}
+.adm-stats .stat b{font-size:1.7rem}
+.adm-tb{display:flex;gap:8px;flex-wrap:wrap}
+.adm-tb input{flex:1 1 180px;min-width:0}
+.adm-tb .btn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.adm-card{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--panel)}
+.adm-row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 14px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;position:relative;transition:background .15s,padding-left .15s}
+button.adm-row:hover{background:var(--hover);padding-left:18px}
+button.adm-row::before{content:"";position:absolute;left:0;top:18%;bottom:18%;width:3px;border-radius:0 3px 3px 0;background:var(--c,var(--accent));opacity:0;transition:opacity .15s}
+button.adm-row:hover::before{opacity:1}
+.adm-row:last-child{border-bottom:0}
+.adm-row .n{flex:1;min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.adm-row .n b{font-weight:600}
+.adm-row .m{font-size:.78rem;color:var(--muted);white-space:nowrap}
+.adm-go{color:var(--muted);font-size:1.3rem;line-height:1}
+.adm-ico{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;flex:none;color:var(--c,var(--accent));background:color-mix(in srgb,var(--c,var(--accent)) 15%,transparent)}
+.adm-sep{padding:8px 14px;font-size:.68rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);background:var(--panel-2);border-bottom:1px solid var(--line)}
+.adm-last{background:var(--panel-2);min-height:52px;font-size:.88rem}
+.adm-last .m{margin-left:auto}
+.adm-in{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:.8rem;flex:none}
+.adm-av{position:relative;flex:none;display:grid}
+.adm-av .avatar{width:34px;height:34px;font-size:.78rem}
+.adm-av .dot{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:#22c55e;border:2px solid var(--panel);box-shadow:0 0 8px rgba(34,197,94,.7)}
+.adm-more{justify-content:center;color:var(--accent);font-weight:600}
+.adm-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.9rem}
+.adm-back{border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;padding:8px 14px;border-radius:10px;cursor:pointer}
+.adm-back:hover{background:var(--hover)}
+.adm-crumb{color:var(--muted)}
+.adm-title{display:flex;align-items:center;gap:12px}
+.adm-title h2{margin:0;font-size:1.4rem;font-family:inherit;text-transform:none;letter-spacing:0}
+.adm-flash{animation:adm-fl 2.2s ease-out}
+@keyframes adm-fl{0%,40%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
+@media (max-width:420px){ .adm-row .m{display:none} .adm-last .m{display:block} .adm-stats .stat b{font-size:1.4rem} }
+@media (prefers-reduced-motion:reduce){ .adm-flash,button.adm-row{animation:none;transition:none} }
+</style>
 <div id="root"></div>
 
 <script>
@@ -1921,7 +1964,7 @@ function toggleMenu(open){
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') toggleMenu(false); });
 
 /* ---------- application ---------- */
-function goTo(id){ S.idView=null; S.tab=id; S.formOpen=false; S.editing=null; S.filter=''; app(); window.scrollTo({top:0}); }
+function goTo(id){ if(id==='admin') S.admSec=null; S.idView=null; S.tab=id; S.formOpen=false; S.editing=null; S.filter=''; app(); window.scrollTo({top:0}); }
 const adminBadge=inMenu=>h('button',{class:'role role-btn',type:'button',title:'Ouvrir l’administration','aria-label':'Ouvrir l’administration','aria-current':S.tab==='admin'?'page':null,onclick:()=>{ if(inMenu) toggleMenu(false); goTo('admin'); }},'Admin');
 function app(){
   const me=S.me; applyBranch();
@@ -2813,6 +2856,8 @@ function festAdminFill(){
     h('p',{class:'set-note'},'Réglage pour tout le monde. « Selon les dates » : automatique. « Activé » : le mode et son réglage apparaissent même hors période. « Désactivé » : masqué pour tous. Quand il est visible, chaque agent peut le couper pour lui dans Paramètres.'),
     row('noel','Noël 🎄','Du 1er au 30 décembre'),row('ny','Nouvel An 🎆','Du 31 décembre au 6 janvier'),msg);
 }
+let admHomeFill=null, admQ='', admSort=0;
+const admAgo=ts=>{ if(!ts) return 'jamais'; const sec=Math.max(0,(Date.now()-ts)/1000); if(sec<60) return 'à l’instant'; const m=sec/60; if(m<60) return 'il y a '+Math.floor(m)+' min'; const hr=m/60; if(hr<24) return 'il y a '+Math.floor(hr)+' h'; const d=hr/24; if(d<2) return 'hier'; if(d<30) return 'il y a '+Math.floor(d)+' jours'; return new Date(ts).toLocaleDateString('fr-FR'); };
 function adminView(){
   listEl=null;
   const msg=h('p',{class:'msg',role:'alert'});
@@ -2838,23 +2883,79 @@ function adminView(){
     field('Code secret','code','text',{id:'a-code'}), h('div',{},h('label',{for:'a-role'},'Rôle'),role),
     h('div',{class:'actions'},h('button',{class:'btn',type:'submit'},'Créer le compte'),msg));
   accEl=h('div',{class:'accounts'}); codesEl=h('div',{class:'accounts'}); statsEl=h('div',{class:'stx'});
-  setTimeout(()=>{ renderStats(); renderAccounts(); renderMod(); },0);
-  return h('div',{style:'padding-top:16px'},h('h2',{class:'admin-h',style:'margin-bottom:10px'},'Statistiques'),statsEl,festAdminPanel(),h('section',{class:'panel',style:'margin-top:26px'},h('h2',{class:'admin-h',style:'margin-bottom:14px'},'Créer un compte'),f),
-    h('h2',{class:'admin-h',style:'margin-top:26px'},'Comptes existants'),accEl,
-    h('h2',{class:'admin-h',style:'margin-top:26px'},'Suivi des codes secrets'),
-    h('p',{class:'set-note',style:'margin:6px 0 0'},'Vois qui a remplacé le code donné à la création du compte. Le code lui-même n’est jamais visible.'),
-    codesEl,
-    h('h2',{class:'admin-h',style:'margin-top:26px'},'Modération'),
-    h('p',{class:'set-note',style:'margin:6px 0 0'},'Les 40 dernières fiches, tous onglets confondus. Supprime ce qui est troll ou hors-sujet ; supprime le compte de l’auteur dans « Comptes existants » s’il récidive.'),
-    modEl=h('div',{class:'accounts'}),
-    h('h2',{class:'admin-h',style:'margin-top:26px'},'Messages entre joueurs'),
-    h('p',{class:'set-note',style:'margin:6px 0 0'},'Tous les e-mails échangés, y compris ceux supprimés par les joueurs.'),
-    adminMsgEl=h('div',{class:'accounts'}),
-    h('h2',{class:'admin-h',style:'margin-top:26px'},'Journal d’activité'),
-    h('p',{class:'set-note',style:'margin:6px 0 0'},`Connexions, créations, modifications, suppressions, formations… Les ${LOG_MAX} dernières actions sont conservées.`),
-    logsBar(), logsEl=h('div',{class:'accounts'}),
-    h('h2',{class:'admin-h',style:'margin-top:26px'},'Sauvegarde'),
-    backupPanel());
+  modEl=h('div',{class:'accounts'}); adminMsgEl=h('div',{class:'accounts'}); logsEl=h('div',{class:'accounts'});
+  const note=t=>h('p',{class:'set-note',style:'margin:2px 0 12px'},t);
+  const festMeta=()=>{ const t=k=>festCfg(k)==='on'?'activé':festCfg(k)==='off'?'désactivé':'auto'; return 'Noël '+t('noel')+' · An '+t('ny'); };
+  const SEC=[
+    {id:'stats',icon:'reports',c:'#38bdf8',t:'Statistiques',m:()=>'cette semaine',body:()=>[statsEl]},
+    {id:'accounts',icon:'team',c:'#818cf8',t:'Comptes existants',m:()=>S.accounts.length+' comptes',body:()=>[accEl]},
+    {id:'create',icon:'plus',c:'#4ade80',t:'Créer un compte',m:()=>'nouveau',body:()=>[h('section',{class:'panel'},f)]},
+    {id:'fest',icon:'calendar',c:'#fb7185',t:'Modes de fête',m:festMeta,body:()=>[festAdminPanel()]},
+    {id:'codes',icon:'id',c:'#facc15',t:'Suivi des codes secrets',m:()=>'sécurité',body:()=>[note('Vois qui a remplacé le code donné à la création du compte. Le code lui-même n’est jamais visible.'),codesEl]},
+    {id:'mod',icon:'admin',c:'#fb923c',t:'Modération',m:()=>'40 dernières fiches',body:()=>[note('Les 40 dernières fiches, tous onglets confondus. Supprime ce qui est troll ou hors-sujet ; supprime le compte de l’auteur dans « Comptes existants » s’il récidive.'),modEl]},
+    {id:'msgs',icon:'mail',c:'#f472b6',t:'Messages entre joueurs',m:()=>'e-mails',body:()=>[note('Tous les e-mails échangés, y compris ceux supprimés par les joueurs.'),adminMsgEl]},
+    {id:'logs',icon:'notes',c:'#a78bfa',t:'Journal d’activité',m:()=>{ const l=(S.data.logs||[])[0]; return l?admAgo(l.createdAt):'vide'; },body:()=>[note(`Connexions, créations, modifications, suppressions, formations… Les ${LOG_MAX} dernières actions sont conservées.`),logsBar(),logsEl]},
+    {id:'backup',icon:'pdf',c:'#94a3b8',t:'Sauvegarde',m:()=>'export / import',body:()=>[backupPanel()]}];
+  const gr=a=>{ const i=ALLG.indexOf(a.grade); return i<0?99:i; };
+  const SORTS=[['Nom A → Z',(x,y)=>x.name.localeCompare(y.name,'fr')],['Nom Z → A',(x,y)=>y.name.localeCompare(x.name,'fr')],['Grade',(x,y)=>gr(x)-gr(y)||x.name.localeCompare(y.name,'fr')],['Connexion récente',(x,y)=>(y.lastLogin||0)-(x.lastLogin||0)]];
+  const box=h('div',{class:'adm'});
+  let hd=null, chips=null, rows=null;
+  function open(id,focus){
+    S.admSec=id; show(); window.scrollTo({top:0});
+    if(focus) setTimeout(()=>{ const el=[...accEl.children].find(c=>c.textContent.includes(focus)); if(el){ el.scrollIntoView({block:'center',behavior:'smooth'}); el.classList.add('adm-flash'); setTimeout(()=>el.classList.remove('adm-flash'),2200); } },160);
+  }
+  function fillHome(){
+    if(!chips||!box.isConnected) return;
+    const now=Date.now(), acc=S.accounts, on=a=>a.lastLogin&&now-a.lastLogin<3600e3;
+    chips.replaceChildren(
+      h('div',{class:'stat',style:'--sc:#38bdf8'},h('span',{class:'l'},'Agents'),h('b',{},String(acc.length))),
+      h('div',{class:'stat',style:'--sc:#fb923c'},h('span',{class:'l'},'Admins'),h('b',{},String(acc.filter(a=>a.role==='admin').length))),
+      h('div',{class:'stat',style:'--sc:#4ade80'},h('span',{class:'l'},'Connectés (1 h)'),h('b',{},String(acc.filter(on).length))));
+    const l=(S.data.logs||[])[0], who=l?String(l.authorName||'').replace(/ \(\[.*$/,''):'';
+    hd.replaceChildren(l
+      ?h('button',{class:'adm-row adm-last',type:'button',onclick:()=>open('logs')},h('span',{class:'adm-in'},(who||'?').charAt(0).toUpperCase()),h('span',{class:'n'},h('b',{},who||'Système'),' · '+(l.action||'action')),h('span',{class:'m'},admAgo(l.createdAt)),ico('up',14))
+      :h('div',{class:'adm-row adm-last'},h('span',{class:'n'},'Aucune activité enregistrée pour le moment.')));
+    const q=admQ.trim().toLowerCase();
+    let list=acc.slice().sort(SORTS[admSort][1]);
+    if(q) list=list.filter(a=>(a.name+' '+(a.login||a.id)+' '+(a.grade||'')).toLowerCase().includes(q));
+    const shown=q?list.slice(0,30):list.slice(0,8);
+    rows.replaceChildren(
+      h('div',{class:'adm-sep'},'Rubriques'),
+      ...SEC.filter(x=>x.id!=='accounts').map(x=>h('button',{class:'adm-row',type:'button',style:'--c:'+x.c,onclick:()=>open(x.id)},
+        h('span',{class:'adm-ico'},ico(x.icon,18)),h('span',{class:'n'},x.t),h('span',{class:'m'},x.m()),h('span',{class:'adm-go','aria-hidden':'true'},'›'))),
+      h('div',{class:'adm-sep'},'Comptes · '+SORTS[admSort][0]),
+      ...shown.map(a=>h('button',{class:'adm-row',type:'button',onclick:()=>open('accounts',a.name)},
+        h('span',{class:'adm-av'},avatarEl(a),on(a)?h('i',{class:'dot','aria-label':'Connecté récemment'}):null),
+        h('span',{class:'n'},h('b',{},a.name),gradeBadge(a.grade),a.role==='admin'?h('span',{class:'pill warn'},'Admin'):null),
+        h('span',{class:'m'},admAgo(a.lastLogin)))),
+      shown.length?null:h('div',{class:'adm-row'},h('span',{class:'n'},'Aucun compte ne correspond.')),
+      h('button',{class:'adm-row adm-more',type:'button',onclick:()=>open('accounts')},'Voir tous les comptes ('+acc.length+')'));
+  }
+  function homeView(){
+    chips=h('div',{class:'stats adm-stats'}); hd=h('div',{}); rows=h('div',{});
+    const lab=h('span',{},SORTS[admSort][0]);
+    const sortB=h('button',{class:'btn ghost',type:'button','aria-label':'Changer le tri',onclick:()=>{ admSort=(admSort+1)%SORTS.length; lab.textContent=SORTS[admSort][0]; fillHome(); }},ico('up',16),lab);
+    const q=h('input',{type:'search',placeholder:'Rechercher un agent…','aria-label':'Rechercher un agent',value:admQ,oninput:e=>{ admQ=e.target.value; fillHome(); }});
+    return [
+      h('section',{class:'adm-hero'},h('p',{class:'kicker'},'Espace réservé'),h('h2',{},'Administration'),h('p',{class:'adm-sub'},'Comptes, modération, réglages du site et sauvegardes au même endroit.'),chips),
+      h('div',{class:'adm-tb'},q,sortB,h('button',{class:'btn',type:'button',onclick:()=>open('create')},ico('plus',16),'Créer un compte')),
+      h('div',{class:'adm-card'},hd,rows)];
+  }
+  function folderView(){
+    const x=SEC.find(v=>v.id===S.admSec)||SEC[0];
+    return [h('div',{class:'adm-nav'},h('button',{class:'adm-back',type:'button',onclick:()=>open(null)},'‹ Administration'),h('span',{class:'adm-crumb'},'/ '+x.t)),
+      h('div',{class:'adm-title',style:'--c:'+x.c},h('span',{class:'adm-ico'},ico(x.icon,22)),h('h2',{},x.t)),
+      ...x.body()];
+  }
+  function show(){
+    chips=hd=rows=null;
+    box.replaceChildren(...(S.admSec?folderView():homeView()));
+    if(!S.admSec) fillHome();
+    setTimeout(()=>{ renderAccounts(); renderMod(); if(S.admSec==='fest') festAdminFill(); },0);
+  }
+  admHomeFill=fillHome;
+  show();
+  return h('div',{style:'padding-top:16px'},box);
 }
 /* ---------- sauvegarde / restauration (admin) ---------- */
 const BK_COLS=()=>['accounts',...SECTIONS.map(x=>x.id)];
@@ -2989,7 +3090,7 @@ function renderCodes(){
   codesEl.replaceChildren(sum,...els);
 }
 function renderAccounts(){
-  renderCodes(); renderStats();
+  renderCodes(); renderStats(); if(admHomeFill) admHomeFill();
   if(!accEl) return;
   accEl.replaceChildren(...S.accounts.slice().sort((a,b)=>a.name.localeCompare(b.name,'fr')).map(a=>{
     const code=h('input',{type:'text',placeholder:'Nouveau code','aria-label':'Nouveau code pour '+a.name,autocomplete:'off',hidden:true});
