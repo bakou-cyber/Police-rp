@@ -853,6 +853,14 @@ body.is-gate .geo i:nth-child(3n+2){color:#8fb1ff}
 .linkish{background:none;border:0;padding:0;color:var(--accent);font:inherit;text-decoration:underline;cursor:pointer;border-radius:0}
 </style>
 <style>
+/* BMO : deuxième branche */
+:root{--g5:#d9770a}
+.gbadge.t5{--g:var(--g5)}
+.eo.bmo .eo-strip{background:#d9770a}
+.eo.bmo .eo-g{color:#b45309}
+.eo.bmo .avatar{background:#7c3f06}
+</style>
+<style>
 /* erreur de connexion */
 body.is-gate .gate .form.bad input{box-shadow:0 0 0 3px #ff5a6e;animation:gshake .45s}
 body.is-gate .gate .form.bad .msg{background:rgba(255,90,110,.16);border:1px solid rgba(255,90,110,.55);color:#ffb3bc;border-radius:12px;padding:10px 12px;font-weight:600}
@@ -938,7 +946,9 @@ const GRADE_GROUPS=[
  ['II. Corps de conception et de direction',['[ING] Inspecteur général','[CTG] Contrôleur général','[AIG] Agent de l’inspection générale']],
  ['III. IGPN',['[CME] Commandant exceptionnel','[CMD] Commandant de police','[CDD] Commandant divisionnaire','[CEE] Capitaine exceptionnel','[CNE] Capitaine de police','[LTN] Lieutenant','[ECM] Élève commandement']],
  ['IV. Corps de commandement',['[MJE] Major exceptionnel','[MJR] Major de police','[BGC] Brigadier-chef','[BGD] Brigadier']],
- ['V. Corps des agents',['[GPX] Gardien de la paix','[E-GPX] Élève Gardien de la paix']]];
+ ['V. Corps des agents',['[GPX] Gardien de la paix','[E-GPX] Élève Gardien de la paix']],
+ ['BMO · deuxième branche (hors Police)',['[BMO] BMO']]];
+const BMO_GRADE='[BMO] BMO';
 function gradeBadge(g){
   const m=/^\[([^\]]+)\]\s*(.*)$/.exec(String(g||''));
   if(!m) return g?h('span',{class:'gbadge t4'},String(g)):null;
@@ -1307,7 +1317,7 @@ function identityView(){
   const rank=g=>{ const i=flat.indexOf(g); return i<0?999:i; };
   const row=(k,v)=>h('div',{},h('dt',{},k),h('dd',{},v));
   const card=a=>h('article',{class:'idcard','aria-label':'Identité de '+a.name},
-    h('div',{class:'id-top'},h('span',{},'Police nationale · Carte de service'),a.role==='admin'?h('span',{class:'role'},'Admin'):null),
+    h('div',{class:'id-top'},h('span',{},'Police · Carte de service'),a.role==='admin'?h('span',{class:'role'},'Admin'):null),
     h('div',{class:'id-body'},avatarEl(a,'xl'),
       h('div',{class:'id-info'},h('h3',{},a.name),gradeBadge(a.grade),
         h('dl',{class:'id-rows'},
@@ -1445,7 +1455,7 @@ function gate(...kids){
   root.replaceChildren(
     h('div',{class:'siren','aria-hidden':'true'},h('i',{class:'glow l'}),h('i',{class:'glow r'}),h('i',{class:'beam'}),h('i',{class:'dome'})),
     h('div',{class:'wrap gate'},h('div',{class:'gate-in'},
-      h('div',{class:'gate-brand'},emblem(52),h('div',{},h('p',{class:'rf'},'République française'),h('h1',{},'Police nationale'))),
+      h('div',{class:'gate-brand'},emblem(52),h('div',{},h('p',{class:'rf'},'République française'),h('h1',{},'Police'))),
       ...kids)),
     foot());
   /* champs façon maquette : le libellé devient le texte indicatif (le libellé reste lisible par les lecteurs d'écran) */
@@ -1570,7 +1580,7 @@ function app(){
   const band=h('header',{class:'band'},
     h('div',{class:'wrap top'},
       menuBtn,bellBtn,
-      h('div',{class:'brand'},emblem(38),h('div',{style:'min-width:0'},h('p',{class:'rf'},'République française'),h('h1',{},'Police nationale'),h('small',{},'Intranet du commissariat · jeu de rôle'))),
+      h('div',{class:'brand'},emblem(38),h('div',{style:'min-width:0'},h('p',{class:'rf'},'République française'),h('h1',{},'Police'),h('small',{},'Intranet du commissariat · jeu de rôle'))),
       h('div',{class:'who'},
         h('button',{class:'av-btn',type:'button','aria-label':'Ouvrir mon profil',title:'Mon profil',onclick:()=>goTo('profile')},avatarEl(me)),
         h('span',{class:'who-txt'},h('b',{},me.name),h('small',{},gradeBadge(me.grade))),
@@ -1582,7 +1592,7 @@ function app(){
   const footItem=(id,label,icon,i)=>h('button',{class:'item',type:'button',title:label,style:'--c:var(--c-'+(id==='profile'?'identity':id)+');--i:'+i,'aria-current':S.tab===id?'page':null,onclick:()=>goTo(id)},ico(icon,20),lbl(label));
   const side=tabs.filter(t=>!t.side&&!t.hide);
   const drawer=h('aside',{class:'drawer',id:'drawer','aria-label':'Menu'},
-    h('div',{class:'d-brand'},emblem(34),h('div',{class:'d-brand-t'},h('b',{},'Police nationale'),h('small',{},'Intranet du commissariat')),
+    h('div',{class:'d-brand'},emblem(34),h('div',{class:'d-brand-t'},h('b',{},'Police'),h('small',{},'Intranet du commissariat')),
       h('button',{class:'d-min',type:'button','aria-label':'Réduire le menu',title:'Réduire / agrandir',onclick:()=>{ const m=!document.body.classList.contains('side-min'); document.body.classList.toggle('side-min',m); store('sidemin',m?'1':'0'); }},ico('up',16))),
     h('div',{class:'d-card'},
       h('button',{class:'av-btn',type:'button','aria-label':'Ouvrir mon profil',title:'Mon profil',onclick:()=>{ toggleMenu(false); goTo('profile'); }},avatarEl(me),h('i',{class:'dot','aria-hidden':'true'})),
@@ -2160,7 +2170,8 @@ function renderEffectif(){
   const acc=S.accounts.slice().sort((a,b)=>a.name.localeCompare(b.name,'fr'));
   const sw=h('div',{class:'seg-group',role:'group','aria-label':'Affichage','style':'grid-template-columns:repeat(2,1fr);max-width:300px;margin-bottom:14px'},
     [['chart','Organigramme'],['list','Liste']].map(([v,l])=>h('button',{type:'button',class:'seg'+(effView===v?' on':''),'aria-pressed':String(effView===v),onclick:()=>{ effView=v; effT.init=false; renderEffectif(); }},l)));
-  extraEl.replaceChildren(h('p',{class:'set-note'},`Effectif total : ${acc.length} agent${acc.length>1?'s':''}`),sw,...(effView==='list'?effList(acc):[effChart(acc)]));
+  const nb=acc.filter(a=>a.grade===BMO_GRADE).length;
+  extraEl.replaceChildren(h('p',{class:'set-note'},`Effectif total : ${acc.length} membre${acc.length>1?'s':''}`+(nb?` · Police : ${acc.length-nb} · BMO : ${nb}`:'')),sw,...(effView==='list'?effList(acc):[effChart(acc)]));
 }
 function effList(acc){
   const known=new Set(ALLG), others=acc.filter(a=>!known.has(a.grade));
@@ -2168,8 +2179,8 @@ function effList(acc){
   const blocks=GRADE_GROUPS.map(([g,grades])=>{
     const rows=grades.map(gr=>({gr,l:acc.filter(a=>a.grade===gr)})).filter(x=>x.l.length);
     const n=rows.reduce((s,x)=>s+x.l.length,0);
-    return h('section',{class:'panel'},h('div',{class:'blk-h'},h('h3',{},g),h('span',{class:'pill info'},n+' agent'+(n>1?'s':''))),
-      rows.length?rows.map(x=>h('div',{class:'eff-row'},h('div',{class:'eff-g'},gradeBadge(x.gr),h('b',{},gname(x.gr)),h('small',{},x.l.length)),chips(x.l))):h('p',{class:'empty-s'},'Aucun agent dans ce corps.'));
+    return h('section',{class:'panel'},h('div',{class:'blk-h'},h('h3',{},g),h('span',{class:'pill info'},n+(grades.includes(BMO_GRADE)?' membre':' agent')+(n>1?'s':''))),
+      rows.length?rows.map(x=>h('div',{class:'eff-row'},h('div',{class:'eff-g'},gradeBadge(x.gr),h('b',{},gname(x.gr)),h('small',{},x.l.length)),chips(x.l))):h('p',{class:'empty-s'},grades.includes(BMO_GRADE)?'Aucun membre de la BMO.':'Aucun agent dans ce corps.'));
   });
   if(others.length) blocks.push(h('section',{class:'panel'},h('div',{class:'blk-h'},h('h3',{},'Autres'),h('span',{class:'pill info'},others.length)),chips(others)));
   return blocks;
@@ -2178,7 +2189,7 @@ function effList(acc){
 function effChart(acc){
   const CW=172,CH=156,GX=24,PER=6,TOP=44,DROP=30,GAP=70;
   const known=new Set(ALLG), others=acc.filter(a=>!known.has(a.grade));
-  const tiers=GRADE_GROUPS.map(([g,grades])=>({g,l:acc.filter(a=>grades.includes(a.grade)).sort((x,y)=>grades.indexOf(x.grade)-grades.indexOf(y.grade)||String(x.name).localeCompare(String(y.name),'fr'))}));
+  const tiers=GRADE_GROUPS.map(([g,grades])=>({g,branch:grades.includes(BMO_GRADE),l:acc.filter(a=>grades.includes(a.grade)).sort((x,y)=>grades.indexOf(x.grade)-grades.indexOf(y.grade)||String(x.name).localeCompare(String(y.name),'fr'))}));
   if(others.length) tiers.push({g:'Autres',l:others});
   const used=tiers.filter(t=>t.l.length);
   if(!used.length) return h('p',{class:'empty-s'},'Aucun agent pour le moment.');
@@ -2196,8 +2207,11 @@ function effChart(acc){
       y+=CH+GX;
     });
     const bottom=y-GX;
-    if(prevEnd) rowNodes[0].forEach(n=>links.push([prevEnd,n]));
-    if(ti<used.length-1){
+    if(prevEnd&&!t.branch) rowNodes[0].forEach(n=>links.push([prevEnd,n]));
+    if(ti<used.length-1&&used[ti+1].branch){
+      /* deuxième branche : aucun lien avec la hiérarchie précédente */
+      prevEnd=null; y=bottom+GAP+70; labels.push({x:W/2,y:y-62,c:1,t:used[ti+1].g});
+    } else if(ti<used.length-1){
       const j={isJ:1,x:W/2,y:bottom+DROP}; juncs.push(j);
       rowNodes[rowNodes.length-1].forEach(n=>links.push([n,j]));
       labels.push({x:W/2+20,y:j.y-9,t:used[ti+1].g});
@@ -2219,7 +2233,7 @@ function effChart(acc){
   };
   const byEl=new Map();
   const cards=nodes.map(n=>{
-    const el=h('div',{class:'eo'+(n.a.id===S.me.id?' me':''),style:`left:${n.x}px;top:${n.y}px`,title:n.a.name},
+    const el=h('div',{class:'eo'+(n.a.id===S.me.id?' me':'')+(n.a.grade===BMO_GRADE?' bmo':''),style:`left:${n.x}px;top:${n.y}px`,title:n.a.name},
       h('i',{class:'eo-strip'}),avatarEl(n.a),
       effCode(n.a.grade)?h('span',{class:'eo-tag'},effCode(n.a.grade)):null,
       h('b',{class:'eo-n'},n.a.name),h('small',{class:'eo-g'},gname(n.a.grade)),
@@ -2484,7 +2498,7 @@ function radioView(){
 }
 function exportRadio(){
   const tbl=g=>`<h2>${esc(g.t)}</h2><table class="lst"><thead><tr><th style="width:22%">Code</th><th>Signification</th></tr></thead><tbody>${g.rows.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table>`;
-  printDoc('Codes radio',pdfHead('Codes radio')+'<h1>Codes radio – Police nationale RP</h1>'+RADIO.map(tbl).join('')+`<p class="meta">${esc(RADIO_NOTE)}</p>`+pdfFoot());
+  printDoc('Codes radio',pdfHead('Codes radio')+'<h1>Codes radio – Police RP</h1>'+RADIO.map(tbl).join('')+`<p class="meta">${esc(RADIO_NOTE)}</p>`+pdfFoot());
 }
 
 /* ---------- utilitaires ---------- */
@@ -2575,7 +2589,7 @@ const PDF_CSS='@page{size:A4;margin:14mm}*{box-sizing:border-box}body{font:12px/
  +'.pics{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}.pics img{width:100%;max-height:90mm;object-fit:contain;border:1px solid #d0d5dd;border-radius:4px}'
  +'.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 14px}.kp div{border:1px solid #d0d5dd;border-radius:6px;padding:8px;background:#f7f9fd}.kp b{display:block;font-size:20px;color:#0b2a6f}.kp small{color:#555;font-size:10px}'
  +'h2{font-size:13px;margin:16px 0 4px;color:#0b2a6f}.nt{border:1px solid;border-radius:6px;padding:8px 10px;margin:10px 0;font-size:11px;page-break-inside:avoid}.nt.i{background:#eef2fb;border-color:#9db3e6}.nt.w{background:#fff4e5;border-color:#f0b35a}footer{margin-top:22px;padding-top:8px;border-top:1px solid #d0d5dd;font-size:9.5px;color:#666}';
-const pdfHead=sub=>`<header><div><div class="s">République française</div><div class="n">POLICE NATIONALE</div><div class="s">Intranet du commissariat · jeu de rôle</div></div><div class="r">${esc(sub)}</div></header>`;
+const pdfHead=sub=>`<header><div><div class="s">République française</div><div class="n">POLICE</div><div class="s">Intranet du commissariat · jeu de rôle</div></div><div class="r">${esc(sub)}</div></header>`;
 const pdfFoot=()=>`<footer>Édité par ${esc(S.me.name)} le ${esc(fmt(Date.now()))} · Document fictif de jeu de rôle : il ne contient aucune information réelle.</footer>`;
 function printDoc(title,body){
   const old=document.getElementById('pdf-frame'); if(old) old.remove();
