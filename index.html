@@ -951,7 +951,7 @@ const SECTIONS=[
  {id:'gav',icon:'gav',label:'Gardes à vue',one:'garde à vue',head:d=>d.nom,status:['En cours','Levée','Déférée'],fields:[
    {k:'nom',label:'Identité du gardé à vue',req:1},
    {k:'motif',label:'Motif de la mesure',req:1},
-   {k:'duree',label:'Durée prévue',type:'select',options:['24 h','48 h']},
+   {k:'duree',label:'Durée prévue (1 à 25 minutes)',type:'select',options:Array.from({length:25},(_,i)=>`${i+1} min`),def:'25 min'},
    {k:'avocat',label:'Avocat demandé',type:'select',options:['Non','Oui']},
    {k:'statut',label:'Statut',type:'select',options:['En cours','Levée','Déférée'],hidden:1},
    {k:'observations',label:'Observations',type:'textarea'}],
@@ -1598,7 +1598,7 @@ function renderHome(){
     h('div',{class:'m-main'},h('b',{},d.nom),h('small',{},`${d.motif||''}${d.plaque?' · '+d.plaque:''}`)),
     h('div',{class:'m-side'},h('b',{class:'num'},fmtEUR.format(+d.montant||0)),h('span',{class:'pill '+(TONE[d.statut]||'info')},d.statut||''),h('small',{},fmt(d.createdAt))));
   const gavRow=d=>{
-    const end=d.createdAt+parseInt(d.duree||'24',10)*3600e3;
+    const end=d.createdAt+gavMs(d);
     return h('div',{class:'mrow'},
       h('div',{class:'m-main'},h('b',{},d.nom),h('small',{},d.motif||'')),
       h('div',{class:'m-side'},h('span',{class:'pill '+(TONE[d.statut]||'info')},d.statut||''),
@@ -1784,7 +1784,7 @@ function card(sec,d){
   const longs=sec.fields.filter(f=>f.type==='textarea'&&d[f.k]);
   const rows=short.map(f=>h('div',{},h('dt',{},f.label),h('dd',{},f.show?f.show(d[f.k]):d[f.k])));
   if(sec.id==='gav'&&d.createdAt){
-    const end=d.createdAt+parseInt(d.duree||'24',10)*3600e3;
+    const end=d.createdAt+gavMs(d);
     rows.push(h('div',{},h('dt',{},'Début'),h('dd',{},fmt(d.createdAt))));
     rows.push(h('div',{},h('dt',{},'Fin prévue'),h('dd',{},fmt(end),d.statut==='En cours'?h('span',{},' · ',h('span',{class:'count','data-end':end})):null)));
   }
@@ -1821,10 +1821,10 @@ function tick(){
   document.querySelectorAll('[data-end]').forEach(el=>{
     const left=+el.dataset.end-Date.now();
     if(left<=0){ el.textContent='délai dépassé'; el.classList.add('late'); return; }
-    const m=Math.floor(left/60000); el.textContent=`${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')} min restantes`;
+    const m=Math.max(1,Math.ceil(left/60000)); el.textContent=m<60?`${m} min restante${m>1?'s':''}`:`${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')} min restantes`;
   });
 }
-setInterval(tick,30000);
+setInterval(tick,15000);
 
 /* ---------- formulaire de saisie ---------- */
 function formBlock(sec){
@@ -1845,10 +1845,10 @@ function formBlock(sec){
       gradePick=()=>all.checked?[]:boxes.map((b,i)=>b.checked?ALLG[i]:null).filter(Boolean);
       continue;
     }
-    const id=`f-${sec.id}-${f.k}`; let inp; const cur=d?d[f.k]:(f.def==='now'?nowLocal():undefined);
+    const id=`f-${sec.id}-${f.k}`; let inp; const cur=d?d[f.k]:(f.def==='now'?nowLocal():f.def);
     if(f.type==='textarea') inp=h('textarea',{id,name:f.k},cur||'');
     else if(f.type==='select'){ const opts=(typeof f.options==='function'?f.options():f.options).map(o=>typeof o==='string'?{v:o,l:o}:o); inp=h('select',{id,name:f.k},opts.map(o=>h('option',{value:o.v},o.l))); inp.value=cur||opts[0].v; }
-    else { inp=h('input',{id,name:f.k,type:f.type||'text',list:f.list?'dl-'+f.k:null,step:f.type==='number'?'0.01':null,min:f.type==='number'?'0':null,autocomplete:'off'}); inp.value=cur??''; }
+    else { inp=h('input',{id,name:f.k,type:f.type||'text',list:f.list?'dl-'+f.k:null,step:f.type==='number'?'0.01':null,min:f.type==='number'?'0':null,autocomplete:'off',placeholder:f.ph||null}); inp.value=cur??''; }
     form.append(h('div',{class:f.type==='textarea'?'wide':''},h('label',{for:id},f.label+(f.req?' *':'')),inp,f.list?h('datalist',{id:'dl-'+f.k},f.list.map(o=>h('option',{value:o}))):null));
   }
   let pics=(d&&d.photos)?d.photos.slice():[];
@@ -1873,6 +1873,7 @@ function formBlock(sec){
     const vals={}; for(const f of sec.fields){ const el=form.elements[f.k]; if(!el) continue; vals[f.k]=f.type==='number'?(el.value===''?'':Number(el.value)):el.value.trim(); }
     const miss=sec.fields.find(f=>f.req&&(vals[f.k]===''||vals[f.k]===undefined||Number.isNaN(vals[f.k])));
     if(miss) return msg.textContent=`Le champ « ${miss.label} » est obligatoire.`;
+    if(sec.id==='gav'){ const ms=parseDur(vals.duree); if(!ms||ms>25*6e4) return msg.textContent='La durée doit être comprise entre 1 et 25 minutes.'; vals.duree=fmtDur(ms); }
     if(sec.id==='calendar'&&vals.fin&&vals.fin<vals.debut) return msg.textContent='La fin doit être après le début.';
     if(sec.adminOnly&&S.me.role!=='admin') return msg.textContent='Seuls les administrateurs peuvent faire cela.';
     if(sec.id!=='calendar'){ if(pics.join('').length>850000) return msg.textContent='Les photos sont trop lourdes, retire-en une.'; vals.photos=pics; }
@@ -2343,6 +2344,21 @@ function renderAccounts(){
 }
 
 
+/* ---------- durée de garde à vue (minutes ou heures) ---------- */
+function parseDur(v){
+  const t=String(v==null?'':v).toLowerCase().replace(',','.').replace(/\s+/g,' ').trim();
+  let m=t.match(/^(\d+(?:\.\d+)?)\s*(?:h|hr|heures?)(?:\s*(\d{1,2})\s*(?:min|minutes?|mn|m)?)?$/);
+  if(m){ const mins=Math.round(parseFloat(m[1])*60+(m[2]?parseInt(m[2],10):0)); return mins>0?mins*6e4:null; }
+  m=t.match(/^(\d+(?:\.\d+)?)\s*(?:min|minutes?|mn|m)$/);
+  if(m){ const mins=Math.round(parseFloat(m[1])); return mins>0?mins*6e4:null; }
+  return null;
+}
+function fmtDur(ms){
+  const mins=Math.round(ms/6e4), hh=Math.floor(mins/60), mm=mins%60;
+  return hh&&mm?`${hh} h ${String(mm).padStart(2,'0')}`:hh?`${hh} h`:`${mm} min`;
+}
+const gavMs=d=>parseDur(d.duree)||864e5;
+
 /* ---------- utilitaires ---------- */
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function ago(ts){
@@ -2463,7 +2479,7 @@ function exportRecord(sec,d){
   const rows=[];
   sec.fields.filter(f=>f.type!=='textarea'&&f.k!==sec.fields[0].k&&!f.hidden&&d[f.k]!==undefined&&d[f.k]!==''&&d[f.k]!==null)
     .forEach(f=>rows.push([f.label,plainVal(f,d[f.k],d)]));
-  if(sec.id==='gav'&&d.createdAt){ rows.push(['Début',fmt(d.createdAt)],['Fin prévue',fmt(d.createdAt+parseInt(d.duree||'24',10)*3600e3)]); }
+  if(sec.id==='gav'&&d.createdAt){ rows.push(['Début',fmt(d.createdAt)],['Fin prévue',fmt(d.createdAt+gavMs(d))]); }
   const longs=sec.fields.filter(f=>f.type==='textarea'&&d[f.k]);
   const html=pdfHead(ref)
     +`<h1>${esc(title)}${d.statut?`<span class="stamp">${esc(d.statut)}</span>`:''}</h1>`
