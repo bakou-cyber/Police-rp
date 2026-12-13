@@ -66,6 +66,21 @@ main{position:relative}
 .name-form input{flex:1;min-width:170px}
 .name-form .msg{flex-basis:100%}
 .name-form .msg:empty{display:none}
+/* tableau des photos */
+.ph-add{margin-bottom:16px}
+.ph-board{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:26px 16px;align-items:start;padding:28px 14px 22px;border:12px solid #6d451f;border-radius:10px;background-color:#b88450;background-image:radial-gradient(rgba(70,40,12,.4) 1px,transparent 1.6px),radial-gradient(rgba(255,226,170,.35) 1px,transparent 1.8px);background-size:11px 13px,17px 19px;box-shadow:inset 0 0 26px rgba(50,25,5,.55),0 8px 22px rgba(0,0,0,.35)}
+.ph-card{position:relative;margin:0;display:grid;gap:8px;justify-items:center;background:#fdfbf4;color:#1d2433;padding:10px 10px 12px;transform:rotate(-1.4deg);box-shadow:3px 6px 12px rgba(40,20,0,.45)}
+.ph-card:nth-child(even){transform:rotate(1.5deg)}
+.ph-card.wide{grid-column:1/-1;transform:rotate(-.5deg)}
+.ph-card::before{content:"";position:absolute;top:-10px;left:calc(50% - 11px);width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9a9a,#d3243a 45%,#7d0f1e);box-shadow:3px 5px 5px rgba(0,0,0,.4)}
+.ph-open{border:0;padding:0;background:none;cursor:zoom-in;width:100%}
+.ph-open img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.ph-card figcaption{font-weight:700;text-align:center;overflow-wrap:anywhere}
+.ph-group{justify-self:stretch;display:flex;flex-wrap:wrap;justify-content:center;gap:14px 8px;padding:18px 8px;background:linear-gradient(180deg,#1d3466,#0c1a3a);color:#fff}
+.ph-group>div{display:grid;justify-items:center;gap:3px;width:78px;text-align:center}
+.ph-group b{font-size:.68rem;line-height:1.2;overflow-wrap:anywhere}
+.ph-group small{font-size:.6rem;color:#f2c94c}
+.ph-empty{grid-column:1/-1;justify-self:center;background:#fdfbf4;color:#1d2433;padding:12px 16px}
 @media print{#mascot{display:none}}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap">
@@ -1011,7 +1026,7 @@ body.is-gate .gate .form.bad .msg{background:rgba(255,90,110,.16);border:1px sol
 :root[data-theme="light"] *::-webkit-scrollbar-track{background:var(--bg)}
 :root[data-theme="light"] *::-webkit-scrollbar-thumb{background:#aeb8cc;border-color:var(--bg)}
 
-:root{--c-carte:#2d9cdb;--t-carte:#7cc8ff}
+:root{--c-carte:#2d9cdb;--t-carte:#7cc8ff;--c-photos:#d98a3d;--t-photos:#ffbe7a}
 .carte-tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .carte-vp{position:relative;overflow:hidden;height:min(72vh,640px);border:1px solid var(--line);border-radius:14px;background:#050e18;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .carte-vp.grab{cursor:grabbing}.carte-vp:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -2788,7 +2803,7 @@ function app(){
   lockScroll(false);
   document.body.classList.remove('is-gate');
   const tabs=[{id:'carte',label:'Carte',icon:'map'},{id:'home',label:'Accueil',icon:'home'},{id:'search',label:'Recherche',icon:'search'},...SECTIONS.map(s=>({id:s.id,label:s.label,icon:s.icon}))];
-  tabs.push({id:'email',label:'E-mail',icon:'mail'},{id:'effectif',label:'Effectif',icon:'team'},{id:'radio',label:'Codes radio',icon:'radio'}); if(canTrain()) tabs.push({id:'formation',label:'Formation',icon:'training'});
+  tabs.push({id:'email',label:'E-mail',icon:'mail'},{id:'effectif',label:'Effectif',icon:'team'},{id:'radio',label:'Codes radio',icon:'radio'},{id:'photos',label:'Photos',icon:'camera'}); if(canTrain()) tabs.push({id:'formation',label:'Formation',icon:'training'});
   if(me.role==='admin') tabs.push({id:'admin',label:'Administration',icon:'admin',hide:true});
   tabs.push({id:'settings',label:'Paramètres',icon:'settings',side:true});
   tabs.push({id:'identity',label:'Identité',icon:'id',side:true});
@@ -3229,7 +3244,7 @@ ICONS.radio='M4 10h16v10H4z M16 3.5L8.5 10 M8 14h5 M8 17h5 M17 15.5h.01';
 ICONS.casier='M4 6h6l2 2h8v11H4z M9 14h6';
 ICONS.bell='M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z M10 21h4';
 ICONS.pdf='M12 4v11 M7 11l5 5 5-5 M5 20h14';
-const EXTRA=['email','effectif','formation','carte'];
+const EXTRA=['email','effectif','formation','carte','photos'];
 const ALLG=GRADE_GROUPS.flatMap(([,l])=>l);
 const ladderOf=g=>{ const b=branchOf(g); return b?b.grades:ALLG.filter(x=>!branchOf(x)); };
 const gname=g=>String(g||'').replace(/^\[[^\]]+\]\s*/,'');
@@ -3240,7 +3255,7 @@ const whenFR=ts=>{ const x=new Date(ts); return isNaN(x)?String(ts):x.toLocaleDa
 const kindDocs=k=>S.data[k]||[];
 /* ces fiches sont rangées dans la collection « notes » (champ kind) pour rester compatibles avec le serveur */
 let cfgKey=null;
-function splitNotes(rows){ const n=[],f=[],m=[],a=[],lg=[]; let cfg=null; S.data.bugs=[]; rows.forEach(d=>{ if(d.kind==='config'){ if(d.id==='config_fest') cfg=d; } else if(d.kind==='formation') f.push(d); else if(d.kind==='mail') m.push(d); else if(d.kind==='annonce') a.push(d); else if(d.kind==='log') lg.push(d); else if(d.kind==='bug') (S.data.bugs=S.data.bugs||[]).push(d); else n.push(d); }); S.data.notes=n; S.data.formation=f; S.data.mails=m; S.data.annonces=a; S.data.logs=lg;
+function splitNotes(rows){ const n=[],f=[],m=[],a=[],lg=[]; let cfg=null; const ph=[]; S.data.bugs=[]; rows.forEach(d=>{ if(d.kind==='config'){ if(d.id==='config_fest') cfg=d; } else if(d.kind==='formation') f.push(d); else if(d.kind==='photo') ph.push(d); else if(d.kind==='mail') m.push(d); else if(d.kind==='annonce') a.push(d); else if(d.kind==='log') lg.push(d); else if(d.kind==='bug') (S.data.bugs=S.data.bugs||[]).push(d); else n.push(d); }); S.data.notes=n; S.data.photos=ph; S.data.formation=f; S.data.mails=m; S.data.annonces=a; S.data.logs=lg;
   const key=cfg?cfg.noel+'|'+cfg.ny:''; if(key!==cfgKey){ cfgKey=key; S.cfg=cfg; applyNoel(); if(typeof festAdminFill==='function') festAdminFill(); } }
 /* journal d'activité : réservé aux admins (onglet Administration). Limité à LOG_MAX lignes pour ne pas saturer la base. */
 const LOG_MAX=150;
@@ -3259,15 +3274,56 @@ const failTxt=e=>{ S.dataErr=errText(e); renderExtra(); };
 
 function extraView(){
   listEl=null; sumEl=null; accEl=null; calEl=null; homeEl=null;
-  const top=S.tab==='email'?mailTop():S.tab==='formation'?formationTop():h('div',{});
+  const top=S.tab==='email'?mailTop():S.tab==='formation'?formationTop():S.tab==='photos'?photosTop():h('div',{});
   extraEl=h('div',{class:'ext list'});
   return h('div',{style:'padding-top:4px'},top,extraEl);
 }
 function renderExtra(){
   if(!extraEl||!extraEl.isConnected) return;
   const a=document.activeElement; if(a&&extraEl.contains(a)&&/^(TEXTAREA|INPUT)$/.test(a.tagName)) return;
-  ({email:renderMail,effectif:renderEffectif,formation:renderFormation,carte:renderCarte})[S.tab]();
+  ({email:renderMail,effectif:renderEffectif,formation:renderFormation,carte:renderCarte,photos:renderPhotos})[S.tab]();
   if(S.dataErr) extraEl.prepend(h('p',{class:'msg',role:'alert'},S.dataErr));
+}
+
+/* ---------- photos : photo de brigade et tableau, les administrateurs ajoutent ---------- */
+ICONS.camera='M4 8h3l2-3h6l2 3h3v11H4z M12 10.5a3 3 0 1 0 0 6 3 3 0 1 0 0-6z';
+function photosTop(){
+  if(S.me.role!=='admin') return h('div',{});
+  const msg=h('p',{class:'msg',role:'status'});
+  const title=h('input',{type:'text',id:'ph-title',maxlength:60,placeholder:'ex. Brigade au complet',autocomplete:'off'});
+  const onFile=async f=>{
+    msg.textContent='Ajout de la photo…';
+    try{
+      const data=await compress(f);
+      await addDoc({kind:'photo',titre:title.value.trim(),photos:[data]});
+      logAction('Photos','Photo ajoutée',title.value.trim());
+      title.value=''; msg.textContent='Photo ajoutée au tableau.';
+    }catch(e){ msg.textContent=e&&e.message==='image'?'Cette image ne peut pas être lue.':errText(e); }
+  };
+  return h('section',{class:'panel ph-add'},
+    h('label',{for:'ph-title'},'Légende (facultatif)'),title,
+    h('div',{class:'btns'},fileBtn('Ajouter une photo','',onFile)),msg);
+}
+function groupPhoto(label,list){
+  return h('figure',{class:'ph-card wide'},
+    h('div',{class:'ph-group'},list.map(a=>h('div',{},avatarEl(a,'big'),h('b',{},a.name),h('small',{},gcode(a.grade))))),
+    h('figcaption',{},label));
+}
+function renderPhotos(){
+  const army=uiArmy();
+  const team=S.accounts.filter(a=>isArmyGrade(a.grade)===army).sort((a,b)=>String(a.name).localeCompare(String(b.name),'fr'));
+  const groups=[];
+  if(team.length) groups.push(groupPhoto(army?'Le régiment au complet':'La brigade au complet',team));
+  if(!army) brigList(S.me).forEach(b=>{ const l=team.filter(a=>a.brigade===b.id); if(l.length) groups.push(groupPhoto(b.label,l)); });
+  const shots=kindDocs('photos').slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).map(d=>{
+    const src=(d.photos||[])[0]; if(!src) return null;
+    return h('figure',{class:'ph-card'},
+      h('button',{type:'button',class:'ph-open','aria-label':'Agrandir la photo',onclick:()=>lightbox(src)},h('img',{src,alt:d.titre||'Photo',loading:'lazy'})),
+      h('figcaption',{},d.titre||fmt(d.createdAt)),
+      S.me.role==='admin'?delBtn(()=>{ logAction('Photos','Photo supprimée',d.titre||''); rmDoc(d.id).catch(failTxt); }):null);
+  }).filter(Boolean);
+  const all=[...groups,...shots];
+  extraEl.replaceChildren(h('div',{class:'ph-board'},all.length?all:h('p',{class:'ph-empty'},'Aucune photo pour le moment.')));
 }
 
 /* ---------- carte (Hamburg City + secteurs) ---------- */
