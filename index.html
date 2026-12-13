@@ -81,6 +81,15 @@ main{position:relative}
 .ph-group b{font-size:.68rem;line-height:1.2;overflow-wrap:anywhere}
 .ph-group small{font-size:.6rem;color:#f2c94c}
 .ph-empty{grid-column:1/-1;justify-self:center;background:#fdfbf4;color:#1d2433;padding:12px 16px}
+/* feuillet rose */
+.pink-modal{max-height:92vh;overflow:auto}
+.pink-pad{display:block;width:100%;aspect-ratio:5/2;background:#fff;border:1.5px dashed #8b919e;border-radius:12px;touch-action:none;cursor:crosshair}
+.pink-perf{border-top:3px dashed var(--muted);margin-bottom:2px}
+.pink-sheet{margin-bottom:28px;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+.pink-sheet img{display:block;width:100%;max-height:52vh;object-fit:contain;pointer-events:none;transition:transform .45s cubic-bezier(.3,1.5,.5,1)}
+.pink-sheet.torn img{transform:translateY(16px) rotate(-3deg);filter:drop-shadow(0 10px 14px rgba(0,0,0,.35))}
+.pink-done{margin:12px 0 0;font-size:.8rem;font-weight:600;color:var(--muted)}
+.pink-done img{display:block;height:40px;max-width:180px;object-fit:contain;background:#fff;border-radius:6px;margin-top:4px}
 @media print{#mascot{display:none}}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap">
@@ -2259,6 +2268,112 @@ function nameForm(a){
   }},input,b,msg);
 }
 
+/* ---------- feuillet rose : signature du contrevenant puis copie à lui remettre ---------- */
+async function pinkCanvas(d,ref){
+  const W=900, H=1180, c=document.createElement('canvas'); c.width=W; c.height=H;
+  const x=c.getContext('2d'), F='Inter,system-ui,sans-serif', ink='#2a1c22';
+  x.fillStyle='#f7d3da'; x.fillRect(0,0,W,H);
+  x.strokeStyle='rgba(120,60,80,.16)'; x.lineWidth=1;
+  for(let y=170;y<H;y+=36){ x.beginPath(); x.moveTo(0,y); x.lineTo(W,y); x.stroke(); }
+  /* bord déchiré */
+  x.fillStyle='#fff'; x.beginPath(); x.moveTo(0,0);
+  for(let i=0;i<=W;i+=18) x.lineTo(i,(i/18)%2?20:8);
+  x.lineTo(W,0); x.fill();
+  const text=(t,px,py,size,weight,color,max)=>{
+    let s=size; t=String(t);
+    do{ x.font=weight+' '+s+'px '+F; s-=2; }while(max&&s>16&&x.measureText(t).width>max);
+    x.fillStyle=color||ink; x.fillText(t,px,py,max);
+  };
+  const box=(bx,by,bw,bh)=>{ x.strokeStyle='#7d5b66'; x.lineWidth=2; x.beginPath(); if(x.roundRect) x.roundRect(bx,by,bw,bh,18); else x.rect(bx,by,bw,bh); x.stroke(); };
+  text('AVIS D’AMENDE',50,95,46,800);
+  text('Feuillet rose · copie du contrevenant',50,135,24,500,'#7d5b66');
+  x.textAlign='right'; text(ref,W-50,95,26,700,'#a81f1f'); x.textAlign='left';
+  const cell=(k,v,bx,by,bw)=>{ box(bx,by,bw,100); text(k,bx+18,by+32,18,700,'#7d5b66'); text(v||'—',bx+18,by+74,32,700,ink,bw-36); };
+  cell('CONTREVENANT',d.nom,50,180,800);
+  cell('MOTIF',d.motif,50,300,800);
+  cell('MONTANT',fmtEUR.format(+d.montant||0),50,420,390);
+  cell('PLAQUE',d.plaque?String(d.plaque).toUpperCase():'',460,420,390);
+  cell('DATE',fmt(d.createdAt),50,540,390);
+  cell('AGENT VERBALISATEUR',String(d.authorName||'').replace(/ \([^()]*\)$/,''),460,540,390);
+  const sign=async(label,src,bx,empty)=>{
+    box(bx,680,390,240); text(label,bx+18,714,18,700,'#7d5b66');
+    const im=src?await loadImg(src):null;
+    if(im){ const k=Math.min(350/im.width,170/im.height); x.drawImage(im,bx+195-im.width*k/2,815-im.height*k/2,im.width*k,im.height*k); }
+    else if(empty){ text(empty,bx+40,830,30,800,'#a81f1f',320); }
+  };
+  const agent=sigOf(d);
+  await sign('SIGNATURE DE L’AGENT',agent&&agent.src,50,'');
+  await sign('SIGNATURE DU CONTREVENANT',d.sigSuspect,460,d.refus?'REFUSE DE SIGNER':'');
+  text('Copie remise le '+fmt(d.remise),50,980,24,600);
+  text('Document fictif · jeu de rôle',50,1130,20,500,'#7d5b66');
+  return c;
+}
+async function sendImage(c,name){
+  const blob=await new Promise(ok=>c.toBlob(ok,'image/png')); if(!blob) throw new Error('image');
+  const file=new File([blob],name,{type:'image/png'});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file]}); return 'Feuillet partagé.'; }
+    catch(e){ if(e.name==='AbortError') return 'Partage annulé.'; }
+  }
+  const url=URL.createObjectURL(blob), l=h('a',{href:url,download:name});
+  document.body.append(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(url),10000);
+  return 'Image enregistrée dans tes téléchargements.';
+}
+function pinkSheet(d,ref){
+  if(document.querySelector('.modal-pink')) return;
+  const box=h('div',{class:'modal pink-modal',role:'dialog','aria-modal':'true','aria-label':'Feuillet rose'});
+  const bg=h('div',{class:'modal-bg modal-pink'},box);
+  const onKey=e=>{ if(e.key==='Escape') close(); };
+  function close(){ bg.remove(); document.removeEventListener('keydown',onKey); }
+  document.addEventListener('keydown',onKey); document.body.append(bg);
+  const msg=h('p',{class:'msg',role:'status'});
+  const closeBtn=h('button',{class:'btn ghost',type:'button',onclick:close},'Fermer');
+
+  /* 2e étape : arracher la copie */
+  async function tearStep(doc){
+    const c=await pinkCanvas(doc,ref);
+    const img=h('img',{src:c.toDataURL('image/png'),alt:'Feuillet rose de l’amende '+ref,draggable:'false'});
+    const sheet=h('div',{class:'pink-sheet'},img);
+    let torn=false, y0=null;
+    const tear=async()=>{
+      if(torn){ msg.textContent=await sendImage(c,'amende-'+ref+'.png').catch(()=>'Impossible de créer l’image.'); return; }
+      torn=true; sheet.classList.add('torn'); if(navigator.vibrate) navigator.vibrate(60);
+      btn.textContent='Partager le feuillet';
+      msg.textContent=await sendImage(c,'amende-'+ref+'.png').catch(()=>'Impossible de créer l’image.');
+    };
+    sheet.addEventListener('pointerdown',e=>{ y0=e.clientY; });
+    sheet.addEventListener('pointerup',e=>{ if(y0!==null&&e.clientY-y0>50) tear(); y0=null; });
+    const btn=h('button',{class:'btn',type:'button',onclick:tear},'Arracher le feuillet');
+    box.replaceChildren(h('h3',{},'Feuillet rose'),h('p',{class:'set-note'},'Glisse le doigt vers le bas sur la feuille pour l’arracher.'),
+      h('div',{class:'pink-perf','aria-hidden':'true'}),sheet,h('div',{class:'btns'},btn,closeBtn),msg);
+  }
+  if(d.remise){ tearStep(d); return; }
+
+  /* 1re étape : signature au doigt */
+  const pad=h('canvas',{class:'pink-pad',width:600,height:240,role:'img','aria-label':'Zone de signature du contrevenant'});
+  const x=pad.getContext('2d'); x.lineWidth=4; x.lineCap='round'; x.lineJoin='round'; x.strokeStyle='#0a1f4d';
+  let down=false, drawn=false;
+  const pos=e=>{ const r=pad.getBoundingClientRect(); return [(e.clientX-r.left)*600/r.width,(e.clientY-r.top)*240/r.height]; };
+  pad.addEventListener('pointerdown',e=>{ e.preventDefault(); try{ pad.setPointerCapture(e.pointerId); }catch(_){} down=true; x.beginPath(); x.moveTo(...pos(e)); });
+  pad.addEventListener('pointermove',e=>{ if(!down) return; x.lineTo(...pos(e)); x.stroke(); drawn=true; });
+  ['pointerup','pointercancel'].forEach(n=>pad.addEventListener(n,()=>{ down=false; }));
+  const save=async refus=>{
+    if(!refus&&!drawn){ msg.textContent='Fais signer le contrevenant, ou choisis « Refuse de signer ».'; return; }
+    const upd={sigSuspect:refus?null:pad.toDataURL('image/png'),refus,remise:Date.now(),updatedAt:Date.now()};
+    ok.disabled=no.disabled=true; msg.textContent='';
+    try{
+      await S.db.doc('fines/'+d.id).update(upd);
+      logAction('Amendes',refus?'Refus de signer':'Amende signée',d.nom||'');
+      await tearStep({...d,...upd});
+    }catch(err){ ok.disabled=no.disabled=false; msg.textContent=errText(err); }
+  };
+  const ok=h('button',{class:'btn',type:'button',onclick:()=>save(false)},'Valider la signature');
+  const no=h('button',{class:'btn danger',type:'button',onclick:()=>save(true)},'Refuse de signer');
+  box.replaceChildren(h('h3',{},'Signature du contrevenant'),
+    h('p',{class:'set-note'},(d.nom||'')+' · '+(d.motif||'')+' · '+fmtEUR.format(+d.montant||0)),pad,
+    h('div',{class:'btns'},ok,h('button',{class:'btn ghost',type:'button',onclick:()=>{ x.clearRect(0,0,600,240); drawn=false; }},'Effacer'),no,closeBtn),msg);
+}
+
 /* ---------- médailles : attribuées par un administrateur ou la direction ---------- */
 const MEDALS=[
   {id:'merite',n:'Mérite',d:'Travail remarquable',c:'#f2c94c',r:'#1b4fd8'},
@@ -3113,7 +3228,9 @@ function card(sec,d){
     (d.photos&&d.photos.length)?h('div',{class:'pics'},d.photos.map((p,i)=>picThumb(p,S.me.role==='admin'?()=>S.db.doc(sec.id+'/'+d.id).update({photos:d.photos.filter((_,j)=>j!==i),updatedAt:Date.now()}).catch(err=>{S.dataErr=errText(err);renderList();}):null))):null,
     sec.notice?noticeBox():null,
     sec.id!=='calendar'?sigLine(d):null,
+    sec.id==='fines'&&d.remise?h('p',{class:'pink-done'},(d.refus?'Refus de signer':'Signé par le contrevenant')+' · copie établie le '+fmt(d.remise),d.sigSuspect?h('img',{class:'sigimg',src:d.sigSuspect,alt:'Signature du contrevenant'}):null):null,
     h('div',{class:'rec-a'},
+      sec.id==='fines'&&(d.remise||mine)?h('button',{class:'btn ghost sm',type:'button',onclick:()=>pinkSheet(d,ref)},d.remise?'Feuillet rose':'Faire signer'):null,
       h('button',{class:'btn ghost sm',type:'button',title:'Exporter cette fiche en PDF',onclick:()=>exportRecord(sec,d)},ico('pdf',14),'PDF'),
       ...(mine?[h('button',{class:'btn ghost sm',onclick:()=>{S.editing=d.id;S.formOpen=true;app();window.scrollTo({top:0});}},'Modifier'),
       delBtn(()=>{ logAction(sec.label,'Fiche supprimée',sec.head(d)||''); if(sec.id==='calendar') postAnnonce(`Événement annulé : « ${d.titre} » prévu le ${whenFR(d.debut)}.`,'calendar'); return rmUndo(sec.id+'/'+d.id,sec.id==='calendar'?()=>postAnnonce(`Événement rétabli : « ${d.titre} ».`,'calendar'):null).catch(err=>{S.dataErr=errText(err);renderList();}); })]:[])));
