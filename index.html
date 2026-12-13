@@ -46,6 +46,12 @@ main.page-in{animation:pg .28s ease-out}
 .tw-list{max-height:52vh;overflow:auto;border-radius:14px;background:var(--bg);color:var(--ink);padding:8px}
 .tw-list .rd{grid-template-columns:1fr}.tw-list .rd-row{cursor:pointer}
 </style>
+<style>
+.calc{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.calc summary{cursor:pointer;font-weight:700}
+.calc .chk{display:flex;gap:10px;align-items:center;padding:6px 0}.calc .chk span:first-of-type{flex:1}
+.guide{border:2px solid var(--accent);border-radius:14px;background:var(--panel);padding:12px 14px;margin:0 0 14px}.guide p{margin:6px 0 10px}
+#offline{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:300;background:#b91c1c;color:#fff;text-align:center;padding:8px 12px;font-weight:600}
+</style>
 </head><body>
 <div class="geo" aria-hidden="true"><i class="tri" style="--x:8%;--y:12%;--s:64px;--d:26s;--dl:0s"></i><i class="sq" style="--x:22%;--y:70%;--s:44px;--d:32s;--dl:-6s"></i><i class="ring" style="--x:38%;--y:18%;--s:90px;--d:30s;--dl:-12s"></i><i class="hex" style="--x:55%;--y:62%;--s:70px;--d:36s;--dl:-3s"></i><i class="circ" style="--x:72%;--y:14%;--s:54px;--d:28s;--dl:-9s"></i><i class="dia" style="--x:88%;--y:48%;--s:48px;--d:34s;--dl:-15s"></i><i class="tri" style="--x:15%;--y:40%;--s:38px;--d:24s;--dl:-4s"></i><i class="ring" style="--x:64%;--y:86%;--s:60px;--d:38s;--dl:-20s"></i><i class="sq" style="--x:92%;--y:82%;--s:56px;--d:30s;--dl:-8s"></i><i class="circ" style="--x:30%;--y:92%;--s:34px;--d:26s;--dl:-14s"></i><i class="hex" style="--x:80%;--y:30%;--s:40px;--d:32s;--dl:-18s"></i><i class="dia" style="--x:46%;--y:44%;--s:30px;--d:28s;--dl:-2s"></i><i class="plus" style="--x:5%;--y:80%;--s:36px;--d:34s;--dl:-11s"></i><i class="plus" style="--x:60%;--y:8%;--s:30px;--d:30s;--dl:-7s"></i><i class="tri" style="--x:96%;--y:10%;--s:46px;--d:36s;--dl:-22s"></i><i class="sq" style="--x:48%;--y:96%;--s:28px;--d:26s;--dl:-5s"></i></div>
 <title>Intranet Police RP</title>
@@ -2353,7 +2359,7 @@ function renderProfile(){
         sub.length?h('small',{},sub.join(' · ')):null),
       h('span',{class:'act-side'},
         d.statut?h('span',{class:'pill '+(TONE[d.statut]||'info')},d.statut):null,
-        h('small',{},fmt(d.createdAt))));
+        h('small',{title:fmt(d.createdAt)},rel(d.createdAt))));
   };
   profEl.replaceChildren(hero,rewardsPanel(mine),
     h('section',{class:'panel'},
@@ -2605,6 +2611,7 @@ function app(){
   const pk=[S.tab,S.setSec,S.admSec,S.formOpen].join('|');
   if(S.pageKey!==pk){ S.pageKey=pk; main.classList.add('page-in'); }
   root.replaceChildren(band,main,foot(),scrim,drawer);
+  guideShow(main);
   updateBell();
   mascotSync();
   if(S.tab!=='admin') renderList();
@@ -2630,20 +2637,20 @@ function renderHome(){
     items.length?h('div',{class:'mini'},items.slice(0,5).map(row)):h('p',{class:'empty-s'},empty));
   const fineRow=d=>h('div',{class:'mrow'},
     h('div',{class:'m-main'},h('b',{},d.nom),h('small',{},`${d.motif||''}${d.plaque?' · '+d.plaque:''}`)),
-    h('div',{class:'m-side'},h('b',{class:'num'},fmtEUR.format(+d.montant||0)),h('span',{class:'pill '+(TONE[d.statut]||'info')},d.statut||''),h('small',{},fmt(d.createdAt))));
+    h('div',{class:'m-side'},h('b',{class:'num'},fmtEUR.format(+d.montant||0)),h('span',{class:'pill '+(TONE[d.statut]||'info')},d.statut||''),h('small',{title:fmt(d.createdAt)},rel(d.createdAt))));
   const gavRow=d=>{
     const end=d.createdAt+gavMs(d);
     return h('div',{class:'mrow'},
       h('div',{class:'m-main'},h('b',{},d.nom),h('small',{},d.motif||'')),
       h('div',{class:'m-side'},h('span',{class:'pill '+(TONE[d.statut]||'info')},d.statut||''),
-        d.statut==='En cours'?h('small',{},h('span',{class:'count','data-end':end})):h('small',{},fmt(d.createdAt))));
+        d.statut==='En cours'?h('small',{},h('span',{class:'count','data-end':end})):h('small',{title:fmt(d.createdAt)},rel(d.createdAt))));
   };
   const wantedRow=d=>h('div',{class:'mrow'},
     h('div',{class:'m-main'},h('b',{},d.nom),h('small',{},[d.motif,d.lieu].filter(Boolean).join(' · '))),
-    h('div',{class:'m-side'},d.danger?h('span',{class:'pill '+(DANGER[d.danger]||'info')},d.danger):null,h('small',{},fmt(d.createdAt))));
+    h('div',{class:'m-side'},d.danger?h('span',{class:'pill '+(DANGER[d.danger]||'info')},d.danger):null,h('small',{title:fmt(d.createdAt)},rel(d.createdAt))));
   const vehRow=d=>h('div',{class:'mrow'},
     h('div',{class:'m-main'},h('b',{},d.plaque?String(d.plaque).toUpperCase():'(sans plaque)'),h('small',{},[d.modele,d.couleur,d.motif].filter(Boolean).join(' · '))),
-    h('div',{class:'m-side'},h('small',{},fmt(d.createdAt))));
+    h('div',{class:'m-side'},h('small',{title:fmt(d.createdAt)},rel(d.createdAt))));
   const upcoming=calVisible().filter(e=>dk(e.fin||e.debut)>=dk(Date.now()));
   const eventRow=d=>h('div',{class:'mrow'},
     h('div',{class:'m-main'},h('b',{},d.titre),h('small',{},d.lieu||'')),
@@ -2848,7 +2855,7 @@ function card(sec,d){
   const ref=`${PREFIX[sec.id]}-${new Date(d.createdAt||Date.now()).getFullYear()}-${String(d.id).slice(-4).toUpperCase()}`;
   const el=h('article',{class:'rec'+(sec.id==='reports'?' pv':'')},
     h('div',{class:'rec-h'},h('div',{class:'rec-id'},h('span',{class:'ref'},ref),h('h3',{},sec.head(d)||'(sans titre)',d.author!==S.me.id&&d.createdAt>S.since?h('span',{class:'new-tag'},'Nouveau'):null)),(pill||stamp)?h('div',{class:'rec-side'},pill,stamp):null),
-    h('p',{class:'rec-meta'},authorEl(d),` · ${fmt(d.createdAt)}${d.updatedAt&&d.updatedAt!==d.createdAt?' · modifié '+fmt(d.updatedAt):''}`),
+    h('p',{class:'rec-meta',title:fmt(d.createdAt)},authorEl(d),` · ${rel(d.createdAt)}${d.updatedAt&&d.updatedAt!==d.createdAt?' · modifié '+rel(d.updatedAt):''}`),
     rows.length?h('dl',{class:'rows'},rows):null,
     longs.map(f=>h('p',{class:'long'},h('b',{},f.label),d[f.k])),
     (d.photos&&d.photos.length)?h('div',{class:'pics'},d.photos.map((p,i)=>picThumb(p,S.me.role==='admin'?()=>S.db.doc(sec.id+'/'+d.id).update({photos:d.photos.filter((_,j)=>j!==i),updatedAt:Date.now()}).catch(err=>{S.dataErr=errText(err);renderList();}):null))):null,
@@ -2941,6 +2948,7 @@ function formBlock(sec){
     if(f.rbx){ rbxInput=inp; inp.addEventListener('change',()=>fetchAvatar(inp.value)); }
     form.append(h('div',{class:f.type==='textarea'?'wide':''},h('label',{for:id},f.label+(f.req?' *':'')),inp,f.rbx?rbxNote:null,f.list?h('datalist',{id:'dl-'+f.k},f.list.map(o=>h('option',{value:o}))):null));
   }
+  if(sec.id==='fines') form.append(fineCalc(form));
   addPhotos();
   const save=h('button',{class:'btn',type:'submit'},d?'Enregistrer':(sec.cr||`Créer le ${sec.one}`));
   form.append(h('div',{class:'actions'},save,h('button',{class:'btn ghost',type:'button',onclick:()=>{S.formOpen=false;S.editing=null;app();}},'Annuler'),msg));
@@ -3075,7 +3083,7 @@ function annoncesBlock(){
     admin?h('div',{class:'ann-new'},inp,send):null,
     l.length?h('div',{class:'mini'},l.map(d=>h('div',{class:'mrow'},
       h('div',{class:'m-main'},h('b',{},d.texte),h('small',{},d.type==='info'?(d.authorName||''):'')),
-      h('div',{class:'m-side'},h('small',{},fmt(d.createdAt)),admin?delBtn(()=>rmDoc(d.id).catch(failTxt)):null)))):h('p',{class:'empty-s'},'Aucune annonce pour le moment.'));
+      h('div',{class:'m-side'},h('small',{title:fmt(d.createdAt)},rel(d.createdAt)),admin?delBtn(()=>rmDoc(d.id).catch(failTxt)):null)))):h('p',{class:'empty-s'},'Aucune annonce pour le moment.'));
 }
 
 /* ---------- calendrier : annonces automatiques ---------- */
@@ -3187,7 +3195,7 @@ function mailCard(m,box){
       box==='in'?h('button',{class:'btn ghost sm',onclick:()=>{ S.mailForm=true; S.mailTo=m.de; S.mailSubj=/^Re:/i.test(m.objet)?m.objet:'Re: '+m.objet; app(); window.scrollTo({top:0}); }},'Répondre'):null,
       delBtn(()=>updDoc(m.id,{hidden:[...(m.hidden||[]),S.me.id]}).catch(failTxt))));
   const det=h('details',{class:'rec mail'+(unread?' new':'')},
-    h('summary',{},h('b',{},m.objet),unread?h('span',{class:'pill warn'},'Nouveau'):null,h('small',{},box==='in'?`De ${m.deNom}`:`À ${m.aNom}`,' · ',fmt(m.createdAt))),body);
+    h('summary',{},h('b',{},m.objet),unread?h('span',{class:'pill warn'},'Nouveau'):null,h('small',{},box==='in'?`De ${m.deNom}`:`À ${m.aNom}`,' · ',rel(m.createdAt))),body);
   det.open=mailOpen.has(m.id);
   det.addEventListener('toggle',()=>{ if(det.open){ mailOpen.add(m.id); if(unread) updDoc(m.id,{lu:true}).catch(()=>{}); } else mailOpen.delete(m.id); });
   return det;
@@ -4254,7 +4262,7 @@ function bugPanel(){
   return h('section',{class:'panel'},h('h2',{class:'admin-h'},'Signaler un bug'),
     h('label',{for:'bug-txt'},'Qu’est-ce qui ne marche pas ?'),ta,h('div',{class:'btns'},send),msg,
     S.me.role==='admin'?[h('h3',{},'Signalements reçus'),
-      kindDocs('bugs').length?kindDocs('bugs').map(d=>h('div',{class:'gf-row'},h('span',{},h('b',{},d.authorName||'?'),' · '+fmt(d.createdAt),h('br'),d.texte),delBtn(()=>rmDoc(d.id).catch(failTxt)))):h('p',{class:'empty-s'},'Aucun signalement.')]:null);
+      kindDocs('bugs').length?kindDocs('bugs').map(d=>h('div',{class:'gf-row'},h('span',{},h('b',{},d.authorName||'?'),' · '+rel(d.createdAt),h('br'),d.texte),delBtn(()=>rmDoc(d.id).catch(failTxt)))):h('p',{class:'empty-s'},'Aucun signalement.')]:null);
 }
 /* ---------- notifications sur le téléphone ---------- */
 const pushOn=()=>store('rp_push')==='1'&&'Notification' in window&&Notification.permission==='granted';
@@ -4307,7 +4315,7 @@ function searchView(){
       ...groups.map(({sec,l})=>h('section',{class:'panel gs-sec'},h('h3',{},ico(sec.icon,18),' '+sec.label+' ('+l.length+')'),
         l.map(d=>{ const head=sec.head(d)||'(sans titre)';
           return h('button',{type:'button',class:'gs-row',onclick:()=>{ goTo(sec.id); if(sec.id!=='calendar'){ S.filter=head.replace(/^@/,''); const i=document.getElementById('q'); if(i) i.value=S.filter; renderList(); } }},
-            h('b',{},head),h('small',{},[d.statut,fmt(d.createdAt),d.authorName].filter(Boolean).join(' · '))); }))));
+            h('b',{},head),h('small',{},[d.statut,rel(d.createdAt),d.authorName].filter(Boolean).join(' · '))); }))));
   };
   q.addEventListener('input',draw); draw();
   return h('div',{},h('div',{class:'bar'},h('div',{class:'search'},ico('search',16),q)),out);
@@ -4333,6 +4341,61 @@ function talkie(search,sum,pdf,box){
       h('div',{class:'bar'},h('div',{class:'search'},ico('search',16),search),pdf),
       h('div',{class:'tw-list'},box),sum));
 }
+
+/* ---------- dates faciles à lire ---------- */
+function rel(ts){
+  ts=+ts; if(!ts) return '';
+  const d=new Date(ts), now=new Date(), s=(now-d)/1000, hm=d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  if(s>=0&&s<60) return 'à l’instant';
+  if(s>=0&&s<3600) return 'il y a '+Math.floor(s/60)+' min';
+  const days=Math.round((new Date(now.getFullYear(),now.getMonth(),now.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);
+  if(days===0&&s>0) return 'il y a '+Math.floor(s/3600)+' h';
+  if(days===1) return 'hier à '+hm;
+  if(days>1&&days<7) return 'il y a '+days+' jours';
+  return fmt(ts);
+}
+/* ---------- calculatrice d’amendes (tarifs du jeu, à modifier ici) ---------- */
+const TARIFS={'Excès de vitesse':135,'Feu rouge grillé':135,'Stationnement gênant':35,'Refus de priorité':135,'Conduite sans permis':800,'Défaut d’assurance':500,'Usage du téléphone au volant':135,'Non-port de la ceinture':135,'Dépassement dangereux':135,'Rodéo urbain':1500};
+function fineCalc(form){
+  const total=h('b',{class:'num',role:'status'});
+  const had=(form.elements.motif.value||'').split(' + ');
+  const boxes=Object.entries(TARIFS).map(([m,v])=>({m,v,c:h('input',{type:'checkbox',checked:had.includes(m)})}));
+  const show=()=>{ total.textContent='Total : '+fmtEUR.format(boxes.filter(b=>b.c.checked).reduce((a,b)=>a+b.v,0)); };
+  boxes.forEach(b=>b.c.addEventListener('change',()=>{
+    const on=boxes.filter(x=>x.c.checked);
+    form.elements.motif.value=on.map(x=>x.m).join(' + ');
+    form.elements.montant.value=on.length?on.reduce((a,x)=>a+x.v,0):'';
+    form.elements.motif.dispatchEvent(new Event('input',{bubbles:true})); show();
+  }));
+  show();
+  return h('details',{class:'wide calc',open:true},h('summary',{},'Calculatrice d’amendes'),
+    boxes.map(b=>h('label',{class:'chk'},b.c,h('span',{},b.m),h('span',{class:'num'},fmtEUR.format(b.v)))),total);
+}
+/* ---------- guide au premier passage ---------- */
+const GUIDES={
+  search:['Recherche globale','Tape un nom, un pseudo ou une plaque : toutes les fiches liées apparaissent.'],
+  radio:['Talkie-walkie','Touche un code pour l’afficher sur l’écran vert avec un bip.'],
+  calc:['Calculatrice d’amendes','Coche les infractions : le motif et le montant se remplissent. Tu peux encore les corriger.'],
+  amb:['Mascotte et radio','Lance la musique d’ambiance, règle son volume ou masque la mascotte.'],
+  push:['Notifications','Active-les puis touche « Tester ». Elles arrivent tant que le site reste ouvert.'],
+  bug:['Signaler un bug','Décris ce qui ne marche pas : les administrateurs le recevront.'],
+  gifts:['Récompenses de Noël','Choisis un agent et une récompense. Tu peux la retirer ensuite.']};
+function guideShow(main){
+  const key=S.tab==='settings'?S.setSec:(S.tab==='fines'&&S.formOpen)?'calc':S.tab;
+  const g=GUIDES[key], k='rp_guide_'+S.me.id+'_'+key;
+  if(!g||store(k)) return;
+  const el=h('aside',{class:'guide'},h('b',{},'Nouveau : '+g[0]),h('p',{},g[1]),
+    h('button',{type:'button',class:'btn sm',onclick:()=>{ store(k,'1'); el.remove(); }},'Compris'));
+  const before=main.querySelector('.page-title');
+  if(before) before.after(el); else main.prepend(el);
+}
+/* ---------- hors connexion ---------- */
+function netState(){
+  let el=document.getElementById('offline');
+  if(navigator.onLine){ if(el) el.remove(); return; }
+  if(!el) document.body.append(h('div',{id:'offline',role:'alert'},'Hors connexion : tes envois ne passeront pas pour le moment.'));
+}
+addEventListener('online',netState); addEventListener('offline',netState); netState();
 
 applyTheme(store('rp_theme')); applyNoel();
 boot();
