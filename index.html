@@ -25,6 +25,41 @@ main{position:relative}
 #wall[data-w="bandes"]{background:repeating-linear-gradient(135deg,rgba(242,201,76,.11) 0 22px,transparent 22px 60px)}
 #wall[data-w="perso"]{opacity:.35}
 @media print{#wall{display:none}}
+/* papier : couleurs fixes, identiques en thème clair et sombre */
+:root .list.carnet>article.rec,:root .list.liege>article.rec,:root .list.liege>.empty,:root .carnet-form>*{color-scheme:light;--ink:#1d2433;--muted:#5d6678;--line:#aeb4c0;--line-2:#d5d9e0;--panel:#fffdf8;--panel-2:#f4f2ea;--accent:#1f4aa8;--accent-ink:#fff;--accent-soft:#e3eafa;--ok:#146c3a;--okbg:#dcf1e3;--warn:#8a5300;--warnbg:#fbeccd;--bad:#a81f1f;--badbg:#f9dede;--info:#1f4aa8;--infobg:#e3eafa;color:var(--ink)}
+/* carnet de rapport à feuillets blanc, vert et rose */
+.list.carnet{gap:26px;padding:0 14px 16px 0}
+:root .list.carnet>article.rec,:root .list.carnet>article.rec:hover{position:relative;background:repeating-linear-gradient(transparent 0 25px,rgba(70,100,160,.14) 25px 26px),#fffdf8;border:1px solid #c6c9d0;border-radius:3px;padding-top:26px;box-shadow:6px 7px 0 -1px #cfe6c3,6px 7px 0 0 #9dba90,12px 14px 0 -1px #f5ccd4,12px 14px 0 0 #cf9aa5,0 18px 28px rgba(0,0,0,.28)}
+.list.carnet>article.rec::before{content:"";position:absolute;left:0;right:0;top:9px;border-top:2px dashed #b9bdc7}
+.list.carnet>article.rec::after{content:"";position:absolute;right:-1px;bottom:-1px;width:46px;height:46px;background:linear-gradient(135deg,#eceae2 0 50%,#cfe6c3 50% 74%,#f5ccd4 74%);box-shadow:-3px -3px 6px rgba(0,0,0,.14);border-top-left-radius:6px;pointer-events:none}
+.list.carnet .rec-h{border-bottom:2px solid #1d2433;padding-bottom:8px}
+.list.carnet dl.rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.list.carnet dl.rows>div{display:block;border:1.5px solid #8b919e;border-radius:10px;background:#fffdf8;padding:5px 10px;margin:0}
+.list.carnet dl.rows dt{font-size:.66rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.list.carnet dl.rows dd{margin:0;text-align:left}
+.list.carnet p.long{border:1.5px solid #8b919e;border-radius:12px;padding:6px 12px;line-height:26px;background:repeating-linear-gradient(transparent 0 25px,rgba(70,100,160,.22) 25px 26px) 0 6px,#fffdf8;white-space:pre-wrap;overflow-wrap:anywhere}
+.list.carnet .rec-a{padding-right:40px}
+:root .carnet-form>*{background:#fffdf8;border:1px solid #c6c9d0;border-radius:3px;box-shadow:6px 7px 0 -1px #cfe6c3,6px 7px 0 0 #9dba90,12px 14px 0 -1px #f5ccd4,12px 14px 0 0 #cf9aa5}
+.carnet-form{padding:0 14px 26px 0}
+:root .carnet-form input,:root .carnet-form select,:root .carnet-form textarea{background-color:#fff;color:#1d2433;border:1.5px solid #8b919e;border-radius:10px}
+:root .carnet-form label,:root .carnet-form h2,:root .carnet-form h3{color:#1d2433}
+:root .list.carnet>article.rec .btn.ghost,:root .list.liege>article.rec .btn.ghost,:root .carnet-form .btn.ghost{background:#fff;color:#1d2433;border:1px solid #8b919e}
+:root .list.liege>article.rec p.long{background:#fffaf0;color:#1d2433;border:1px dashed #a9895c;border-radius:4px;padding:8px 10px}
+:root .list.carnet>article.rec p.long{color:#1d2433}
+:root .list.liege>article.rec p.long b,:root .list.carnet>article.rec p.long b{color:#5d6678}
+/* tableau en liège des avis de recherche */
+.list.liege{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:30px 20px;align-items:start;padding:30px 16px 24px;border:12px solid #6d451f;border-radius:10px;background-color:#b88450;background-image:radial-gradient(rgba(70,40,12,.4) 1px,transparent 1.6px),radial-gradient(rgba(255,226,170,.35) 1px,transparent 1.8px),radial-gradient(rgba(70,40,12,.25) 2px,transparent 2.6px);background-size:11px 13px,17px 19px,29px 31px;background-position:0 0,5px 7px,11px 3px;box-shadow:inset 0 0 26px rgba(50,25,5,.55),0 8px 22px rgba(0,0,0,.35)}
+.list.liege>*{grid-column:auto}
+.list.liege>.empty,.list.liege>.msg{grid-column:1/-1;background:#f8f0da}
+:root .list.liege>article.rec,:root .list.liege>article.rec:hover{position:relative;display:flex;flex-direction:column;background:#f8f0da;border:0;border-radius:2px;padding:22px 16px 16px;transform:rotate(-1.2deg);box-shadow:3px 6px 12px rgba(40,20,0,.45)}
+:root .list.liege>article.rec:nth-child(even){transform:rotate(1.3deg)}
+.list.liege>article.rec::before{content:"";position:absolute;top:-10px;left:calc(50% - 11px);width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9a9a,#d3243a 45%,#7d0f1e);box-shadow:3px 5px 5px rgba(0,0,0,.4)}
+.list.liege .rec-h{order:-3;flex-direction:column;align-items:center;text-align:center}
+.list.liege .rec-h::before{content:"AVIS DE RECHERCHE";align-self:stretch;font:800 1.15rem var(--display);letter-spacing:.1em;color:#8f1a1a;border-bottom:3px double #8f1a1a;padding-bottom:6px;margin-bottom:6px}
+.list.liege .rec-id,.list.liege .rec-side{justify-items:center}
+.list.liege .pics{order:-2;justify-content:center;margin:10px 0 0}
+.list.liege .pics .pic,.list.liege .pics .pic-open,.list.liege .pics img{width:130px;height:130px;object-fit:cover}
+.list.liege .rec-meta{text-align:center}
 @media print{#mascot{display:none}}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap">
@@ -2854,9 +2889,9 @@ function sectionView(sec){
   sumEl=h('div',{class:'sum'});
   const search=h('div',{class:'search'},ico('search',16),h('input',{type:'search',id:'q',placeholder:'Rechercher…','aria-label':'Rechercher',value:S.filter,oninput:e=>{S.filter=e.target.value;renderList();}}));
   const btn=h('button',{class:'btn',onclick:()=>{S.formOpen=!S.formOpen;S.editing=null;app();}},S.formOpen&&!S.editing?null:ico('plus',16),S.formOpen&&!S.editing?'Fermer':`Nouveau ${sec.one}`);
-  listEl=h('div',{class:'list'}); accEl=null;
+  listEl=h('div',{class:'list '+(sec.id==='wanted'?'liege':'carnet')}); accEl=null;
   const pdfAll=h('button',{class:'btn ghost',type:'button',title:'Exporter la liste affichée en PDF',onclick:()=>exportList(sec)},ico('pdf',16),'PDF');
-  return h('div',{},h('div',{class:'bar'},sumEl,search,pdfAll,btn),S.formOpen?formBlock(sec):null,sec.id==='journal'?journalPanel():null,listEl);
+  return h('div',{},h('div',{class:'bar'},sumEl,search,pdfAll,btn),S.formOpen?h('div',{class:'carnet-form'},formBlock(sec)):null,sec.id==='journal'?journalPanel():null,listEl);
 }
 function visible(sec){
   let l=S.data[sec.id]||[];
