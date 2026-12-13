@@ -338,6 +338,7 @@ body.has-bnav main.wrap{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 10
 @media (min-width:900px){.bnav{display:none!important}}
 .duty{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:inherit;border-radius:999px;padding:5px 11px;font-size:.7rem;font-weight:700;white-space:nowrap}
 .duty i{width:8px;height:8px;border-radius:50%;background:#64748b}
+@media (max-width:600px){.duty{font-size:0;gap:0;padding:0;width:30px;height:30px;justify-content:center;flex:none}.duty i{width:12px;height:12px}}
 .duty.on{border-color:rgba(34,197,94,.6);background:rgba(34,197,94,.16)}
 .duty.on i{background:#22c55e;box-shadow:0 0 8px #22c55e}
 .qk-bg{position:fixed;inset:0;z-index:400;background:rgba(2,6,16,.6);backdrop-filter:blur(6px);display:grid;align-items:start;justify-items:center;padding:calc(env(safe-area-inset-top,0px) + 12vh) 12px 12px}
@@ -5421,7 +5422,7 @@ addEventListener('online',netState); addEventListener('offline',netState); netSt
     if(!on) return;
     if(S.tab!==lastTab){ lastTab=S.tab; if(!['home'].includes(S.tab)){ const r=[S.tab,...getL('rec').filter(x=>x!==S.tab)].slice(0,5); store(K('rec'),JSON.stringify(r)); } }
     const who=document.querySelector('.band .who');
-    if(who&&!who.querySelector('.duty')){ const d=S.me.duty||store(K('duty'))==='1'; const b=h('button',{type:'button',class:'duty'+(d?' on':''),onclick:()=>setDuty(!b.classList.contains('on'))},h('i'),d?'En service':'Hors service'); who.prepend(b); }
+    if(who&&!who.querySelector('.duty')){ const d=S.me.duty||store(K('duty'))==='1'; const b=h('button',{type:'button',title:'Statut de service','aria-label':'Statut de service',class:'duty'+(d?' on':''),onclick:()=>setDuty(!b.classList.contains('on'))},h('i'),d?'En service':'Hors service'); who.prepend(b); }
     const dt=document.querySelector('.band .duty'); if(dt){ const d=!!S.me.duty; dt.classList.toggle('on',d); dt.lastChild.textContent=d?'En service':'Hors service'; }
     const mn=document.querySelector('main.wrap');
     if(S.tab==='home'&&mn){ const old=document.getElementById('rank-panel'); if(old) old.remove(); mn.append(ranking()); }
