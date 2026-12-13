@@ -60,6 +60,12 @@ main{position:relative}
 .list.liege .pics{order:-2;justify-content:center;margin:10px 0 0}
 .list.liege .pics .pic,.list.liege .pics .pic-open,.list.liege .pics img{width:130px;height:130px;object-fit:cover}
 .list.liege .rec-meta{text-align:center}
+/* changement de nom */
+.name-form{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.name-form[hidden]{display:none}
+.name-form input{flex:1;min-width:170px}
+.name-form .msg{flex-basis:100%}
+.name-form .msg:empty{display:none}
 @media print{#mascot{display:none}}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap">
@@ -2215,6 +2221,29 @@ function cardButton(a){
   return h('div',{},b,msg);
 }
 
+/* ---------- changement de nom : chacun le sien, un administrateur pour tous ---------- */
+function nameForm(a){
+  const input=h('input',{type:'text',value:a.name,maxlength:40,autocomplete:'off','aria-label':a.id===S.me.id?'Mon nom':'Nouveau nom de '+a.name});
+  const msg=h('p',{class:'msg',role:'status'});
+  const b=h('button',{class:'btn sm',type:'submit'},'Enregistrer le nom');
+  return h('form',{class:'name-form',onsubmit:async e=>{
+    e.preventDefault();
+    const name=input.value.replace(/\s+/g,' ').trim(), cur=S.accounts.find(x=>x.id===a.id);
+    if(!cur||(S.me.id!==a.id&&S.me.role!=='admin')) return;
+    if(name===cur.name) return;
+    if(name.length<2){ msg.textContent='Le nom doit faire au moins 2 caractères.'; return; }
+    if(S.accounts.some(x=>x.id!==a.id&&String(x.name).toLowerCase()===name.toLowerCase())){ msg.textContent='Ce nom est déjà pris.'; return; }
+    b.disabled=true; msg.textContent='';
+    try{
+      await S.db.doc('accounts/'+a.id).update({name});
+      logAction('Compte','Nom modifié',`${cur.name} → ${name}`);
+      S.accounts=S.accounts.map(x=>x.id===a.id?{...x,name}:x);
+      if(S.me.id===a.id) S.me={...S.me,name};
+      app();
+    }catch(err){ b.disabled=false; msg.textContent=errText(err); }
+  }},input,b,msg);
+}
+
 /* ---------- médailles : attribuées par un administrateur ou la direction ---------- */
 const MEDALS=[
   {id:'merite',n:'Mérite',d:'Travail remarquable',c:'#f2c94c',r:'#1b4fd8'},
@@ -3588,7 +3617,9 @@ function settingsView(){
   const sec_acc=()=>h('section',{class:'panel'},
       h('h2',{class:'admin-h'},'Mon compte'),
       h('div',{class:'acct'},avatarEl(me,'big'),h('div',{},h('b',{},me.name),h('small',{},me.grade))),
-      h('dl',{class:'rows'},rows.filter(Boolean)));
+      h('dl',{class:'rows'},rows.filter(Boolean)),
+      h('p',{class:'set-note',style:'margin-top:16px'},'Changer mon nom (ton identifiant de connexion ne change pas)'),
+      nameForm(me));
   const sec_branch=()=>h('section',{class:'panel'},
       h('h2',{class:'admin-h'},'Interface'),
       h('p',{class:'set-note'},'Choisis l’aspect du site : Police (bleu) ou Armée (vert). Automatique suit ton grade. Ce réglage ne change pas ton grade.'),
@@ -3952,6 +3983,7 @@ function renderAccounts(){
       h('span',{class:'pill '+(a.role==='admin'?'info':'ok')},a.role==='admin'?'Admin':'Agent'),
       code,ok,gsel,gok,rbx,rlink,runlink,
       rtog,
+      (()=>{ const f=nameForm(a); f.hidden=true; return [h('button',{class:'btn ghost sm',type:'button',onclick:()=>{ f.hidden=!f.hidden; if(!f.hidden) f.querySelector('input').focus(); }},'Changer le nom'),f]; })(),
       h('button',{class:'btn ghost sm',type:'button',onclick:()=>{ gsel.hidden=!gsel.hidden; gok.hidden=gsel.hidden; if(!gsel.hidden) gsel.focus(); }},'Changer le grade'),
       h('button',{class:'btn ghost sm',onclick:e=>{code.hidden=!code.hidden;ok.hidden=code.hidden;if(!code.hidden)code.focus();}},'Changer le code'),
       me?null:delBtn(()=>{ logAction('Compte','Compte supprimé',`${a.name} (${a.login||a.id}) · ${a.grade}`); return S.db.doc('accounts/'+a.id).delete(); }));
