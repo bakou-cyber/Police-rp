@@ -1,7 +1,16 @@
 <!doctype html><html lang="fr"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 .logbar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.logbar select{max-width:230px}.logbar input{flex:1;min-width:160px}
 .logrow small{display:block;color:var(--muted);white-space:pre-wrap}
-</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0a1f4d"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Police RP"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"></head><body>
+</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0a1f4d"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Police RP"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><style>
+#mascot{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:40;display:grid;justify-items:end;gap:8px}
+.mc-btn{background:var(--panel);border:1px solid var(--line);border-radius:50%;padding:4px;cursor:pointer;line-height:0}
+.mc-bub{width:min(240px,75vw);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+.mc-bub[hidden]{display:none}.mc-bub p{margin:6px 0 10px}
+.mic-row,.draft-row,.gf-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.gf-row{justify-content:space-between;border-top:1px solid var(--line);padding-top:8px}
+@media print{#mascot{display:none}}
+</style>
+</head><body>
 <div class="geo" aria-hidden="true"><i class="tri" style="--x:8%;--y:12%;--s:64px;--d:26s;--dl:0s"></i><i class="sq" style="--x:22%;--y:70%;--s:44px;--d:32s;--dl:-6s"></i><i class="ring" style="--x:38%;--y:18%;--s:90px;--d:30s;--dl:-12s"></i><i class="hex" style="--x:55%;--y:62%;--s:70px;--d:36s;--dl:-3s"></i><i class="circ" style="--x:72%;--y:14%;--s:54px;--d:28s;--dl:-9s"></i><i class="dia" style="--x:88%;--y:48%;--s:48px;--d:34s;--dl:-15s"></i><i class="tri" style="--x:15%;--y:40%;--s:38px;--d:24s;--dl:-4s"></i><i class="ring" style="--x:64%;--y:86%;--s:60px;--d:38s;--dl:-20s"></i><i class="sq" style="--x:92%;--y:82%;--s:56px;--d:30s;--dl:-8s"></i><i class="circ" style="--x:30%;--y:92%;--s:34px;--d:26s;--dl:-14s"></i><i class="hex" style="--x:80%;--y:30%;--s:40px;--d:32s;--dl:-18s"></i><i class="dia" style="--x:46%;--y:44%;--s:30px;--d:28s;--dl:-2s"></i><i class="plus" style="--x:5%;--y:80%;--s:36px;--d:34s;--dl:-11s"></i><i class="plus" style="--x:60%;--y:8%;--s:30px;--d:30s;--dl:-7s"></i><i class="tri" style="--x:96%;--y:10%;--s:46px;--d:36s;--dl:-22s"></i><i class="sq" style="--x:48%;--y:96%;--s:28px;--d:26s;--dl:-5s"></i></div>
 <title>Intranet Police RP</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -2137,7 +2146,7 @@ function advState(n){
   return r?'open':t.d===n?'ready':t.d===n+1?'catch':t.d<n?'lock':'miss';
 }
 async function advOpen(n){
-  const me=S.me, y=new Date().getFullYear(), cur=advAll(me), rw=advRw(me,y);
+  const me=await freshAcc(S.me.id), y=new Date().getFullYear(), cur=advAll(me), rw=advRw(me,y);
   if(rw[n]) return rw[n];
   const r={...advRoll(me,y,n),t:Date.now()};
   const sel={...(cur.sel||{})};
@@ -2149,7 +2158,7 @@ async function advOpen(n){
   return r;
 }
 async function advSetSel(k,v){
-  const cur=advAll(S.me), sel={...(cur.sel||{})};
+  const cur=advAll(await freshAcc(S.me.id)), sel={...(cur.sel||{})};
   if(v==null||v===false) delete sel[k]; else sel[k]=v;
   const next={...cur,sel};
   await S.db.doc('accounts/'+S.me.id).update({adv:next});
@@ -2380,6 +2389,7 @@ function logout(){
 /* ---------- écrans de connexion ---------- */
 function gate(...kids){
   lockScroll(false);
+  mascotSync();
   document.body.classList.add('is-gate');
   root.replaceChildren(
     h('div',{class:'siren','aria-hidden':'true'},h('i',{class:'glow l'}),h('i',{class:'glow r'}),h('i',{class:'beam'}),h('i',{class:'dome'})),
@@ -2555,6 +2565,7 @@ function app(){
   const main=h('main',{class:'wrap'},crumbs,head,S.tab==='admin'?adminView():S.tab==='settings'?settingsView():S.tab==='identity'?identityView():S.tab==='profile'?profileView():S.tab==='radio'?radioView():S.tab==='home'?homeView():EXTRA.includes(S.tab)?extraView():sectionView(SECTIONS.find(s=>s.id===S.tab)));
   root.replaceChildren(band,main,foot(),scrim,drawer);
   updateBell();
+  mascotSync();
   if(S.tab!=='admin') renderList();
 }
 
@@ -2892,6 +2903,7 @@ function formBlock(sec){
   addPhotos();
   const save=h('button',{class:'btn',type:'submit'},d?'Enregistrer':(sec.cr||`Créer le ${sec.one}`));
   form.append(h('div',{class:'actions'},save,h('button',{class:'btn ghost',type:'button',onclick:()=>{S.formOpen=false;S.editing=null;app();}},'Annuler'),msg));
+  const dropDraft=d?()=>{}:autoDraft(form,sec.id);
   form.addEventListener('submit',async e=>{
     e.preventDefault(); msg.textContent=''; msg.className='msg';
     const vals={}; for(const f of sec.fields){ const el=form.elements[f.k]; if(!el) continue; vals[f.k]=f.type==='number'?(el.value===''?'':Number(el.value)):el.value.trim(); }
@@ -2917,7 +2929,7 @@ function formBlock(sec){
       }
       logAction(sec.label,d?'Fiche modifiée':'Fiche créée',sec.head({...(d||{}),...vals})||'');
       if(sec.id==='calendar') await postAnnonce(calAnn(vals,d),'calendar');
-      S.formOpen=false; S.editing=null; app();
+      dropDraft(); S.formOpen=false; S.editing=null; app();
     }catch(err){ msg.textContent=errText(err); save.disabled=false; }
   });
   return h('section',{class:'panel formwrap'},h('h2',{},d?(sec.md||`Modifier le ${sec.one}`):(sec.nw||`Nouveau ${sec.one}`)),form);
@@ -3110,13 +3122,14 @@ function mailTop(){
       const o=f.objet.value.trim(), t=f.texte.value.trim(), a=S.accounts.find(x=>x.id===to.value);
       if(!a) return msg.textContent='Choisis un destinataire.';
       if(!o||!t) return msg.textContent='L’objet et le message sont obligatoires.';
-      try{ await addDoc({kind:'mail',de:S.me.id,deNom:S.me.name,a:a.id,aNom:a.name,objet:o,texte:t,lu:false,hidden:[]}); logAction('E-mail','E-mail envoyé',`à ${a.name} · ${o}`); S.mailForm=false; S.mailBox='sent'; app(); }
+      try{ await addDoc({kind:'mail',de:S.me.id,deNom:S.me.name,a:a.id,aNom:a.name,objet:o,texte:t,lu:false,hidden:[]}); dropMail(); logAction('E-mail','E-mail envoyé',`à ${a.name} · ${o}`); S.mailForm=false; S.mailBox='sent'; app(); }
       catch(err){ msg.textContent=errText(err); }
     }},
       h('div',{},h('label',{for:'m-to'},'Destinataire'),to),
       h('div',{},h('label',{for:'m-obj'},'Objet'),h('input',{id:'m-obj',name:'objet',type:'text',maxlength:'120',autocomplete:'off',value:S.mailSubj||''})),
       h('div',{class:'wide'},h('label',{for:'m-txt'},'Message'),h('textarea',{id:'m-txt',name:'texte',maxlength:'4000'})),
       h('div',{class:'actions'},h('button',{class:'btn',type:'submit'},'Envoyer'),msg));
+    const dropMail=autoDraft(f,'mail');
     parts.push(h('section',{class:'panel formwrap'},h('h2',{},'Nouveau message'),f));
   }
   return h('div',{},parts);
@@ -3357,6 +3370,8 @@ function settingsView(){
     {id:'brigade',g:1,icon:'admin',c:'#f59e0b',t:'Brigade',m:()=>{ const b=brigList(me).find(x=>x.id===me.brigade); return b?b.label:'Aucune'; },body:()=>[brigadePanel()]},
     ...(festAvail('noel')?[{id:'noel',g:1,icon:'calendar',c:'#fb7185',t:'Mode Noël 🎄',m:()=>noelOn()?'activé':'désactivé',body:()=>[sec_noel()]}]:[]),
     ...(festAvail('ny')?[{id:'ny',g:1,icon:'calendar',c:'#fbbf24',t:'Mode Nouvel An 🎆',m:()=>nyOn()?'activé':'désactivé',body:()=>[sec_ny()]}]:[])];
+  SEC.push({id:'amb',g:1,icon:'radio',c:'#2dd4bf',t:'Mascotte et radio',m:()=>amb?'radio en cours':'radio coupée',body:()=>[ambPanel()]});
+  if(isDG(me)) SEC.push({id:'gifts',g:1,icon:'calendar',c:'#f87171',t:'Récompenses de Noël 🎁',m:()=>'DG uniquement',body:()=>[giftPanel()]});
   const go=id=>{ S.setSec=id; app(); window.scrollTo({top:0}); };
   const cur2=SEC.find(x=>x.id===S.setSec);
   if(cur2){
@@ -4045,6 +4060,121 @@ function exportStats(){
     +'<h2>Dernières connexions</h2>'+(st.logins.length?tbl(['Compte','Dernière connexion'],st.logins.slice(0,15).map(a=>[a.name,fmt(a.lastLogin)])):'<p>Aucune connexion enregistrée.</p>')
     +pdfFoot();
   printDoc('Statistiques du commissariat',html);
+}
+
+/* ---------- mascotte + radio d’ambiance (son généré sur place, aucun fichier) ---------- */
+let amb=null;
+const ambVol=()=>{ const v=parseFloat(store('rp_amb_vol')); return isNaN(v)?0.35:v; };
+function ambStart(){
+  if(amb) return true;
+  const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return false;
+  const ctx=new AC(), out=ctx.createGain(), lp=ctx.createBiquadFilter();
+  lp.type='lowpass'; lp.frequency.value=1400; out.gain.value=ambVol(); lp.connect(out); out.connect(ctx.destination);
+  const note=(f,t,d,v,type)=>{ const o=ctx.createOscillator(), g=ctx.createGain(); o.type=type||'sine'; o.frequency.value=f;
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v,t+Math.min(.8,d/3)); g.gain.linearRampToValueAtTime(0,t+d); o.connect(g); g.connect(lp); o.start(t); o.stop(t+d+.05); };
+  const CH=[[220,261.63,329.63,392],[174.61,220,261.63,329.63],[261.63,329.63,392,493.88],[196,246.94,293.66,349.23]];
+  let i=0, next=ctx.currentTime+.1;
+  const plan=()=>{ while(next<ctx.currentTime+1.5){ const c=CH[i%CH.length];
+      c.forEach(f=>note(f,next,4.6,.06,'triangle')); note(c[0]/2,next,4,.14);
+      for(let k=0;k<4;k++) note(c[(Math.random()*4)|0]*2,next+k*1.1+.2,.9,.04);
+      if(i%8===7){ note(1200,next+2,.12,.03,'square'); note(900,next+2.18,.12,.03,'square'); }
+      next+=4.4; i++; } };
+  plan(); amb={ctx,out,tm:setInterval(plan,500)}; ctx.resume(); return true;
+}
+function ambStop(){ if(!amb) return; clearInterval(amb.tm); amb.ctx.close(); amb=null; }
+const MASCOT_SVG='<svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><ellipse cx="12" cy="34" rx="8" ry="15" fill="#7a4a24"/><ellipse cx="52" cy="34" rx="8" ry="15" fill="#7a4a24"/><circle cx="32" cy="37" r="21" fill="#d99a55"/><ellipse cx="32" cy="46" rx="12" ry="10" fill="#f6dfbb"/><circle cx="24" cy="33" r="3" fill="#1b1b1b"/><circle cx="40" cy="33" r="3" fill="#1b1b1b"/><ellipse cx="32" cy="41" rx="4.5" ry="3" fill="#1b1b1b"/><path d="M26 48q6 5 12 0" fill="none" stroke="#1b1b1b" stroke-width="2" stroke-linecap="round"/><path d="M13 22Q32 0 51 22Z" fill="#1e3a8a"/><rect x="12" y="20" width="40" height="5" rx="2.5" fill="#0f1f4d"/><circle cx="32" cy="15" r="3.5" fill="#f5c542"/></svg>';
+const TIPS=['Le micro sous les grandes zones de texte permet de dicter.','Tes nouvelles fiches sont gardées en brouillon sur cet appareil.','Besoin d’un code ? Regarde la page Codes radio.','Tu peux me masquer dans Paramètres › Mascotte et radio.'];
+let tipI=0;
+function mascotSync(){
+  let box=document.getElementById('mascot');
+  if(!S.me){ ambStop(); if(box) box.remove(); return; }
+  if(store('rp_mascot')==='0'){ if(box) box.remove(); return; }
+  if(box) return;
+  const bubble=h('div',{class:'mc-bub',hidden:true});
+  const fill=()=>bubble.replaceChildren(h('b',{},'Brigadier Biscuit'),h('p',{},TIPS[tipI%TIPS.length]),
+    h('button',{type:'button',class:'btn sm',onclick:()=>{ if(amb) ambStop(); else ambStart(); fill(); }},amb?'Couper la radio':'Lancer la radio'));
+  box=h('div',{id:'mascot'},bubble);
+  const b=h('button',{type:'button',class:'mc-btn','aria-label':'Mascotte Brigadier Biscuit',onclick:()=>{ bubble.hidden=!bubble.hidden; if(!bubble.hidden){ fill(); tipI++; } }});
+  b.innerHTML=MASCOT_SVG; box.append(b); document.body.append(box);
+}
+function ambPanel(){
+  const seg=(label,on,set)=>h('div',{class:'seg-group',role:'group','aria-label':label,style:'grid-template-columns:repeat(2,1fr)'},
+    [[true,'Activé'],[false,'Désactivé']].map(([v,l])=>h('button',{type:'button',class:'seg'+(on===v?' on':''),'aria-pressed':String(on===v),onclick:()=>set(v)},l)));
+  return h('section',{class:'panel'},
+    h('h2',{class:'admin-h'},'Radio d’ambiance'), seg('Radio d’ambiance',!!amb,v=>{ if(v) ambStart(); else ambStop(); app(); }),
+    h('label',{for:'amb-vol'},'Volume'), h('input',{id:'amb-vol',type:'range',min:'0',max:'1',step:'0.05',value:String(ambVol()),oninput:e=>{ store('rp_amb_vol',e.target.value); if(amb) amb.out.gain.value=+e.target.value; }}),
+    h('h2',{class:'admin-h',style:'margin-top:18px'},'Mascotte'), seg('Mascotte',store('rp_mascot')!=='0',v=>{ store('rp_mascot',v?null:'0'); app(); }));
+}
+/* ---------- dictée vocale sur les zones de texte ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null;
+function addMic(ta){
+  if(!SR||ta.dataset.mic) return; ta.dataset.mic='1';
+  let mine=null;
+  const info=h('small',{class:'mic-msg',role:'status'});
+  const b=h('button',{type:'button',class:'btn ghost sm',onclick:()=>{
+    if(mine){ mine.stop(); return; }
+    if(rec) rec.stop();
+    const r=new SR(); r.lang='fr-FR'; r.continuous=true; r.interimResults=false;
+    r.onresult=e=>{ if(!ta.isConnected){ r.stop(); return; } for(let i=e.resultIndex;i<e.results.length;i++) if(e.results[i].isFinal){ const t=e.results[i][0].transcript.trim(); ta.value+=(ta.value&&!/\s$/.test(ta.value)?' ':'')+t; ta.dispatchEvent(new Event('input',{bubbles:true})); } };
+    r.onerror=e=>{ info.textContent=e.error==='not-allowed'?'Micro refusé : autorise-le dans le navigateur.':'La dictée s’est arrêtée.'; };
+    r.onend=()=>{ mine=null; if(rec===r) rec=null; b.textContent='🎙️ Dicter'; };
+    try{ r.start(); mine=rec=r; info.textContent=''; b.textContent='⏹ Arrêter la dictée'; }catch(e){ info.textContent='La dictée n’a pas pu démarrer.'; }
+  }},'🎙️ Dicter');
+  ta.after(h('div',{class:'mic-row'},b,info));
+}
+new MutationObserver(()=>{ document.querySelectorAll('textarea:not([data-mic])').forEach(addMic); if(rec&&!document.querySelector('textarea')) rec.stop(); }).observe(document.body,{childList:true,subtree:true});
+/* ---------- brouillons automatiques ---------- */
+function autoDraft(form,key){
+  const k='rp_draft_'+S.me.id+'_'+key;
+  const els=()=>[...form.elements].filter(e=>e.name&&e.type!=='file'&&e.type!=='checkbox');
+  const note=h('small',{role:'status'}), clear=h('button',{type:'button',class:'btn ghost sm',hidden:true,onclick:()=>{ store(k,null); app(); }},'Effacer le brouillon');
+  try{ const d=JSON.parse(store(k)); if(d){ els().forEach(e=>{ if(typeof d[e.name]==='string') e.value=d[e.name]; }); note.textContent='Brouillon restauré.'; clear.hidden=false; } }catch(e){}
+  form.addEventListener('input',()=>{ const d={}; els().forEach(e=>d[e.name]=e.value); store(k,JSON.stringify(d)); note.textContent='Brouillon enregistré.'; clear.hidden=false; });
+  form.append(h('div',{class:'wide draft-row'},note,clear));
+  return ()=>store(k,null);
+}
+/* ---------- récompenses de Noël attribuées par le Directeur général ---------- */
+const isDG=a=>!!a&&/^\[DIR\]/.test(a.grade||'');
+const GIFTS=()=>[
+  ...[5,10,25,50,100].map(v=>[{k:'pts',v},'+'+v+' points']),
+  [{k:'dbl'},'Double points 24 h'],[{k:'honor'},'Mis à l’honneur 24 h'],
+  ...Object.keys(ADV_TITLES).map(id=>[{k:'title',id},'Titre : '+ADV_TITLES[id]]),
+  ...Object.keys(ADV_COS).map(id=>[{k:'cos',id},ADV_COS[id].n])];
+async function freshAcc(id){ const d=await S.db.doc('accounts/'+id).get(); if(!d.exists) throw {code:'not-found'}; return {id,...d.data()}; }
+async function giftWrite(id,fn){
+  const me=await freshAcc(S.me.id); if(!isDG(me)) throw {code:'permission-denied'};
+  const a=await freshAcc(id), cur=advAll(a), rw={...((cur.gifts||{}).rw||{})}, sel={...(cur.sel||{})};
+  fn(rw,sel);
+  const next={...cur,sel,gifts:{rw}};
+  await S.db.doc('accounts/'+id).update({adv:next});
+  if(id===S.me.id) S.me={...S.me,adv:next};
+  const i=S.accounts.findIndex(x=>x.id===id); if(i>=0) S.accounts[i]={...S.accounts[i],adv:next};
+}
+function giftPanel(){
+  if(!isDG(S.me)) return h('section',{class:'panel'},h('p',{},'Réservé au Directeur général.'));
+  const list=[...S.accounts].sort((a,b)=>a.name.localeCompare(b.name,'fr')), gifts=GIFTS();
+  const to=h('select',{id:'gf-to'},h('option',{value:'*'},'Tous les agents'),list.map(a=>h('option',{value:a.id},a.name+' · '+a.grade)));
+  to.value=S.giftTo||(list[0]?list[0].id:'*');
+  const what=h('select',{id:'gf-what'},gifts.map(([,l],i)=>h('option',{value:String(i)},l)));
+  const msg=h('p',{class:'msg',role:'status'},S.giftMsg||''); S.giftMsg='';
+  const give=h('button',{type:'button',class:'btn',onclick:async()=>{
+    const r=gifts[+what.value][0], ids=to.value==='*'?list.map(a=>a.id):[to.value]; give.disabled=true; msg.textContent='Envoi…';
+    let ok=0, err=null;
+    for(const id of ids){ try{ await giftWrite(id,(rw,sel)=>{ const t=Date.now(); rw[t]={...r,t};
+        if(r.k==='title'&&!sel.title) sel.title=r.id;
+        if(r.k==='cos'){ const c=ADV_COS[r.id]; if(c.t==='frame'&&!sel.frame) sel.frame=c.k; if(c.t==='hat') sel.hat=1; } }); ok++; }catch(e){ err=e; } }
+    logAction('Récompenses','Récompense de Noël attribuée',gifts[+what.value][1]+' · '+ok+' agent(s)');
+    S.giftTo=to.value; S.giftMsg='Récompense donnée à '+ok+' agent(s).'+(err?' Échec pour '+(ids.length-ok)+' : '+errText(err):''); app();
+  }},'Donner la récompense');
+  const given=[]; list.forEach(a=>{ const g=(advAll(a).gifts||{}).rw||{}; Object.keys(g).forEach(key=>given.push({a,key,r:g[key]})); });
+  given.sort((x,y)=>y.r.t-x.r.t);
+  return h('section',{class:'panel'},
+    h('h2',{class:'admin-h'},'Récompenses de Noël 🎁'),
+    h('label',{for:'gf-to'},'Agent'),to,h('label',{for:'gf-what'},'Récompense'),what,h('div',{class:'btns'},give),msg,
+    given.length?h('h3',{},'Déjà données'):null,
+    given.slice(0,30).map(({a,key,r})=>h('div',{class:'gf-row'},h('span',{},a.name+' · '+advDesc(r).t+' · '+fmt(r.t)),
+      h('button',{type:'button',class:'btn danger sm',onclick:async()=>{ try{ await giftWrite(a.id,rw=>{ delete rw[key]; }); }catch(e){ S.giftMsg=errText(e); } app(); }},'Retirer'))));
 }
 
 applyTheme(store('rp_theme')); applyNoel();
