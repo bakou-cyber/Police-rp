@@ -2877,7 +2877,7 @@ function startData(){
 function logout(){
   logAction('Compte','Déconnexion'); document.documentElement.removeAttribute('data-branch'); document.documentElement.removeAttribute('data-brigade');
   closeNotif(); S.pingId=null;
-  unsubs.forEach(u=>u()); unsubs=[]; SECTIONS.forEach(s=>S.data[s.id]=[]); ['formation','mails','annonces','logs','bugs','candids','photos'].forEach(k=>S.data[k]=[]);
+  unsubs.forEach(u=>u()); unsubs=[]; SECTIONS.forEach(s=>S.data[s.id]=[]); ['formation','mails','annonces','logs','bugs','candids','photos','discord'].forEach(k=>S.data[k]=[]);
   S.got=null; mcDone.clear(); S.me=null; S.formOpen=false; S.editing=null; S.tab='home'; store('rp_session',null); route();
 }
 
@@ -2937,7 +2937,9 @@ function recruitForm(){
     btn.disabled=true; msg.textContent='';
     try{
       await addDoc({kind:'candid',statut:'En attente',reponses:Object.fromEntries(areas.map(([id,t])=>[id,t.value.trim()]))});
-      store(key,null); logAction('Recrutement','Candidature envoyée',S.me.name); citizenApp(); window.scrollTo({top:0});
+      store(key,null); logAction('Recrutement','Candidature envoyée',S.me.name);
+      const hook=hookUrl();
+      if(hook) postDiscord(hook,'📋 **Nouvelle candidature — Police nationale**\nCandidat : '+String(S.me.name).replace(/([\\*_~`|>\[\]()])/g,'\\$1')+'\nÀ corriger dans l’onglet Recrutement de l’intranet.').catch(e=>console.warn(e)); citizenApp(); window.scrollTo({top:0});
     }catch(err){ btn.disabled=false; msg.textContent=errText(err); }
   }},'Envoyer ma candidature');
   return h('div',{class:'rc-form'},
@@ -2956,12 +2958,42 @@ function recruitView(){
   return recruitForm();
 }
 
+/* annonce sur Discord : adresse de webhook enregistrée par un administrateur */
+const HOOK_RE=/^https:\/\/(?:(?:canary|ptb)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/;
+const hookUrl=()=>{ const d=(S.data.discord||[])[0]; return d&&HOOK_RE.test(d.url||'')?d.url:''; };
+async function postDiscord(url,content){
+  const f=new FormData(); f.append('payload_json',JSON.stringify({content,allowed_mentions:{parse:[]}}));
+  const r=await fetch(url,{method:'POST',body:f});
+  if(!r.ok) throw new Error('discord '+r.status);
+}
+function discordPanel(){
+  const msg=h('p',{class:'msg',role:'status'});
+  const input=h('input',{type:'password',id:'dc-url',placeholder:'https://discord.com/api/webhooks/…',autocomplete:'off',spellcheck:'false',value:hookUrl()});
+  const save=async()=>{
+    const url=input.value.trim();
+    if(url&&!HOOK_RE.test(url)){ msg.textContent='Ce n’est pas une adresse de webhook Discord.'; return false; }
+    try{ await S.db.doc('notes/config_discord').set({kind:'discord',url,createdAt:Date.now(),author:S.me.id}); msg.textContent=url?'Adresse enregistrée.':'Annonce Discord désactivée.'; return !!url; }
+    catch(e){ msg.textContent=errText(e); return false; }
+  };
+  return h('section',{class:'panel rc-part'},
+    h('h3',{},'Annonce sur Discord'),
+    h('p',{class:'set-note'},hookUrl()?'Activée : chaque nouvelle candidature est annoncée dans ton salon.':'Dans Discord : Paramètres du salon › Intégrations › Webhooks › Nouveau webhook › Copier l’URL, puis colle-la ici.'),
+    h('label',{for:'dc-url'},'Adresse du webhook'),input,
+    h('div',{class:'btns'},h('button',{class:'btn',type:'button',onclick:save},'Enregistrer'),
+      h('button',{class:'btn ghost',type:'button',onclick:async()=>{
+        const url=input.value.trim(); if(!(await save())) return;
+        try{ await postDiscord(url,'✅ Test : les annonces de recrutement arriveront ici.'); msg.textContent='Message de test envoyé.'; }
+        catch(e){ msg.textContent='Discord n’a pas accepté le message. Vérifie l’adresse.'; }
+      }},'Tester')),msg);
+}
+
 /* correction : direction et administrateurs */
 const rcMarks=new Map();
 function renderRecrut(){
   const list=(S.data.candids||[]).slice().sort((a,b)=>(a.statut==='En attente'?0:1)-(b.statut==='En attente'?0:1)||(b.createdAt||0)-(a.createdAt||0));
-  if(!list.length){ extraEl.replaceChildren(h('p',{class:'empty'},'Aucune candidature pour le moment.')); return; }
-  extraEl.replaceChildren(...list.map(d=>{
+  const top=S.me.role==='admin'?[discordPanel()]:[];
+  if(!list.length){ extraEl.replaceChildren(...top,h('p',{class:'empty'},'Aucune candidature pour le moment.')); return; }
+  extraEl.replaceChildren(...top,...list.map(d=>{
     const who=findAcc(d.author), name=who?who.name:String(d.authorName||'?').replace(/ \([^()]*\)$/,'');
     const m=rcMarks.get(d.id)||{n:(d.notes||[]).slice(),avis:d.avis||'',open:false}; rcMarks.set(d.id,m);
     const done=d.statut==='Corrigée', total=h('b',{}), msg=h('p',{class:'msg',role:'status'});
@@ -2993,7 +3025,7 @@ function startCitizen(){
   if(unsubs.length) return;
   unsubs=['wanted','notes'].map(col=>S.db.collection(col).orderBy('createdAt','desc').limit(500).onSnapshot(snap=>{
     const rows=snap.docs.map(x=>({id:x.id,...x.data()}));
-    if(col==='notes'){ S.data.photos=rows.filter(d=>d.kind==='photo'); S.data.candids=rows.filter(d=>d.kind==='candid'&&d.author===S.me.id); } else S.data.wanted=rows;
+    if(col==='notes'){ S.data.photos=rows.filter(d=>d.kind==='photo'); S.data.candids=rows.filter(d=>d.kind==='candid'&&d.author===S.me.id); S.data.discord=rows.filter(d=>d.kind==='discord'); } else S.data.wanted=rows;
     S.dataErr=''; citizenFill();
   },e=>{ S.dataErr=errText(e); citizenFill(); }));
 }
@@ -3646,7 +3678,7 @@ const whenFR=ts=>{ const x=new Date(ts); return isNaN(x)?String(ts):x.toLocaleDa
 const kindDocs=k=>S.data[k]||[];
 /* ces fiches sont rangées dans la collection « notes » (champ kind) pour rester compatibles avec le serveur */
 let cfgKey=null;
-function splitNotes(rows){ const n=[],f=[],m=[],a=[],lg=[]; let cfg=null; const ph=[], cd=[]; S.data.bugs=[]; rows.forEach(d=>{ if(d.kind==='config'){ if(d.id==='config_fest') cfg=d; } else if(d.kind==='formation') f.push(d); else if(d.kind==='photo') ph.push(d); else if(d.kind==='candid') cd.push(d); else if(d.kind==='mail') m.push(d); else if(d.kind==='annonce') a.push(d); else if(d.kind==='log') lg.push(d); else if(d.kind==='bug') (S.data.bugs=S.data.bugs||[]).push(d); else n.push(d); }); S.data.notes=n; S.data.photos=ph; S.data.candids=cd; S.data.formation=f; S.data.mails=m; S.data.annonces=a; S.data.logs=lg;
+function splitNotes(rows){ const n=[],f=[],m=[],a=[],lg=[]; let cfg=null; const ph=[], cd=[], dc=[]; S.data.bugs=[]; rows.forEach(d=>{ if(d.kind==='config'){ if(d.id==='config_fest') cfg=d; } else if(d.kind==='formation') f.push(d); else if(d.kind==='photo') ph.push(d); else if(d.kind==='candid') cd.push(d); else if(d.kind==='discord') dc.push(d); else if(d.kind==='mail') m.push(d); else if(d.kind==='annonce') a.push(d); else if(d.kind==='log') lg.push(d); else if(d.kind==='bug') (S.data.bugs=S.data.bugs||[]).push(d); else n.push(d); }); S.data.notes=n; S.data.photos=ph; S.data.candids=cd; S.data.discord=dc; S.data.formation=f; S.data.mails=m; S.data.annonces=a; S.data.logs=lg;
   const key=cfg?cfg.noel+'|'+cfg.ny:''; if(key!==cfgKey){ cfgKey=key; S.cfg=cfg; applyNoel(); if(typeof festAdminFill==='function') festAdminFill(); } }
 /* journal d'activité : réservé aux admins (onglet Administration). Limité à LOG_MAX lignes pour ne pas saturer la base. */
 const LOG_MAX=150;
