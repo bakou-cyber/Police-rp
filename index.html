@@ -1041,6 +1041,81 @@ body.is-gate .gate .form.bad .msg{background:rgba(255,90,110,.16);border:1px sol
 @media (max-width:380px){ .tiers{gap:5px} .tier{padding:14px 0 8px;border-radius:12px} }
 </style>
 
+<style id="advent-css">
+/* ===== Calendrier de l’avent ===== */
+.adv{position:relative;overflow:hidden;display:grid;gap:12px;background:radial-gradient(120% 90% at 0% 0%,rgba(198,40,40,.16),transparent 60%),radial-gradient(100% 80% at 100% 100%,rgba(34,140,76,.18),transparent 65%),var(--panel)}
+.adv .set-note{margin:0}
+.adv-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+.adv-c{position:relative;aspect-ratio:1;display:grid;place-items:center;align-content:center;gap:0;padding:2px;border-radius:12px;border:1px solid var(--line);background:var(--panel-2);color:var(--ink);min-width:0;font-weight:700;line-height:1.05;transition:transform .15s}
+.adv-c:active,.adv-xm:active{transform:scale(.96)}
+.adv-n{font-size:clamp(.78rem,3.4vw,1.05rem)}
+.adv-i{font-size:clamp(.9rem,3.8vw,1.25rem);line-height:1}
+.adv-c small{font-size:clamp(.44rem,1.9vw,.6rem);font-weight:700;letter-spacing:.02em;text-transform:uppercase;max-width:100%;overflow:hidden;white-space:nowrap}
+.adv-c.ready,.adv-xm.ready{border-color:#e03a3a;background:linear-gradient(160deg,#d32f2f,#8e1b1b);color:#fff;box-shadow:0 6px 16px rgba(211,47,47,.35);animation:advPulse 1.8s ease-in-out infinite}
+.adv-c.catch,.adv-xm.catch{border-color:#f0a020;background:linear-gradient(160deg,#f6b94a,#c77700);color:#241400;box-shadow:0 6px 16px rgba(240,160,32,.3)}
+.adv-c.open,.adv-xm.open{border-color:#d9a920;background:linear-gradient(160deg,color-mix(in srgb,#f2c94c 28%,var(--panel-2)),var(--panel-2));box-shadow:0 0 0 1px rgba(242,201,76,.35) inset}
+.adv-c.lock,.adv-xm.lock{opacity:.55;cursor:default}
+.adv-c.miss,.adv-xm.miss{opacity:.4;cursor:default;background:repeating-linear-gradient(135deg,transparent 0 6px,var(--line) 6px 7px),var(--panel-2)}
+@keyframes advPulse{0%,100%{box-shadow:0 6px 16px rgba(211,47,47,.35),0 0 0 0 rgba(224,58,58,.5)}50%{box-shadow:0 6px 16px rgba(211,47,47,.35),0 0 0 6px rgba(224,58,58,0)}}
+@keyframes advPop{0%{transform:scale(.3) rotate(-12deg);opacity:0}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.adv-c.ready,.adv-xm.ready,.adv-gift{animation:none}}
+.adv-xm{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel-2);color:var(--ink)}
+.adv-xm .adv-i{font-size:1.8rem}
+.adv-xm b{display:block}
+.adv-xm small{display:block;font-size:.76rem;font-weight:500;opacity:.85;margin-top:2px}
+.adv-msg{margin:0;min-height:1.2em;font-size:.86rem;color:var(--muted)}
+.adv-msg.err{color:var(--danger)}
+.adv-col{display:grid;gap:6px}
+.adv-cl{font-size:.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.adv-bs{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.adv-b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:.66rem;font-weight:800;border:1.5px dashed var(--line);color:var(--muted)}
+.adv-b.on{border:0;color:#3a2a00;background:radial-gradient(circle at 30% 25%,#fff3b0,#f2c94c 55%,#c99a16);box-shadow:0 1px 4px rgba(201,154,22,.5)}
+.adv-b.sp{width:auto;border-radius:99px;padding:0 10px;font-size:.7rem;margin-left:4px}
+.adv-b.sp.on{background:linear-gradient(135deg,#fde68a,#f2c94c,#f59e0b)}
+.adv-eq{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:12px}
+.adv-eq h4{margin:0;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.adv-row{display:grid;gap:6px}
+.adv-row>span{font-size:.78rem;font-weight:600;color:var(--muted)}
+.adv-os{display:flex;flex-wrap:wrap;gap:6px}
+.adv-o{padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--panel-2);color:var(--ink);font-size:.8rem;font-weight:600}
+.adv-o.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);box-shadow:0 0 0 2px var(--focus)}
+.adv-o:disabled{opacity:.5;cursor:default}
+.adv-info{margin:0;font-size:.78rem;color:var(--muted)}
+.adv-title{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:2px 10px;border-radius:99px;font-size:.72rem;font-weight:700;letter-spacing:.03em;color:#3a2a00;background:linear-gradient(135deg,#fde68a,#f2c94c);box-shadow:0 1px 4px rgba(201,154,22,.35)}
+.adv-title i{font-style:normal;color:#b8860b}
+.adv-modal{text-align:center}
+.adv-modal .kicker{margin:0 0 4px}
+.adv-gift{font-size:3.4rem;line-height:1;margin:0 0 6px;animation:advPop .55s cubic-bezier(.2,1.4,.4,1)}
+.adv-modal .adv-bd{color:var(--ink);font-weight:600;font-size:.9rem;margin:0 0 6px}
+.adv-honor{border-color:#d9a920;background:radial-gradient(120% 120% at 0% 0%,rgba(242,201,76,.2),transparent 60%),var(--panel)}
+.adv-hon-l{display:grid;gap:10px}
+.adv-hon{display:flex;align-items:center;gap:12px}
+.adv-hon-t{flex:1;min-width:0;display:grid;gap:4px;justify-items:start}
+.adv-star{font-size:1.5rem}
+/* cadres de photo */
+.avatar.fr{overflow:visible!important;position:relative}
+.avatar.fr img{border-radius:inherit}
+.avatar.fr::before,.avatar.fr::after{content:"";position:absolute;width:max(18px,34%);aspect-ratio:1;background-size:contain;background-repeat:no-repeat;pointer-events:none;z-index:2}
+.avatar.fr::before{left:-14%;top:-14%}
+.avatar.fr::after{right:-14%;bottom:-14%}
+.avatar.fr-holly{box-shadow:0 0 0 3px #1f7a3a,0 0 0 5px #2fa24f!important;border-color:#1f7a3a!important}
+.avatar.fr-holly::before,.avatar.fr-holly::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 13C8 13 3 11 2 6c5 0 9 2 10 7z' fill='%232fa24f'/%3E%3Cpath d='M12 13c4 0 9-2 10-7-5 0-9 2-10 7z' fill='%231f7a3a'/%3E%3Ccircle cx='10.5' cy='15.5' r='3.2' fill='%23d3243a'/%3E%3Ccircle cx='15' cy='16' r='3' fill='%23e0384c'/%3E%3Ccircle cx='12.6' cy='19.2' r='2.8' fill='%23b81c30'/%3E%3C/svg%3E")}
+.avatar.fr-holly::after{transform:scaleX(-1)}
+.avatar.fr-stars{box-shadow:0 0 0 2px #f7c948,0 0 0 4px #b8860b,0 0 12px rgba(247,201,72,.6)!important;border-color:#f7c948!important}
+.avatar.fr-stars::before,.avatar.fr-stars::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.2L12 17.9 5.6 21.5 7 14.3 1.7 9.3l7.2-.9z' fill='%23f7c948' stroke='%23b8860b' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.avatar.fr-stars::before{left:auto;right:-14%;top:-14%}
+.avatar.fr-stars::after{right:auto;left:-14%;bottom:-14%}
+.avatar.fr-snow{box-shadow:0 0 0 2px #fff,0 0 0 4px #8fcbf5,0 0 10px rgba(143,203,245,.7)!important;border-color:#fff!important}
+.avatar.fr-snow::before,.avatar.fr-snow::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg stroke='%235fb4ea' stroke-width='2.4' stroke-linecap='round' fill='none'%3E%3Cpath d='M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7'/%3E%3Cpath d='M9.5 3.8L12 6l2.5-2.2M9.5 20.2L12 18l2.5 2.2'/%3E%3C/g%3E%3C/svg%3E")}
+/* bonnet de Père Noël sur la carte de service */
+.hatw{position:relative;display:inline-block;margin-top:6px}
+.hatw .santa{position:absolute;left:-12px;top:-26px;width:66px;height:58px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 56'%3E%3Cpath d='M9 40C10 19 26 6 47 9c-2 6 1 12 5 16 3 4 5 9 5 15z' fill='%23d3243a'/%3E%3Cpath d='M9 40C10 19 26 6 47 9c-14 4-24 14-27 31z' fill='%23b81c30' opacity='.55'/%3E%3Crect x='4' y='37' width='56' height='12' rx='6' fill='%23fff'/%3E%3Ccircle cx='49' cy='9' r='7' fill='%23fff'/%3E%3C/svg%3E") no-repeat center/contain;transform:rotate(-14deg);pointer-events:none;z-index:3;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.idcard.has-hat .id-top{margin-bottom:26px}
+/* thèmes de brigade de l’avent */
+:root[data-brigade="aurore"]{--br:#5eead4;--brL:#0d9488;--brInk:#001a16;--navyD:#120b2b;--navyD2:#1a1040;--bgD:#0a0719;--panD:#140f33;--pan2D:#0f0a28;--lineD:#2a2160;--line2D:#201a4d;--hovD:#1d1648}
+:root[data-brigade="givre"]{--br:#9ad7ff;--brL:#2b78b8;--brInk:#00121f;--navyD:#08141f;--navyD2:#0d1f30;--bgD:#060e16;--panD:#0d1a27;--pan2D:#09131d;--lineD:#1d3447;--line2D:#152738;--hovD:#132a3d}
+</style>
+
 <style id="fest-admin-css">
 .fest-row{display:grid;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
 .fest-row:first-of-type{border-top:0}
@@ -1309,7 +1384,7 @@ const isArmyGrade=g=>typeof ARMY_GRADES!=='undefined'&&ARMY_GRADES.includes(g);
 /* interface Armée (vert) ou Police (bleu) : choix dans Paramètres, sinon selon le grade */
 const uiArmy=()=>{ const p=store('rp_branch'); return p==='army'||(p!=='police'&&!!S.me&&isArmyGrade(S.me.grade)); };
 function applyBranch(){ const r=document.documentElement; if(S.me&&uiArmy()) r.setAttribute('data-branch','army'); else r.removeAttribute('data-branch');
-  const bg=S.me&&!uiArmy()&&S.me.brigade; if(bg&&['bac','crs','moto'].includes(bg)) r.setAttribute('data-brigade',bg); else r.removeAttribute('data-brigade'); }
+  const bg=S.me&&!uiArmy()&&S.me.brigade; if(bg&&brigOk(S.me,bg)) r.setAttribute('data-brigade',bg); else r.removeAttribute('data-brigade'); }
 
 const GRADE_GROUPS=[
  ['I. Direction générale',['[DIR] Directeur général','[CSG] Commissaire général','[CSD] Commissaire divisionnaire','[CSP] Commissaire de police','[ECS] Élève commissaire']],
@@ -1538,7 +1613,7 @@ function localDb(){
 
 /* ---------- photo de profil et identité ---------- */
 function avatarEl(a,cls){
-  const c='avatar'+(cls?' '+cls:'');
+  const fr=advFrame(a), c='avatar'+(cls?' '+cls:'')+(fr?' fr fr-'+fr:'');
   if(a&&a.photo) return h('span',{class:c},h('img',{src:a.photo,alt:''}));
   return h('span',{class:c},(String((a&&a.name)||'?').trim()[0]||'?').toUpperCase());
 }
@@ -1773,7 +1848,7 @@ function askSignature(manual){
   const typedBox=h('div',{class:'sig-typed',hidden:true},h('label',{for:'sig-txt'},'Texte'),txt,styles);
   /* encre + onglets */
   const inks=h('div',{class:'sig-inks',role:'group','aria-label':'Couleur d’encre'});
-  function drawInks(){ inks.replaceChildren(h('span',{class:'sig-il'},'Encre'),...SIG_INKS.map(([c,l])=>h('button',{type:'button',class:'sig-ink'+(c===ink?' on':''),style:'--ic:'+c,title:l,'aria-label':l,'aria-pressed':String(c===ink),onclick:()=>{ ink=c; if(ctx) ctx.strokeStyle=c; drawInks(); drawStyles(); }}))); }
+  function drawInks(){ inks.replaceChildren(h('span',{class:'sig-il'},'Encre'),...sigInks().map(([c,l])=>h('button',{type:'button',class:'sig-ink'+(c===ink?' on':''),style:'--ic:'+c,title:l,'aria-label':l,'aria-pressed':String(c===ink),onclick:()=>{ ink=c; if(ctx) ctx.strokeStyle=c; drawInks(); drawStyles(); }}))); }
   const tabs=h('div',{class:'sig-tabs',role:'group','aria-label':'Mode'});
   const clearB=h('button',{class:'btn ghost',type:'button',onclick:()=>{ fit(); msg.textContent=''; }},'Effacer');
   function drawTabs(){ tabs.replaceChildren(...[['draw','Dessiner'],['type','Taper']].map(([v,l])=>h('button',{type:'button',class:mode===v?'on':'','aria-pressed':String(mode===v),onclick:()=>setMode(v)},l))); }
@@ -1818,14 +1893,14 @@ async function saveBrigade(v){
   S.me={...S.me,...upd}; applyBranch();
 }
 function brigadePanel(){
-  const me=S.me, msg=h('p',{class:'msg',role:'alert'}), cur=me.brigade||'';
+  const me=S.me, msg=h('p',{class:'msg',role:'alert'}), cur=brigOk(me,me.brigade)?(me.brigade||''):'';
   const pick=async v=>{ msg.textContent=''; try{ await saveBrigade(v); app(); }catch(e){ msg.textContent=errText(e); } };
   const opt=(id,label,desc,c)=>h('button',{type:'button',class:'brig-o'+(cur===id?' on':''),style:'--bc:'+c,'aria-pressed':String(cur===id),onclick:()=>pick(id)},
     h('i',{}),h('b',{},label),h('small',{},desc));
   return h('section',{class:'panel'},
     h('h2',{class:'admin-h'},'Brigade'),
     h('p',{class:'set-note'},'Choisis ta brigade : les couleurs du site (menu, boutons, accents) prennent celles de ta brigade. Le thème Armée garde la priorité sur les comptes militaires.'),
-    h('div',{class:'brig'},opt('','Aucune','Bleu Police par défaut','#2f63e6'),...BRIGADES.map(b=>opt(b.id,b.label,b.desc,b.c))),
+    h('div',{class:'brig'},opt('','Aucune','Bleu Police par défaut','#2f63e6'),...brigList(me).map(b=>opt(b.id,b.label,b.desc,b.c))),
     msg);
 }
 
@@ -1901,10 +1976,10 @@ function identityView(){
   const flat=GRADE_GROUPS.flatMap(([,l])=>l);
   const rank=g=>{ const i=flat.indexOf(g); return i<0?999:i; };
   const row=(k,v)=>h('div',{},h('dt',{},k),h('dd',{},v));
-  const card=a=>h('article',{class:'idcard','aria-label':'Identité de '+a.name},
+  const card=a=>h('article',{class:'idcard'+(advHat(a)?' has-hat':''),'aria-label':'Identité de '+a.name},
     h('div',{class:'id-top'},h('span',{},(branchOf(a.grade)&&branchOf(a.grade).id==='ARM'?'Armée':'Police')+' · Carte de service'),a.role==='admin'?h('span',{class:'role'},'Admin'):null),
-    h('div',{class:'id-body'},avatarEl(a,'xl'),
-      h('div',{class:'id-info'},h('h3',{},a.name),gradeBadge(a.grade),
+    h('div',{class:'id-body'},advHat(a)?h('span',{class:'hatw'},avatarEl(a,'xl'),h('span',{class:'santa','aria-hidden':'true'})):avatarEl(a,'xl'),
+      h('div',{class:'id-info'},h('h3',{},a.name),advTitleEl(a),gradeBadge(a.grade),
         h('dl',{class:'id-rows'},
           row('Matricule',a.matricule||'—'),
           row('Identifiant',a.login||a.id),
@@ -1954,14 +2029,20 @@ const TIER_SVG={
  order:'<circle cx="12" cy="12" r="9.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="'+starP(12,12.3,6.4)+'"/>'};
 function tierIco(k,sz){ const e=document.createElement('span'); e.className='tier-ico'; e.setAttribute('aria-hidden','true'); e.innerHTML='<svg viewBox="0 0 24 24" width="'+(sz||34)+'" height="'+(sz||34)+'" fill="currentColor">'+TIER_SVG[k]+'</svg>'; return e; }
 function rewardsPanel(mine){
-  const by={}; mine.forEach(({sec})=>{ by[sec.id]=(by[sec.id]||0)+(PTS[sec.id]||1); });
-  const total=Object.values(by).reduce((a,b)=>a+b,0);
+  const wins=advWindows(S.me), x2=d=>d&&wins.some(([s,e])=>d.createdAt>=s&&d.createdAt<e);
+  const by={}; let dblGain=0; mine.forEach(({sec,d})=>{ const p=PTS[sec.id]||1, m=x2(d)?2:1; by[sec.id]=(by[sec.id]||0)+p*m; if(m===2) dblGain+=p; });
+  const bonus=advBonus(S.me);
+  const total=Object.values(by).reduce((a,b)=>a+b,0)+bonus;
   let idx=0; TIERS.forEach((t,k)=>{ if(total>=t.pts) idx=k; });
   const cur=TIERS[idx], nxt=TIERS[idx+1];
   const pct=nxt?Math.max(2,Math.round((total-cur.pts)/(nxt.pts-cur.pts)*100)):100;
   const tiles=TIERS.map((t,k)=>h('div',{class:'tier'+(k===idx?' cur':'')+(k>idx?' lock':''),style:'--tc:'+t.c,title:t.n+' · '+(t.pts?t.pts+' pts':'départ')},
     k===idx?h('span',{class:'tier-you'},'TOI'):null,tierIco(t.ic),h('b',{},t.n),h('small',{},t.pts?t.pts+' pts':'Départ')));
   const chips=SECTIONS.filter(sec=>by[sec.id]).map(sec=>h('span',{class:'rw-chip'},sec.label+' ',h('b',{},'+'+by[sec.id])));
+  if(bonus) chips.push(h('span',{class:'rw-chip'},'Calendrier de l’avent ',h('b',{},'+'+bonus)));
+  if(dblGain) chips.push(h('span',{class:'rw-chip'},'⚡ Double points ',h('b',{},'+'+dblGain)));
+  const act=wins.filter(([s,e])=>Date.now()>=s&&Date.now()<e);
+  if(act.length) chips.unshift(h('span',{class:'rw-chip'},'⚡ Double points jusqu’au ',h('b',{},fmt(Math.max(...act.map(x=>x[1]))))));
   return h('section',{class:'panel rw'},
     h('div',{class:'blk-h'},h('h3',{},'Récompenses'),h('span',{class:'pill info'},total+' pts')),
     h('div',{class:'rw-cur',style:'--tc:'+cur.c},tierIco(cur.ic,44),
@@ -1973,6 +2054,226 @@ function rewardsPanel(mine){
     chips.length?h('div',{class:'rw-chips'},chips):null,
     h('p',{class:'set-note rw-note'},'Chaque fiche créée rapporte des points : PV 5 · Garde à vue 8 · Avis de recherche 6 · Casier 5 · Véhicule 4 · Amende 3 · Événement 2 · Note 1.'));
 }
+/* ---------- calendrier de l’avent ---------- */
+/* Données : compte.adv = { '2026':{rw:{'1':{k,…,t}}}, sel:{title,frame,hat} } — une récompense par case ouverte, jamais modifiable ensuite. */
+const ADV_N=24, ADV_BADGE=10, ADV_H=864e5, ADV_THEME_DAYS=3;
+const ADV_COS={
+  ink_gold:{t:'sig',n:'Encre dorée',c:'#c9971c'},
+  ink_silver:{t:'sig',n:'Encre argentée',c:'#9aa6b5'},
+  ink_red:{t:'sig',n:'Encre rouge Noël',c:'#c8102e'},
+  fr_holly:{t:'frame',n:'Cadre couronne de houx',k:'holly'},
+  fr_stars:{t:'frame',n:'Cadre étoiles',k:'stars'},
+  fr_snow:{t:'frame',n:'Cadre neige',k:'snow'},
+  th_aurore:{t:'theme',n:'Thème de brigade Aurore',id:'aurore'},
+  th_givre:{t:'theme',n:'Thème de brigade Givre',id:'givre'},
+  hat:{t:'hat',n:'Bonnet de Père Noël'}};
+const ADV_TITLES={reveillon:'Agent du réveillon',sentinelle:'Sentinelle de Noël'};
+const ADV_FR={holly:'Houx',stars:'Étoiles',snow:'Neige'};
+const ADV_BRIG=[
+  {id:'aurore',label:'Aurore',desc:'Édition avent · vert et violet',c:'#5eead4'},
+  {id:'givre',label:'Givre',desc:'Édition avent · bleu glacé',c:'#9ad7ff'}];
+const advAll=a=>{ const x=a&&a.adv; return x&&typeof x==='object'?x:{}; };
+function advEach(a,fn){
+  const all=advAll(a);
+  Object.keys(all).forEach(y=>{ const v=all[y]; if(y==='sel'||!v||!v.rw) return;
+    Object.keys(v.rw).forEach(d=>{ const r=v.rw[d]; if(r&&r.k) fn(r,+d,y); }); });
+}
+const advRw=(a,y)=>{ const v=advAll(a)[String(y)]; return v&&v.rw?v.rw:{}; };
+const advDone=(a,y)=>{ const rw=advRw(a,y); let n=0; for(let i=1;i<=ADV_N;i++) if(rw[i]) n++; return n; };
+function advOwned(a){
+  const o={cos:new Set(),title:new Set()};
+  advEach(a,r=>{ if(r.k==='cos') o.cos.add(r.id); else if(r.k==='title') o.title.add(r.id); });
+  return o;
+}
+const advBonus=a=>{ let n=0; advEach(a,r=>{ if(r.k==='pts') n+=(+r.v)||0; }); return n; };
+const advWindows=a=>{ const w=[]; advEach(a,r=>{ if(r.k==='dbl'&&r.t) w.push([r.t,r.t+ADV_H]); }); return w; };
+const advHonored=a=>{ let ok=false; advEach(a,r=>{ if(r.k==='honor'&&r.t&&Date.now()<r.t+ADV_H) ok=true; }); return ok; };
+function advThemeEnd(a,id){
+  let e=0; advEach(a,r=>{ const c=r.k==='cos'&&ADV_COS[r.id]; if(c&&c.id===id&&r.t) e=Math.max(e,r.t+ADV_THEME_DAYS*ADV_H); });
+  return e;
+}
+const advThemeOk=(a,id)=>advThemeEnd(a,id)>Date.now();
+const brigOk=(a,id)=>['bac','crs','moto'].includes(id)||(ADV_BRIG.some(b=>b.id===id)&&advThemeOk(a,id));
+const brigList=a=>[...BRIGADES,...ADV_BRIG.filter(b=>advThemeOk(a,b.id))];
+const advSel=(a,k)=>{ const s=advAll(a).sel; return (s&&s[k])||null; };
+function advFrame(a){ const f=advSel(a,'frame'); return f&&advOwned(a).cos.has('fr_'+f)?f:null; }
+const advHat=a=>!!advSel(a,'hat')&&advOwned(a).cos.has('hat');
+function advTitleName(a){ const t=advSel(a,'title'); return t&&ADV_TITLES[t]&&advOwned(a).title.has(t)?ADV_TITLES[t]:null; }
+function advTitleEl(a){ const t=advTitleName(a); return t?h('span',{class:'adv-title'},h('i',{'aria-hidden':'true'},'✦'),t):null; }
+const sigInks=()=>{
+  const own=advOwned(S.me).cos;
+  return [...SIG_INKS,...Object.keys(ADV_COS).filter(k=>ADV_COS[k].t==='sig'&&own.has(k)).map(k=>[ADV_COS[k].c,ADV_COS[k].n])];
+};
+/* aléa fixé par agent + année + case : chaque agent a ses propres récompenses, impossibles à « relancer » */
+function advRng(seed){
+  let h1=1779033703^seed.length;
+  for(let i=0;i<seed.length;i++){ h1=Math.imul(h1^seed.charCodeAt(i),3432918353); h1=h1<<13|h1>>>19; }
+  h1=Math.imul(h1^h1>>>16,2246822507); h1=Math.imul(h1^h1>>>13,3266489909);
+  let a=(h1^h1>>>16)>>>0;
+  return ()=>{ a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
+}
+/* cosmétique 8 % (déjà possédés exclus), titre 4 %, honneur 10 %, double points 10 %, points 68 % ; le 25 : chance de cosmétique ×10 */
+function advRoll(a,y,d){
+  const rnd=advRng(String(a.id)+'|'+y+'|'+d), own=advOwned(a);
+  const cosFree=Object.keys(ADV_COS).filter(k=>!own.cos.has(k)), titFree=Object.keys(ADV_TITLES).filter(k=>!own.title.has(k));
+  const w={cos:cosFree.length?8:0,title:titFree.length?4:0,honor:10,dbl:10,pts:68};
+  const sum=w.cos+w.title+w.honor+w.dbl+w.pts;
+  let pCos=w.cos/sum; if(d===25) pCos=Math.min(1,pCos*10);
+  const rest=['title','honor','dbl','pts'], rs=rest.reduce((s,k)=>s+w[k],0);
+  const probs=[['cos',pCos],...rest.map(k=>[k,(1-pCos)*w[k]/rs])];
+  let x=rnd(), cat='pts';
+  for(const [k,p] of probs){ if(x<p){ cat=k; break; } x-=p; }
+  const pick=l=>l[Math.min(l.length-1,Math.floor(rnd()*l.length))];
+  if(cat==='cos') return {k:'cos',id:pick(cosFree)};
+  if(cat==='title') return {k:'title',id:pick(titFree)};
+  if(cat==='honor') return {k:'honor'};
+  if(cat==='dbl') return {k:'dbl'};
+  const z=rnd(); return {k:'pts',v:z<.56?5:z<.88?10:25};
+}
+/* case ouvrable le jour J, ou le lendemain (rattrapage) ; hors décembre tout est verrouillé */
+function advToday(){ const n=new Date(); return {y:n.getFullYear(),d:n.getMonth()===11?n.getDate():0}; }
+function advState(n){
+  const t=advToday(), r=advRw(S.me,t.y)[n];
+  return r?'open':t.d===n?'ready':t.d===n+1?'catch':t.d<n?'lock':'miss';
+}
+async function advOpen(n){
+  const me=S.me, y=new Date().getFullYear(), cur=advAll(me), rw=advRw(me,y);
+  if(rw[n]) return rw[n];
+  const r={...advRoll(me,y,n),t:Date.now()};
+  const sel={...(cur.sel||{})};
+  if(r.k==='title'&&!sel.title) sel.title=r.id;
+  if(r.k==='cos'){ const c=ADV_COS[r.id]; if(c.t==='frame'&&!sel.frame) sel.frame=c.k; if(c.t==='hat') sel.hat=1; }
+  const next={...cur,[y]:{...(cur[y]||{}),rw:{...rw,[n]:r}},sel};
+  await S.db.doc('accounts/'+me.id).update({adv:next});
+  S.me={...S.me,adv:next};
+  return r;
+}
+async function advSetSel(k,v){
+  const cur=advAll(S.me), sel={...(cur.sel||{})};
+  if(v==null||v===false) delete sel[k]; else sel[k]=v;
+  const next={...cur,sel};
+  await S.db.doc('accounts/'+S.me.id).update({adv:next});
+  S.me={...S.me,adv:next}; advRefresh();
+}
+function advRefresh(){ const y=window.scrollY; app(); window.scrollTo(0,y); }
+function advDesc(r){
+  if(r.k==='pts') return {ico:'⭐',t:'+'+r.v+' points',s:'Ajoutés à ton total de récompenses : ton rang peut grimper.'};
+  if(r.k==='dbl') return {ico:'⚡',t:'Double points pendant 24 h',s:'Chaque fiche créée jusqu’au '+fmt(r.t+ADV_H)+' rapporte le double.'};
+  if(r.k==='honor') return {ico:'🌟',t:'Mis à l’honneur du jour',s:'Tu apparais en vedette sur l’accueil pendant 24 h.'};
+  if(r.k==='title') return {ico:'🎖️',t:ADV_TITLES[r.id]||'Titre',s:'Titre affiché sous ton nom. Tu peux le changer dans le calendrier.'};
+  const c=ADV_COS[r.id]||{t:'',n:'Cosmétique'};
+  if(c.t==='sig') return {ico:'🖋️',t:c.n,s:'Disponible parmi les encres, dans Paramètres › Signature.'};
+  if(c.t==='frame') return {ico:'🖼️',t:c.n,s:'Il entoure ta photo de profil. Change-le dans le calendrier.'};
+  if(c.t==='theme') return {ico:c.id==='givre'?'❄️':'🌌',t:c.n,s:'Utilisable '+ADV_THEME_DAYS+' jours : active-le dans le calendrier ou dans Paramètres › Brigade.'};
+  return {ico:'🎅',t:c.n,s:'Il coiffe ta photo sur ta carte d’identité de service.'};
+}
+function advReveal(n,r){
+  if(document.querySelector('.modal-adv')) return;
+  const d=advDesc(r), full=advDone(S.me,advToday().y)===ADV_BADGE&&Date.now()-r.t<6e4;
+  const box=h('div',{class:'modal adv-modal',role:'dialog','aria-modal':'true','aria-labelledby':'adv-t'});
+  const bg=h('div',{class:'modal-bg modal-adv'},box);
+  const onKey=e=>{ if(e.key==='Escape') close(); };
+  function close(){ bg.remove(); document.removeEventListener('keydown',onKey); }
+  box.append(
+    h('div',{class:'adv-gift','aria-hidden':'true'},d.ico),
+    h('p',{class:'kicker'},n===25?'Case de Noël':'Case n° '+n),
+    h('h2',{id:'adv-t'},d.t),
+    h('p',{},d.s),
+    n<=ADV_N?h('p',{class:'adv-bd'},'🏅 Badge n° '+n+' dans ta collection'):null,
+    full&&n<=ADV_N?h('p',{class:'adv-bd'},'🏆 Badge spécial « Collectionneur de Noël » débloqué (10 cases ouvertes) !'):null,
+    h('div',{class:'btns'},h('button',{class:'btn',type:'button',onclick:close},'Super !')));
+  bg.addEventListener('click',e=>{ if(e.target===bg) close(); });
+  document.body.append(bg); document.addEventListener('keydown',onKey);
+}
+let advBusy=false;
+function advEquip(me,say){
+  const own=advOwned(me), rows=[];
+  const run=async fn=>{ try{ await fn(); }catch(e){ say(errText(e),true); } };
+  const opt=(on,label,fn)=>h('button',{type:'button',class:'adv-o'+(on?' on':''),'aria-pressed':String(on),onclick:()=>run(fn)},label);
+  const row=(label,...kids)=>h('div',{class:'adv-row'},h('span',{},label),...kids);
+  if(own.title.size){
+    const cur=advTitleName(me), id=advSel(me,'title');
+    rows.push(row('Titre sous ton nom',h('div',{class:'adv-os'},
+      opt(!cur,'Aucun',()=>advSetSel('title',null)),
+      ...Object.keys(ADV_TITLES).filter(k=>own.title.has(k)).map(k=>opt(cur&&id===k,ADV_TITLES[k],()=>advSetSel('title',k))))));
+  }
+  const frs=Object.keys(ADV_COS).filter(k=>ADV_COS[k].t==='frame'&&own.cos.has(k));
+  if(frs.length){
+    const cur=advFrame(me);
+    rows.push(row('Cadre de photo',h('div',{class:'adv-os'},
+      opt(!cur,'Aucun',()=>advSetSel('frame',null)),
+      ...frs.map(k=>opt(cur===ADV_COS[k].k,ADV_FR[ADV_COS[k].k],()=>advSetSel('frame',ADV_COS[k].k))))));
+  }
+  if(own.cos.has('hat')){
+    const on=advHat(me);
+    rows.push(row('Carte d’identité de service',h('div',{class:'adv-os'},opt(on,'🎅 Bonnet de Père Noël',()=>advSetSel('hat',on?null:1)))));
+  }
+  const inks=Object.keys(ADV_COS).filter(k=>ADV_COS[k].t==='sig'&&own.cos.has(k));
+  if(inks.length) rows.push(row('Signature',h('p',{class:'adv-info'},inks.map(k=>ADV_COS[k].n).join(' · ')+' : à choisir dans Paramètres › Signature.')));
+  const ths=ADV_BRIG.filter(b=>advThemeEnd(me,b.id));
+  if(ths.length) rows.push(row('Thème de brigade',h('div',{class:'adv-os'},...ths.map(b=>{
+    const ok=advThemeOk(me,b.id), on=ok&&me.brigade===b.id;
+    return h('button',{type:'button',class:'adv-o'+(on?' on':''),disabled:!ok,'aria-pressed':String(on),
+      onclick:()=>run(async()=>{ await saveBrigade(on?'':b.id); advRefresh(); })},
+      b.label+(ok?' · jusqu’au '+fmt(advThemeEnd(me,b.id)):' · expiré'));
+  }))));
+  const bonus=advBonus(me), dw=advWindows(me).filter(([,e])=>e>Date.now());
+  if(bonus||dw.length) rows.push(row('Points',h('p',{class:'adv-info'},[
+    bonus?'Bonus du calendrier : +'+bonus+' pts':null,
+    dw.length?'⚡ Double points actifs jusqu’au '+fmt(Math.max(...dw.map(x=>x[1]))):null].filter(Boolean).join(' · '))));
+  return rows.length?h('div',{class:'adv-eq'},h('h4',{},'Mes récompenses'),...rows):null;
+}
+function adventPanel(){
+  if(!S.me||!festAvail('noel')) return null;
+  const me=S.me, td=advToday(), rw=advRw(me,td.y), done=advDone(me,td.y);
+  const msg=h('p',{class:'adv-msg',role:'status'},S.advMsg||'');
+  const say=(t,err)=>{ S.advMsg=t||''; msg.textContent=S.advMsg; msg.classList.toggle('err',!!err); };
+  const click=async n=>{
+    const st=advState(n), r=advRw(S.me,advToday().y)[n];
+    if(st==='open') return advReveal(n,r);
+    if(st==='lock') return say(n===25?'La case de Noël s’ouvre le 25 décembre.':'La case '+n+' s’ouvre le '+n+' décembre.');
+    if(st==='miss') return say('Trop tard : une case manquée se rattrape seulement le lendemain.');
+    if(advBusy) return;
+    advBusy=true; say('Ouverture…');
+    try{ const nr=await advOpen(n); say(''); advRefresh(); advReveal(n,nr); }
+    catch(e){ say(errText(e),true); }
+    advBusy=false;
+  };
+  const LAB={open:'ouverte',ready:'à ouvrir',catch:'à rattraper',lock:'verrouillée',miss:'manquée'};
+  const cell=n=>{
+    const s=advState(n), r=rw[n];
+    const em=s==='open'?advDesc(r).ico:s==='lock'?'🔒':s==='miss'?'✕':'🎁';
+    const lab=s==='ready'?'Ouvrir':s==='catch'?'Rattrapage':'';
+    return h('button',{type:'button',class:'adv-c '+s,'aria-label':'Case '+n+' : '+LAB[s],onclick:()=>click(n)},
+      h('span',{class:'adv-n'},String(n)),h('span',{class:'adv-i','aria-hidden':'true'},em),lab?h('small',{},lab):null);
+  };
+  const xs=advState(25), xr=rw[25];
+  const xtxt=xs==='open'?advDesc(xr).t:xs==='ready'?'À ouvrir : 10× plus de chances d’obtenir un cosmétique !':xs==='catch'?'Dernier jour de rattrapage : 10× plus de chances de cosmétique !':xs==='miss'?'Case manquée':'10× plus de chances d’obtenir un cosmétique';
+  const xm=h('button',{type:'button',class:'adv-xm '+xs,'aria-label':'Case de Noël : '+LAB[xs],onclick:()=>click(25)},
+    h('span',{class:'adv-i','aria-hidden':'true'},xs==='open'?advDesc(xr).ico:xs==='lock'?'🔒':xs==='miss'?'✕':'🎄'),
+    h('span',{},h('b',{},'Case de Noël · 25 décembre'),h('small',{},xtxt)));
+  const badges=h('div',{class:'adv-bs',role:'list','aria-label':'Badges de collection'},
+    ...Array.from({length:ADV_N},(_,i)=>h('span',{class:'adv-b'+(rw[i+1]?' on':''),role:'listitem',title:'Badge n° '+(i+1)+(rw[i+1]?' · obtenu':' · à débloquer')},String(i+1))),
+    h('span',{class:'adv-b sp'+(done>=ADV_BADGE?' on':''),role:'listitem',title:'Badge spécial : '+ADV_BADGE+' cases ouvertes'},(done>=ADV_BADGE?'🏆 ':'🔒 ')+'Collectionneur de Noël · '+Math.min(done,ADV_BADGE)+'/'+ADV_BADGE));
+  return h('section',{class:'panel adv','aria-label':'Calendrier de l’avent'},
+    h('div',{class:'blk-h'},h('h3',{},'🎄 Calendrier de l’avent'),h('span',{class:'pill info'},done+'/'+ADV_N)),
+    h('p',{class:'set-note'},'Ouvre une case par jour. Case manquée ? Rattrape-la le lendemain. Chaque case te donne une récompense unique et un badge de collection.'),
+    h('div',{class:'adv-grid'},Array.from({length:ADV_N},(_,i)=>cell(i+1))),
+    xm,msg,
+    h('div',{class:'adv-col'},h('span',{class:'adv-cl'},'Collection de badges'),badges),
+    advEquip(me,say));
+}
+/* accueil : agents mis à l’honneur (24 h après l’ouverture de la case) */
+function honorBlock(){
+  const list=S.accounts.filter(advHonored); if(!list.length) return null;
+  return h('section',{class:'panel adv-honor'},
+    h('div',{class:'blk-h'},h('h3',{},'Mis à l’honneur du jour')),
+    h('div',{class:'adv-hon-l'},list.map(a=>h('div',{class:'adv-hon'},
+      avatarEl(a,'big'),
+      h('div',{class:'adv-hon-t'},h('b',{},a.name),advTitleEl(a),gradeBadge(a.grade)),
+      h('span',{class:'adv-star','aria-hidden':'true'},'🌟')))));
+}
+
 function renderProfile(){
   if(!profEl) return;
   const me=S.me, f=S.profFilter||'all';
@@ -1986,6 +2287,7 @@ function renderProfile(){
     avatarEl(me,'xl'),
     h('div',{class:'prof-id'},
       h('h2',{},me.name),
+      advTitleEl(me),
       gradeBadge(me.grade),
       h('p',{class:'prof-sub'},[me.matricule?'Matricule '+me.matricule:null,me.role==='admin'?'Administrateur':'Agent'].filter(Boolean).join(' · '))),
     h('div',{class:'prof-total'},h('b',{},String(mine.length)),h('span',{},mine.length>1?'actions':'action')));
@@ -2015,6 +2317,7 @@ function renderProfile(){
       h('p',{class:'set-note'},'Touche une action pour ouvrir sa rubrique.'),
       stats,
       shown.length?h('div',{class:'acts'},shown.map(row)):h('div',{class:'empty'},ico('id'),h('p',{},'Aucune action enregistrée pour le moment.'))));
+  const ap=adventPanel(); if(ap) profEl.prepend(ap);
 }
 
 /* ---------- retour en haut ---------- */
@@ -2222,7 +2525,7 @@ function app(){
       h('button',{class:'d-min',type:'button','aria-label':'Réduire le menu',title:'Réduire / agrandir',onclick:()=>{ const m=!document.body.classList.contains('side-min'); document.body.classList.toggle('side-min',m); store('sidemin',m?'1':'0'); }},ico('up',16))),
     h('div',{class:'d-card'},
       h('button',{class:'av-btn',type:'button','aria-label':'Ouvrir mon profil',title:'Mon profil',onclick:()=>{ toggleMenu(false); goTo('profile'); }},avatarEl(me),h('i',{class:'dot','aria-hidden':'true'})),
-      h('div',{class:'d-id'},h('b',{},me.name),gradeBadge(me.grade)),
+      h('div',{class:'d-id'},h('b',{},me.name),advTitleEl(me),gradeBadge(me.grade)),
       me.role==='admin'?adminBadge(true):null,
       h('button',{class:'x','aria-label':'Fermer le menu',onclick:()=>toggleMenu(false)},'×')),
     h('div',{class:'d-scroll'},
@@ -2297,6 +2600,7 @@ function renderHome(){
     h('p',{class:'hello'},S.me.grade),
     S.dataErr?h('p',{class:'msg',role:'alert'},S.dataErr):null,
     annoncesBlock(),
+    honorBlock(),
     h('div',{class:'stats'},
       stat(String(reports.length),'procès-verbaux','reports','reports'),
       stat(fmtEUR0.format(due),'amendes à régler','fines','fines'),
@@ -3050,7 +3354,7 @@ function settingsView(){
     {id:'code',g:0,icon:'gav',c:'#facc15',t:'Code secret',m:()=>'sécurité',body:()=>[codeSection()]},
     {id:'branch',g:1,icon:'home',c:'#4ade80',t:'Interface',m:()=>brLbl,body:()=>[sec_branch()]},
     {id:'theme',g:1,icon:'settings',c:'#94a3b8',t:'Apparence',m:()=>thLbl,body:()=>[sec_theme()]},
-    {id:'brigade',g:1,icon:'admin',c:'#f59e0b',t:'Brigade',m:()=>{ const b=BRIGADES.find(x=>x.id===me.brigade); return b?b.label:'Aucune'; },body:()=>[brigadePanel()]},
+    {id:'brigade',g:1,icon:'admin',c:'#f59e0b',t:'Brigade',m:()=>{ const b=brigList(me).find(x=>x.id===me.brigade); return b?b.label:'Aucune'; },body:()=>[brigadePanel()]},
     ...(festAvail('noel')?[{id:'noel',g:1,icon:'calendar',c:'#fb7185',t:'Mode Noël 🎄',m:()=>noelOn()?'activé':'désactivé',body:()=>[sec_noel()]}]:[]),
     ...(festAvail('ny')?[{id:'ny',g:1,icon:'calendar',c:'#fbbf24',t:'Mode Nouvel An 🎆',m:()=>nyOn()?'activé':'désactivé',body:()=>[sec_ny()]}]:[])];
   const go=id=>{ S.setSec=id; app(); window.scrollTo({top:0}); };
