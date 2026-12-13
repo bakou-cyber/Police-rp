@@ -1142,6 +1142,23 @@ button.adm-row:hover::before{opacity:1}
 :root[data-brigade="crs"]{--br:#fbbf24;--brL:#b45309;--brInk:#1a1200;--navyD:#050c26;--navyD2:#0a1538;--bgD:#04091a;--panD:#0a1230;--pan2D:#070d24;--lineD:#1a2650;--line2D:#131c3e;--hovD:#111b40}
 :root[data-brigade="moto"]{--br:#fb923c;--brL:#c2410c;--brInk:#1a0d00;--navyD:#140c05;--navyD2:#1d1208;--bgD:#0c0a08;--panD:#16120e;--pan2D:#100d0a;--lineD:#33281d;--line2D:#271e15;--hovD:#241b12}
 </style>
+<style id="mc-css">
+.mc{display:grid;gap:12px;margin-bottom:16px}
+.mc-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mc-t{flex:1 1 180px;min-width:0}
+.mc-t h3{font-size:1.1rem;text-transform:capitalize}
+.mc-t small{display:block;color:var(--muted);margin-top:2px}
+.mc-nav{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--line);background:var(--panel-2);color:var(--ink);border-radius:10px;font-size:1.3rem;line-height:1;padding:0}
+.mc-nav:disabled{opacity:.35;cursor:default}
+.mc-chips{display:flex;flex-wrap:wrap;gap:8px}
+.mc-chip{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;font-weight:600;padding:3px 10px;border-radius:99px;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.mc-list{display:grid;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.mc-row{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line-2)}
+.mc-row:last-child{border-bottom:0}
+.mc-row i{width:4px;align-self:stretch;border-radius:3px;background:var(--c);flex:none}
+.mc-tm{font:600 .78rem var(--mono);color:var(--muted);width:42px;flex:none}
+.mc-tx{display:grid;min-width:0}.mc-tx b{font-weight:600;overflow-wrap:anywhere}.mc-tx small{color:var(--muted);font-size:.74rem}
+</style>
 <div id="root"></div>
 
 <script>
@@ -1390,7 +1407,7 @@ const SECTIONS=[
    {k:'texte',label:'Note',type:'textarea',req:1}],
    summary:l=>`${l.length} note${l.length>1?'s':''}`},
  {id:'journal',icon:'journal',label:'Main courante',one:'entrée',nw:'Nouvelle entrée',cr:'Ajouter à la main courante',md:'Modifier l’entrée',
-   head:d=>(d.heure&&String(d.heure).length>10?String(d.heure).slice(11,16)+' · ':'')+(d.objet||''),fields:[
+   head:d=>d.auto?(d.objet||''):(d.heure&&String(d.heure).length>10?String(d.heure).slice(11,16)+' · ':'')+(d.objet||''),fields:[
    {k:'objet',label:'Événement',req:1,ph:'ex. Patrouille, Intervention…',list:['Prise de service','Fin de service','Patrouille','Intervention','Contrôle routier','Interpellation','Appel radio','Incident','Transport','Autre']},
    {k:'heure',label:'Date et heure',type:'datetime-local',def:'now',req:1,show:v=>fmt(v)},
    {k:'lieu',label:'Lieu'},
@@ -1685,7 +1702,7 @@ function tutoStart(manual){
 }
 
 /* ---------- signature : demandée à la première connexion, affichée en petit sous chaque fiche ---------- */
-const sigOf=d=>{ const a=S.accounts.find(x=>x.id===(d&&d.author)); return a&&a.signature?{src:a.signature,name:a.name}:null; };
+const sigOf=d=>{ if(d&&d.auto) return null; const a=S.accounts.find(x=>x.id===(d&&d.author)); return a&&a.signature?{src:a.signature,name:a.name}:null; };
 function sigLine(d){
   const s=sigOf(d); if(!s) return null;
   return h('div',{class:'sigline'},h('span',{class:'sig-cap'},'Signature · '+s.name),h('img',{class:'sigimg',src:s.src,alt:'Signature de '+s.name}));
@@ -1960,7 +1977,7 @@ function renderProfile(){
   if(!profEl) return;
   const me=S.me, f=S.profFilter||'all';
   const mine=[];
-  SECTIONS.forEach(sec=>(S.data[sec.id]||[]).forEach(d=>{ if(d.author===me.id) mine.push({sec,d}); }));
+  SECTIONS.forEach(sec=>(S.data[sec.id]||[]).forEach(d=>{ if(d.author===me.id&&!d.auto) mine.push({sec,d}); }));
   mine.sort((a,b)=>(b.d.createdAt||0)-(a.d.createdAt||0));
   const count=id=>mine.filter(x=>x.sec.id===id).length;
   const shown=f==='all'?mine:mine.filter(x=>x.sec.id===f);
@@ -2046,15 +2063,15 @@ function route(){
 function startData(){
   if(unsubs.length) return;
   unsubs=SECTIONS.map(s=>S.db.collection(s.id).orderBy('createdAt','desc').limit(500).onSnapshot(snap=>{
-    const rows=snap.docs.map(x=>({id:x.id,...x.data()})); if(s.id==='notes') splitNotes(rows); else S.data[s.id]=rows;
-    S.dataErr=''; updateBell(); if(S.tab===s.id||S.tab==='home'||S.tab==='admin'||S.tab==='profile'||(s.id==='notes'&&EXTRA.includes(S.tab))) renderList();
+    (S.got=S.got||new Set()).add(s.id); const rows=snap.docs.map(x=>({id:x.id,...x.data()})); if(s.id==='notes') splitNotes(rows); else S.data[s.id]=rows;
+    S.dataErr=''; updateBell(); setTimeout(mcAuto,2500); if(S.tab==='journal'&&s.id!=='journal') fillJournalPanel(); if(S.tab===s.id||S.tab==='home'||S.tab==='admin'||S.tab==='profile'||(s.id==='notes'&&EXTRA.includes(S.tab))) renderList();
   },e=>{ S.dataErr=errText(e); renderList(); }));
 }
 function logout(){
   logAction('Compte','Déconnexion'); document.documentElement.removeAttribute('data-branch'); document.documentElement.removeAttribute('data-brigade');
   closeNotif(); S.pingId=null;
   unsubs.forEach(u=>u()); unsubs=[]; SECTIONS.forEach(s=>S.data[s.id]=[]); ['formation','mails','annonces','logs'].forEach(k=>S.data[k]=[]);
-  S.me=null; S.formOpen=false; S.editing=null; S.tab='home'; store('rp_session',null); route();
+  S.got=null; mcDone.clear(); S.me=null; S.formOpen=false; S.editing=null; S.tab='home'; store('rp_session',null); route();
 }
 
 /* ---------- écrans de connexion ---------- */
@@ -2303,7 +2320,7 @@ function sectionView(sec){
   const btn=h('button',{class:'btn',onclick:()=>{S.formOpen=!S.formOpen;S.editing=null;app();}},S.formOpen&&!S.editing?null:ico('plus',16),S.formOpen&&!S.editing?'Fermer':`Nouveau ${sec.one}`);
   listEl=h('div',{class:'list'}); accEl=null;
   const pdfAll=h('button',{class:'btn ghost',type:'button',title:'Exporter la liste affichée en PDF',onclick:()=>exportList(sec)},ico('pdf',16),'PDF');
-  return h('div',{},h('div',{class:'bar'},sumEl,search,pdfAll,btn),S.formOpen?formBlock(sec):null,listEl);
+  return h('div',{},h('div',{class:'bar'},sumEl,search,pdfAll,btn),S.formOpen?formBlock(sec):null,sec.id==='journal'?journalPanel():null,listEl);
 }
 function visible(sec){
   let l=S.data[sec.id]||[];
@@ -2321,6 +2338,7 @@ function renderList(){
   if(!listEl) return;
   const sec=SECTIONS.find(s=>s.id===S.tab);
   if(sec.id==='calendar') return renderCalendar(sec);
+  if(sec.id==='journal') fillJournalPanel();
   const all=S.data[sec.id]; const l=visible(sec);
   sumEl.textContent=sec.summary(sec.id==='notes'?all.filter(d=>d.visibilite!=='Privée'||d.author===S.me.id):all);
   const items=[];
@@ -3117,6 +3135,7 @@ function adminView(){
   const festMeta=()=>{ const t=k=>festCfg(k)==='on'?'activé':festCfg(k)==='off'?'désactivé':'auto'; return 'Noël '+t('noel')+' · An '+t('ny'); };
   const SEC=[
     {id:'stats',icon:'reports',c:'#38bdf8',t:'Statistiques',m:()=>'cette semaine',body:()=>[statsEl]},
+    {id:'mc',icon:'journal',c:'#22d3ee',t:'Main courante',m:()=>{ const l=(S.data.journal||[]).filter(d=>d.auto).sort((x,y)=>String(y.jour).localeCompare(String(x.jour)))[0]; return l?'dernier : '+String(l.jour).slice(5).split('-').reverse().join('/'):'envoi'; },body:()=>[mcAdminPanel()]},
     {id:'accounts',icon:'team',c:'#818cf8',t:'Comptes existants',m:()=>S.accounts.length+' comptes',body:()=>[accEl]},
     {id:'create',icon:'plus',c:'#4ade80',t:'Créer un compte',m:()=>'nouveau',body:()=>[h('section',{class:'panel'},f)]},
     {id:'fest',icon:'calendar',c:'#fb7185',t:'Modes de fête',m:festMeta,body:()=>[festAdminPanel()]},
@@ -3530,6 +3549,114 @@ function plainVal(f,v,d){
   if(f.type==='grades') return evGrades(d).map(gcode).join(', ')||'Tout le monde';
   return String(v);
 }
+/* ---------- main courante : agrégation automatique de la journée, envoi auto (admin) et envoi forcé ---------- */
+let mcEl=null, mcDay=null, mcBusy=false; const mcDone=new Set();
+const mcHM=ts=>{ const d=new Date(ts); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
+const mcWho=d=>String(d.authorName||d.author||'').replace(/ \(\[.*$/,'');
+function mcCollect(key){
+  const out=[];
+  SECTIONS.forEach(sec=>{
+    if(sec.id==='calendar') return;
+    (S.data[sec.id]||[]).forEach(d=>{
+      if(sec.id==='notes'&&d.visibilite==='Privée') return;
+      if(sec.id==='journal'&&d.auto) return;
+      const hv=sec.id==='journal'&&d.heure?+new Date(d.heure):NaN;
+      const ts=!isNaN(hv)?hv:+d.createdAt;
+      if(!ts||dk(ts)!==key) return;
+      out.push({ts,sec,d});
+    });
+  });
+  return out.sort((a,b)=>a.ts-b.ts);
+}
+const mcLine=({ts,sec,d})=>`${mcHM(ts)} · ${sec.label} · ${(sec.id==='journal'?(d.objet||'')+(d.lieu?' ('+d.lieu+')':''):sec.head(d))||'—'} · ${mcWho(d)||'?'}`;
+function mcBuild(key){
+  const items=mcCollect(key), counts={};
+  items.forEach(({sec})=>counts[sec.id]=(counts[sec.id]||0)+1);
+  const sum=Object.entries(counts).map(([id,n])=>`${SECTIONS.find(s=>s.id===id).label} ${n}`).join(' · ');
+  const texte=items.length?`Total : ${items.length} — ${sum}\n\n`+items.map(mcLine).join('\n'):'Aucune activité enregistrée ce jour-là.';
+  return {items,counts,texte:texte.slice(0,12000)};
+}
+async function mcSend(key,forced){
+  const b=mcBuild(key), now=Date.now(), label=fmtDay.format(new Date(key+'T00:00'));
+  await S.db.doc('journal/mc_'+key).set({objet:'Main courante du '+label,heure:key+'T00:00',lieu:'',texte:b.texte,auto:true,jour:key,total:b.items.length,forced:!!forced,
+    sentAt:now,sentBy:S.me.id,createdAt:now,author:S.me.id,authorName:'Système'});
+  mcDone.add(key);
+  logAction('Main courante',forced?'Envoi forcé':'Envoi automatique',`${key} · ${b.items.length} action${b.items.length>1?'s':''}`);
+  postAnnonce(`Main courante du ${label} ${forced?'envoyée par un administrateur':'envoyée'} : ${b.items.length} action${b.items.length>1?'s':''}.`,'info');
+  return b;
+}
+/* chaque jour terminé qui a de l'activité et pas encore de main courante est envoyé tout seul (par le navigateur d'un admin) */
+async function mcAuto(){
+  if(mcBusy||!S.me||S.me.role!=='admin'||!S.got||S.got.size<SECTIONS.length) return;
+  mcBusy=true;
+  try{
+    const have=new Set((S.data.journal||[]).filter(d=>d.auto).map(d=>d.jour));
+    const t=new Date(); t.setHours(0,0,0,0);
+    for(let i=1;i<=7;i++){
+      const day=new Date(t); day.setDate(day.getDate()-i); const k=dk(day);
+      if(have.has(k)||mcDone.has(k)||!mcCollect(k).length) continue;
+      await mcSend(k,false);
+    }
+  }catch(e){} finally{ mcBusy=false; }
+}
+setInterval(mcAuto,60000);
+function mcPdf(key){
+  const b=mcBuild(key), label=fmtDay.format(new Date(key+'T00:00'));
+  const html=pdfHead('MCO-'+key)+`<h1>Main courante du ${esc(label)}</h1><p class="meta">${b.items.length} action${b.items.length>1?'s':''}</p>`
+    +(b.items.length?`<table class="lst"><thead><tr><th>Heure</th><th>Rubrique</th><th>Objet</th><th>Agent</th></tr></thead><tbody>${b.items.map(it=>`<tr><td>${esc(mcHM(it.ts))}</td><td>${esc(it.sec.label)}</td><td>${esc((it.sec.id==='journal'?it.d.objet:it.sec.head(it.d))||'—')}</td><td>${esc(mcWho(it.d)||'?')}</td></tr>`).join('')}</tbody></table>`:'<p>Aucune activité enregistrée ce jour-là.</p>')
+    +pdfFoot();
+  printDoc('Main courante '+key,html);
+}
+function journalPanel(){ mcEl=h('section',{class:'panel mc'}); if(!mcDay) mcDay=dk(Date.now()); fillJournalPanel(); return mcEl; }
+function fillJournalPanel(){
+  if(!mcEl) return;
+  const key=mcDay, day=new Date(key+'T00:00'), today=dk(Date.now());
+  const b=mcBuild(key), snap=(S.data.journal||[]).find(d=>d.auto&&d.jour===key);
+  const shift=n=>{ const d=new Date(day); d.setDate(d.getDate()+n); mcDay=dk(d); fillJournalPanel(); };
+  const status=snap?`Envoyée le ${fmt(snap.sentAt)}${snap.forced?' · envoi forcé':''}`:key===today?'En cours : la journée se complète toute seule, envoi automatique après minuit.':key>today?'Journée à venir.':'Pas encore envoyée.';
+  const MAXL=40, shown=b.items.slice(-MAXL).reverse();
+  mcEl.replaceChildren(
+    h('div',{class:'mc-h'},
+      h('button',{type:'button',class:'mc-nav','aria-label':'Jour précédent',onclick:()=>shift(-1)},'‹'),
+      h('div',{class:'mc-t'},h('h3',{},key===today?'Aujourd’hui · '+fmtDay.format(day):fmtDay.format(day)),h('small',{},status)),
+      h('button',{type:'button',class:'mc-nav','aria-label':'Jour suivant',disabled:key>=today,onclick:()=>shift(1)},'›'),
+      h('button',{type:'button',class:'btn ghost sm',onclick:()=>mcPdf(key)},ico('pdf',14),'PDF')),
+    h('div',{class:'mc-chips'},
+      h('span',{class:'pill info'},b.items.length+' action'+(b.items.length>1?'s':'')),
+      ...Object.entries(b.counts).map(([id,n])=>{ const sec=SECTIONS.find(s=>s.id===id); return h('span',{class:'mc-chip',style:'--c:'+(STAT_COL[id]||'#94a3b8')},sec.label+' · '+n); })),
+    shown.length?h('div',{class:'mc-list'},shown.map(it=>h('div',{class:'mc-row',style:'--c:'+(STAT_COL[it.sec.id]||'#94a3b8')},
+      h('span',{class:'mc-tm'},mcHM(it.ts)),h('i',{}),
+      h('span',{class:'mc-tx'},h('b',{},(it.sec.id==='journal'?it.d.objet:it.sec.head(it.d))||'—'),h('small',{},it.sec.label+' · '+(mcWho(it.d)||'?')))))):h('p',{class:'set-note'},'Aucune action enregistrée ce jour-là.'),
+    b.items.length>MAXL?h('p',{class:'set-note'},`Les ${MAXL} plus récentes sont affichées. Le PDF contient les ${b.items.length} actions.`):null);
+}
+/* panneau admin : forcer l'envoi */
+function mcAdminPanel(){
+  const wrap=h('div',{});
+  let key=dk(Date.now());
+  const msg=h('p',{class:'msg',role:'alert'});
+  const inp=h('input',{type:'date',id:'mc-d',value:key,max:dk(Date.now()),'aria-label':'Jour',onchange:e=>{ key=e.target.value||key; draw(); }});
+  const info=h('p',{class:'set-note'});
+  const list=h('div',{class:'accounts'});
+  const btn=h('button',{class:'btn',type:'button',onclick:async()=>{
+    msg.className='msg'; msg.textContent='Envoi…'; btn.disabled=true;
+    try{ const b=await mcSend(key,true); msg.className='msg ok'; msg.textContent=`Main courante envoyée : ${b.items.length} action${b.items.length>1?'s':''}.`; }
+    catch(e){ msg.className='msg'; msg.textContent=errText(e); }
+    btn.disabled=false; draw();
+  }},ico('plus',16),'Forcer l’envoi');
+  function draw(){
+    const b=mcBuild(key), snap=(S.data.journal||[]).find(d=>d.auto&&d.jour===key);
+    info.textContent=`${b.items.length} action${b.items.length>1?'s':''} ce jour-là. `+(snap?`Déjà envoyée le ${fmt(snap.sentAt)} : l’envoi forcé la remplace.`:'Pas encore envoyée.');
+    const all=(S.data.journal||[]).filter(d=>d.auto).sort((x,y)=>String(y.jour).localeCompare(String(x.jour))).slice(0,10);
+    list.replaceChildren(...(all.length?all.map(d=>h('div',{class:'acc'},h('div',{class:'id'},h('b',{},d.objet||d.jour),h('small',{},`${d.total||0} action${d.total>1?'s':''} · ${d.forced?'envoi forcé':'envoi automatique'} · ${fmt(d.sentAt)}`)))):[h('p',{class:'empty-s'},'Aucune main courante envoyée pour le moment.')]));
+  }
+  draw();
+  wrap.append(
+    h('p',{class:'set-note',style:'margin:2px 0 12px'},'Chaque jour, les fiches créées (procès-verbaux, amendes, gardes à vue…) et les entrées de la main courante sont regroupées automatiquement. Un jour terminé est envoyé tout seul quand un administrateur ouvre le site. Ici, tu peux forcer l’envoi d’un jour, y compris aujourd’hui.'),
+    h('section',{class:'panel'},h('div',{class:'form'},h('div',{},h('label',{for:'mc-d'},'Jour à envoyer'),inp),h('div',{class:'actions'},btn,msg)),info),
+    h('h3',{style:'margin:18px 0 0'},'Derniers envois'),list);
+  return wrap;
+}
+
 function exportRecord(sec,d){
   const ref=`${PREFIX[sec.id]}-${new Date(d.createdAt||Date.now()).getFullYear()}-${String(d.id).slice(-4).toUpperCase()}`;
   const title=(sec.head(d)||'(sans titre)').replace(/\s+/g,' ');
@@ -3564,7 +3691,7 @@ function exportList(sec){
 const STAT_COL={casier:'#d6a46a',reports:'#38bdf8',fines:'#fb923c',gav:'#818cf8',wanted:'#fb7185',vehicles:'#f472b6',notes:'#4ade80',journal:'#22d3ee'};
 function computeStats(){
   const now=Date.now(), DAY=864e5, secs=SECTIONS.filter(x=>x.id!=='calendar'), all=[];
-  secs.forEach(x=>(S.data[x.id]||[]).forEach(d=>all.push({x,d})));
+  secs.forEach(x=>(S.data[x.id]||[]).forEach(d=>{ if(!d.auto) all.push({x,d}); }));
   const m=new Date(); m.setHours(0,0,0,0); m.setDate(m.getDate()-((m.getDay()+6)%7));
   const weeks=Array.from({length:8},(_,i)=>{ const b=new Date(m); b.setDate(b.getDate()-(7-i)*7); return {st:+b,n:0}; });
   all.forEach(({d})=>{ const t=+d.createdAt||0; let i=-1; for(let k=0;k<8;k++) if(t>=weeks[k].st) i=k; if(i>=0) weeks[i].n++; });
