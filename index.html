@@ -298,6 +298,33 @@ html:root:root .to-top{box-shadow:0 10px 26px -6px var(--glow);border:1px solid 
 }
 html:root:root *{scrollbar-width:thin}
 </style>
+<style id="usability-css">
+/* Maniabilité : cibles tactiles, confort au pouce, pas de zoom parasite */
+html{-webkit-tap-highlight-color:transparent;scroll-behavior:smooth}
+body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
+button,a,.item,.tab,.act,.stat,[role=button],summary,select{touch-action:manipulation}
+@media (pointer:coarse){
+  html:root:root :is(.btn,.tab,.pill,.chip,.act,.drawer .item,summary){min-height:44px}
+  html:root:root .burger,html:root:root .bell-btn{width:46px;height:46px}
+  html:root:root :is(input,select,textarea){font-size:16px;min-height:46px}
+  html:root:root input[type=checkbox],html:root:root input[type=radio]{width:22px;height:22px}
+  html:root:root .drawer .item{padding-block:12px}
+  html:root:root .modal-bg .btn,html:root:root .undo .btn{min-height:46px}
+  html:root:root .tabs{scroll-snap-type:x proximity}
+  html:root:root .tab{scroll-snap-align:center}
+  html:root:root .to-top{width:52px;height:52px}
+}
+html:root:root :is(.btn,.stat,.act,.tab,.item,.burger,.bell-btn):active{transform:scale(.97);transition-duration:.08s}
+html:root:root main.wrap{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 72px)}
+html:root:root .undo{bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
+html:root:root :target,html:root:root [id]{scroll-margin-top:84px}
+html:root:root .drawer{overscroll-behavior:contain;transition-timing-function:cubic-bezier(.2,.8,.2,1)}
+html:root:root .scrim{transition:opacity .25s}
+html:root:root textarea{resize:vertical;min-height:96px}
+html:root:root table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+html:root:root .menu-edge{position:fixed;left:0;top:90px;bottom:90px;width:14px;z-index:35}
+@media (min-width:900px){html:root:root .menu-edge{display:none}}
+</style>
 </head><body>
 <div class="geo" aria-hidden="true"><i class="tri" style="--x:8%;--y:12%;--s:64px;--d:26s;--dl:0s"></i><i class="sq" style="--x:22%;--y:70%;--s:44px;--d:32s;--dl:-6s"></i><i class="ring" style="--x:38%;--y:18%;--s:90px;--d:30s;--dl:-12s"></i><i class="hex" style="--x:55%;--y:62%;--s:70px;--d:36s;--dl:-3s"></i><i class="circ" style="--x:72%;--y:14%;--s:54px;--d:28s;--dl:-9s"></i><i class="dia" style="--x:88%;--y:48%;--s:48px;--d:34s;--dl:-15s"></i><i class="tri" style="--x:15%;--y:40%;--s:38px;--d:24s;--dl:-4s"></i><i class="ring" style="--x:64%;--y:86%;--s:60px;--d:38s;--dl:-20s"></i><i class="sq" style="--x:92%;--y:82%;--s:56px;--d:30s;--dl:-8s"></i><i class="circ" style="--x:30%;--y:92%;--s:34px;--d:26s;--dl:-14s"></i><i class="hex" style="--x:80%;--y:30%;--s:40px;--d:32s;--dl:-18s"></i><i class="dia" style="--x:46%;--y:44%;--s:30px;--d:28s;--dl:-2s"></i><i class="plus" style="--x:5%;--y:80%;--s:36px;--d:34s;--dl:-11s"></i><i class="plus" style="--x:60%;--y:8%;--s:30px;--d:30s;--dl:-7s"></i><i class="tri" style="--x:96%;--y:10%;--s:46px;--d:36s;--dl:-22s"></i><i class="sq" style="--x:48%;--y:96%;--s:28px;--d:26s;--dl:-5s"></i></div>
 <title>Intranet Police RP</title>
@@ -5257,6 +5284,40 @@ addEventListener('online',netState); addEventListener('offline',netState); netSt
 
 applyTheme(store('rp_theme')); applyNoel(); applyWall();
 boot();
+})();
+</script>
+<script>
+/* Gestes : glisser depuis le bord gauche ouvre le menu, glisser vers la gauche le ferme */
+(function(){
+  let sx=0, sy=0, t0=0, mode=null;
+  const drawer=()=>document.getElementById('drawer');
+  const isOpen=()=>drawer()&&drawer().classList.contains('open');
+  const click=sel=>{ const el=document.querySelector(sel); if(el) el.click(); };
+  addEventListener('touchstart',e=>{
+    if(innerWidth>=900||e.touches.length!==1) return;
+    const t=e.touches[0]; sx=t.clientX; sy=t.clientY; t0=Date.now();
+    mode=isOpen()?'close':(sx<=22?'open':null);
+  },{passive:true});
+  addEventListener('touchend',e=>{
+    if(!mode) return;
+    const t=e.changedTouches[0], dx=t.clientX-sx, dy=t.clientY-sy, fast=Date.now()-t0<600;
+    if(fast&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6){
+      if(mode==='open'&&dx>0&&!document.body.classList.contains('locked')){ click('.burger'); navigator.vibrate&&navigator.vibrate(8); }
+      if(mode==='close'&&dx<0){ click('.scrim'); }
+    }
+    mode=null;
+  },{passive:true});
+  /* Retour haptique léger sur les boutons principaux */
+  addEventListener('click',e=>{
+    if(e.target.closest&&e.target.closest('.btn,.tab,.drawer .item')&&navigator.vibrate) navigator.vibrate(6);
+  },true);
+  /* Un clic sur le lien actif du menu le referme */
+  addEventListener('click',e=>{
+    const it=e.target.closest&&e.target.closest('.drawer .item');
+    if(it&&isOpen()&&innerWidth<900) setTimeout(()=>{ if(isOpen()) click('.scrim'); },120);
+  });
+  /* Onglet actif toujours visible dans la barre d'onglets */
+  new MutationObserver(()=>{ const a=document.querySelector('.tab[aria-selected="true"],.tab.on,.tab[aria-current]'); a&&a.scrollIntoView({inline:'center',block:'nearest'}); }).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 <script>
