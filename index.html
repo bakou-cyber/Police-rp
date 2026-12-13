@@ -3420,6 +3420,7 @@ function settingsView(){
     ...(festAvail('noel')?[{id:'noel',g:1,icon:'calendar',c:'#fb7185',t:'Mode Noël 🎄',m:()=>noelOn()?'activé':'désactivé',body:()=>[sec_noel()]}]:[]),
     ...(festAvail('ny')?[{id:'ny',g:1,icon:'calendar',c:'#fbbf24',t:'Mode Nouvel An 🎆',m:()=>nyOn()?'activé':'désactivé',body:()=>[sec_ny()]}]:[])];
   SEC.push({id:'amb',g:1,icon:'radio',c:'#2dd4bf',t:'Mascotte et radio',m:()=>amb?'radio en cours':'radio coupée',body:()=>[ambPanel()]});
+  SEC.push({id:'mic',g:1,icon:'radio',c:'#34d399',t:'Micro',m:()=>'dictée vocale',body:()=>[micPanel()]});
   SEC.push({id:'push',g:1,icon:'bell',c:'#60a5fa',t:'Notifications du téléphone',m:()=>pushOn()?'activées':'désactivées',body:()=>[pushPanel()]});
   SEC.push({id:'bug',g:1,icon:'notes',c:'#fb7185',t:'Signaler un bug',m:()=>S.me.role==='admin'?kindDocs('bugs').length+' reçu(s)':'',body:()=>[bugPanel()]});
   if(isDG(me)) SEC.push({id:'gifts',g:1,icon:'calendar',c:'#f87171',t:'Récompenses de Noël 🎁',m:()=>'DG uniquement',body:()=>[giftPanel()]});
@@ -4396,6 +4397,23 @@ function netState(){
   if(!el) document.body.append(h('div',{id:'offline',role:'alert'},'Hors connexion : tes envois ne passeront pas pour le moment.'));
 }
 addEventListener('online',netState); addEventListener('offline',netState); netState();
+
+/* ---------- accès au micro (pour la dictée vocale) ---------- */
+function micPanel(){
+  const state=h('p',{class:'set-note'},'État : vérification…'), msg=h('p',{class:'msg',role:'status'});
+  const set=v=>{ state.textContent='État : '+({granted:'micro autorisé',denied:'micro bloqué',prompt:'pas encore demandé'}[v]||'inconnu'); S.micState=v; };
+  if(navigator.permissions) navigator.permissions.query({name:'microphone'}).then(p=>{ set(p.state); p.onchange=()=>set(p.state); }).catch(()=>set(S.micState));
+  else set(S.micState);
+  const ask=h('button',{type:'button',class:'btn',onclick:async()=>{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ msg.textContent='Ce navigateur ne permet pas d’utiliser le micro ici.'; return; }
+    try{ const flux=await navigator.mediaDevices.getUserMedia({audio:true}); flux.getTracks().forEach(t=>t.stop()); set('granted');
+      msg.textContent=SR?'Micro autorisé. Le bouton « Dicter » est prêt.':'Micro autorisé, mais ce navigateur ne gère pas la dictée vocale.'; }
+    catch(e){ if(e.name==='NotAllowedError'){ set('denied'); msg.textContent='Accès refusé. Touche le cadenas à côté de l’adresse du site, puis autorise le micro.'; }
+      else msg.textContent='Aucun micro utilisable n’a été trouvé, ou il est déjà occupé.'; }
+  }},'Autoriser le micro');
+  return h('section',{class:'panel'},h('h2',{class:'admin-h'},'Micro'),
+    h('p',{class:'set-note'},'Le micro sert à la dictée vocale sous les grandes zones de texte.'),state,h('div',{class:'btns'},ask),msg);
+}
 
 applyTheme(store('rp_theme')); applyNoel();
 boot();
