@@ -4926,7 +4926,10 @@ async function mcSend(key,forced){
     sentAt:now,sentBy:S.me.id,createdAt:now,author:S.me.id,authorName:'Système'});
   mcDone.add(key);
   logAction('Main courante',forced?'Envoi forcé':'Envoi automatique',`${key} · ${b.items.length} action${b.items.length>1?'s':''}`);
-  postAnnonce(`Main courante du ${label} ${forced?'envoyée par un administrateur':'envoyée'} : ${b.items.length} action${b.items.length>1?'s':''}.`,'info');
+  /* annonce signée par la mascotte, avec un identifiant fixe par jour : plusieurs admins connectés ne créent plus de doublon */
+  const texte=`Main courante du ${label} ${forced?'envoyée par un administrateur':'envoyée'} : ${b.items.length} action${b.items.length>1?'s':''}.`;
+  logAction('Annonce','Annonce publiée',texte);
+  S.db.doc('notes/ann_mc_'+key).set({kind:'annonce',texte,type:'info',createdAt:now,author:S.me.id,authorName:'Brigadier Biscuit (Mascotte)',mascot:true}).catch(()=>{});
   return b;
 }
 /* chaque jour terminé qui a de l'activité et pas encore de main courante est envoyé tout seul (par le navigateur d'un admin) */
