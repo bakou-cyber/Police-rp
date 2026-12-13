@@ -4415,6 +4415,18 @@ function micPanel(){
     h('p',{class:'set-note'},'Le micro sert à la dictée vocale sous les grandes zones de texte.'),state,h('div',{class:'btns'},ask),msg);
 }
 
+/* le navigateur affiche sa demande d’autorisation du micro au premier toucher après la connexion (une seule fois) */
+let micAsking=false;
+document.addEventListener('click',async()=>{
+  if(micAsking||!S.me||store('rp_mic_asked')||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) return;
+  micAsking=true;
+  try{
+    if(navigator.permissions){ const p=await navigator.permissions.query({name:'microphone'}).catch(()=>null); if(p&&p.state!=='prompt'){ store('rp_mic_asked','1'); return; } }
+    const flux=await navigator.mediaDevices.getUserMedia({audio:true}); flux.getTracks().forEach(t=>t.stop()); store('rp_mic_asked','1');
+  }catch(e){ if(e.name==='NotAllowedError') store('rp_mic_asked','1'); }
+  finally{ micAsking=false; }
+},true);
+
 applyTheme(store('rp_theme')); applyNoel();
 boot();
 })();
