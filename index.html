@@ -138,11 +138,20 @@ main{position:relative}
 @media (max-height:620px){.sp-tape,.sp-car{display:none}}
 /* espace citoyen */
 body.is-citizen #mascot{display:none!important}
-.cz-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding-bottom:8px}
+.cz-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding-bottom:8px}
 .cz-nav button{display:grid;justify-items:center;gap:3px;padding:7px 2px;background:none;border:1px solid transparent;border-radius:10px;color:inherit;font:600 .68rem var(--body,inherit);line-height:1.15;cursor:pointer}
 .cz-nav button[aria-current]{border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.12)}
 .cz-hero{margin:14px 0}.cz-hero em{font-style:normal;color:var(--gold)}
 .cz-sub{margin:18px 0 10px}
+/* recrutement */
+.rc-part,.rc-card{margin-bottom:14px}
+.rc-part h3,.rc-part h4{margin:0 0 10px}
+.rc-part label{display:block;margin-top:12px;font-weight:600}
+.rc-part textarea,.rc-card textarea{display:block;width:100%;margin-top:6px}
+.rc-part input[type=number]{display:block;width:110px;margin-top:6px}
+.rc-qa{white-space:pre-wrap;overflow-wrap:anywhere}.rc-qa b{display:block;font-size:.8rem;color:var(--muted)}
+.rc-card summary{display:flex;gap:10px;align-items:center;flex-wrap:wrap;cursor:pointer}
+.rc-hire{display:grid;gap:8px;margin-top:14px}
 @media print{#mascot{display:none}}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap">
@@ -1088,7 +1097,7 @@ body.is-gate .gate .form.bad .msg{background:rgba(255,90,110,.16);border:1px sol
 :root[data-theme="light"] *::-webkit-scrollbar-track{background:var(--bg)}
 :root[data-theme="light"] *::-webkit-scrollbar-thumb{background:#aeb8cc;border-color:var(--bg)}
 
-:root{--c-carte:#2d9cdb;--t-carte:#7cc8ff;--c-photos:#d98a3d;--t-photos:#ffbe7a}
+:root{--c-carte:#2d9cdb;--t-carte:#7cc8ff;--c-photos:#d98a3d;--t-photos:#ffbe7a;--c-recrut:#2f9e62;--t-recrut:#7fe0a8}
 .carte-tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .carte-vp{position:relative;overflow:hidden;height:min(72vh,640px);border:1px solid var(--line);border-radius:14px;background:#050e18;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .carte-vp.grab{cursor:grabbing}.carte-vp:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -2842,7 +2851,8 @@ async function boot(){
     if(!S.loaded){ S.loaded=true; restore(); route(); }
     else if(S.me){
       const a=findAcc(S.me.id);
-      if(!a||a.hash!==S.me.hash){ logout(); } else if(a.role==='citizen'){ S.me=a; citizenApp(); } else { const og=S.me.grade; S.me=a; if(accEl) renderAccounts(); if(og!==a.grade) app(); else if(EXTRA.includes(S.tab)) renderExtra(); }
+      if(!a||a.hash!==S.me.hash){ logout(); } else if(a.role==='citizen'){ S.me=a; citizenApp(); }
+      else if(S.me.role==='citizen'){ unsubs.forEach(u=>u()); unsubs=[]; S.me=a; S.tab='home'; route(); } else { const og=S.me.grade; S.me=a; if(accEl) renderAccounts(); if(og!==a.grade) app(); else if(EXTRA.includes(S.tab)) renderExtra(); }
     } else if(!document.querySelector('.gate [data-keep]')) route();
   },e=>{ clearTimeout(t); gate(h('div',{class:'panel'},h('h2',{},'Accès impossible'),h('p',{},errText(e)))); });
 }
@@ -2867,7 +2877,7 @@ function startData(){
 function logout(){
   logAction('Compte','Déconnexion'); document.documentElement.removeAttribute('data-branch'); document.documentElement.removeAttribute('data-brigade');
   closeNotif(); S.pingId=null;
-  unsubs.forEach(u=>u()); unsubs=[]; SECTIONS.forEach(s=>S.data[s.id]=[]); ['formation','mails','annonces','logs','bugs'].forEach(k=>S.data[k]=[]);
+  unsubs.forEach(u=>u()); unsubs=[]; SECTIONS.forEach(s=>S.data[s.id]=[]); ['formation','mails','annonces','logs','bugs','candids','photos'].forEach(k=>S.data[k]=[]);
   S.got=null; mcDone.clear(); S.me=null; S.formOpen=false; S.editing=null; S.tab='home'; store('rp_session',null); route();
 }
 
@@ -2897,19 +2907,101 @@ function signup(){
     h('button',{class:'btn ghost',type:'button',onclick:login},'Retour à la connexion')));
 }
 let czEl=null;
+
+/* ---------- recrutement Police nationale ---------- */
+const RC_MIN=75;
+const RC_PARTS=[
+  {t:'Présentation du candidat',max:10,q:['Présentez-vous brièvement.','Pourquoi souhaitez-vous rejoindre la Police nationale ?','Quelles sont les qualités indispensables d’un policier ?','Quels sont vos défauts et comment comptez-vous les améliorer ?','Pourquoi devrions-nous vous recruter plutôt qu’un autre candidat ?']},
+  {t:'Connaissances générales',max:20,q:['Que signifie BAC ?','Quelle est la différence entre la Police nationale et la Gendarmerie nationale ?','Quel est le rôle du procureur de la République ?','Qu’est-ce qu’une garde à vue ?','Quelle est la différence entre un crime, un délit et une contravention ?']},
+  {t:'Connaissances professionnelles',max:25,q:['Quelles sont les étapes d’une prise de service ?','Comment devez-vous vous comporter avec un supérieur hiérarchique ?','Quelles informations devez-vous transmettre lors d’une communication radio ?','Que doit contenir un rapport d’intervention ?','Dans quelles circonstances devez-vous rendre compte à votre supérieur ?']},
+  {t:'Mise en situation',max:30,q:['Situation 1 : vous contrôlez un individu qui refuse de coopérer et vous insulte. Comment réagissez-vous ?','Situation 2 : votre collègue utilise son autorité pour intimider un citoyen sans justification. Que faites-vous ?','Situation 3 : vous êtes seul sur une intervention et la situation devient dangereuse. Quelle est votre réaction ?','Situation 4 : un supérieur vous demande d’effectuer une action manifestement illégale. Quelle décision prenez-vous ?','Situation 5 : un individu vous accuse d’une infraction que vous n’avez pas commise. Comment gérez-vous la situation ?']},
+  {t:'Épreuve de communication RP',max:15,oral:['Une prise de service complète','Une communication radio','Une présentation lors d’un contrôle','Une transmission à un supérieur','Un compte rendu après intervention']}];
+const RC_RULE='Un candidat doit être respectueux, discipliné, sérieux et capable de justifier ses décisions. La connaissance du RP ne suffit pas : le comportement compte également.';
+const rcVerdict=n=>n>=90?['Admis avec félicitations','ok']:n>=RC_MIN?['Admis','ok']:n>=60?['À repasser','warn']:['Refusé','bad'];
+const rcOral=()=>h('ul',{},RC_PARTS[4].oral.map(x=>h('li',{},x)));
+const myCandid=()=>(S.data.candids||[]).filter(d=>d.author===S.me.id).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))[0];
+function recruitForm(){
+  const key='rp_candid_'+S.me.id;
+  let draft={}; try{ draft=JSON.parse(store(key))||{}; }catch(e){}
+  const msg=h('p',{class:'msg',role:'alert'}), areas=[];
+  const parts=RC_PARTS.map((part,i)=>h('section',{class:'panel rc-part'},
+    h('h3',{},(i+1)+'. '+part.t+' · '+part.max+' points'),
+    part.q?part.q.map((q,j)=>{
+      const id=i+'_'+j, ta=h('textarea',{id:'rc-'+id,maxlength:700,rows:3,oninput:e=>{ draft[id]=e.target.value; store(key,JSON.stringify(draft)); }});
+      ta.value=draft[id]||''; areas.push([id,ta]);
+      return h('div',{},h('label',{for:'rc-'+id},q),ta);
+    }):[h('p',{class:'set-note'},'Cette épreuve se passe à l’oral, en jeu, avec un recruteur. Prépare :'),rcOral()]));
+  const btn=h('button',{class:'btn',type:'button',onclick:async()=>{
+    const miss=areas.find(([,t])=>!t.value.trim());
+    if(miss){ msg.textContent='Il reste des questions sans réponse.'; miss[1].focus(); return; }
+    btn.disabled=true; msg.textContent='';
+    try{
+      await addDoc({kind:'candid',statut:'En attente',reponses:Object.fromEntries(areas.map(([id,t])=>[id,t.value.trim()]))});
+      store(key,null); logAction('Recrutement','Candidature envoyée',S.me.name); citizenApp(); window.scrollTo({top:0});
+    }catch(err){ btn.disabled=false; msg.textContent=errText(err); }
+  }},'Envoyer ma candidature');
+  return h('div',{class:'rc-form'},
+    h('p',{},'Durée : 30 à 45 minutes. Note minimale : '+RC_MIN+'/100.'),
+    h('p',{class:'set-note'},RC_RULE+' Tes réponses sont gardées sur cet appareil tant que tu n’as pas envoyé.'),
+    parts,msg,h('div',{class:'btns'},btn));
+}
+function recruitView(){
+  const c=myCandid();
+  if(c&&c.statut==='En attente') return h('section',{class:'panel'},h('h3',{},'Candidature envoyée'),h('p',{},'Elle attend la correction d’un recruteur.'),h('p',{class:'set-note'},'Prépare l’épreuve orale en jeu :'),rcOral());
+  if(c&&!S.rcAgain){
+    const [v,tone]=rcVerdict(+c.total||0);
+    return h('section',{class:'panel'},h('h3',{},'Résultat : '+c.total+'/100'),h('p',{},h('span',{class:'pill '+tone},v)),c.avis?h('p',{},c.avis):null,
+      (+c.total||0)<RC_MIN?h('div',{class:'btns'},h('button',{class:'btn',type:'button',onclick:()=>{ S.rcAgain=true; citizenApp(); }},'Repasser le recrutement')):h('p',{},'Un administrateur va activer ton compte d’agent.'));
+  }
+  return recruitForm();
+}
+
+/* correction : direction et administrateurs */
+const rcMarks=new Map();
+function renderRecrut(){
+  const list=(S.data.candids||[]).slice().sort((a,b)=>(a.statut==='En attente'?0:1)-(b.statut==='En attente'?0:1)||(b.createdAt||0)-(a.createdAt||0));
+  if(!list.length){ extraEl.replaceChildren(h('p',{class:'empty'},'Aucune candidature pour le moment.')); return; }
+  extraEl.replaceChildren(...list.map(d=>{
+    const who=findAcc(d.author), name=who?who.name:String(d.authorName||'?').replace(/ \([^()]*\)$/,'');
+    const m=rcMarks.get(d.id)||{n:(d.notes||[]).slice(),avis:d.avis||'',open:false}; rcMarks.set(d.id,m);
+    const done=d.statut==='Corrigée', total=h('b',{}), msg=h('p',{class:'msg',role:'status'});
+    const sum=()=>{ const full=RC_PARTS.every((p,i)=>m.n[i]!==undefined&&m.n[i]!==''); const t=RC_PARTS.reduce((a,p,i)=>a+(+m.n[i]||0),0); total.textContent='Total : '+t+'/100'+(full?' · '+rcVerdict(t)[0]:''); return full?t:null; };
+    const parts=RC_PARTS.map((part,i)=>h('div',{class:'rc-part'},
+      h('h4',{},(i+1)+'. '+part.t),
+      part.q?part.q.map((q,j)=>h('p',{class:'rc-qa'},h('b',{},q),(d.reponses||{})[i+'_'+j]||'—')):[h('p',{class:'set-note'},'Oral à faire passer en jeu :'),rcOral()],
+      h('label',{},'Note sur '+part.max,h('input',{type:'number',inputmode:'numeric',min:0,max:part.max,value:m.n[i]===undefined?'':m.n[i],oninput:e=>{ const v=e.target.value; m.n[i]=v===''?'':Math.max(0,Math.min(part.max,+v||0)); sum(); }}))));
+    const avis=h('textarea',{maxlength:500,rows:2,'aria-label':'Commentaire pour le candidat',placeholder:'Commentaire pour le candidat (facultatif)',oninput:e=>{ m.avis=e.target.value; }}); avis.value=m.avis;
+    const save=h('button',{class:'btn',type:'button',onclick:async()=>{
+      const t=sum(); if(t===null){ msg.textContent='Mets une note à chacune des 5 épreuves.'; return; }
+      save.disabled=true;
+      try{ await updDoc(d.id,{notes:m.n.map(Number),total:t,avis:m.avis.trim(),statut:'Corrigée',correcteur:S.me.name}); logAction('Recrutement','Candidature corrigée',name+' : '+t+'/100'); msg.textContent='Résultat enregistré.'; save.disabled=false; }
+      catch(err){ save.disabled=false; msg.textContent=errText(err); }
+    }},done?'Modifier la note':'Valider la note');
+    const grade=gradeSelect('rc-g-'+d.id,'grade','[E-GPX] Élève Gardien de la paix');
+    const hire=done&&(+d.total||0)>=RC_MIN&&S.me.role==='admin'&&who&&who.role==='citizen'?h('div',{class:'rc-hire'},h('label',{for:'rc-g-'+d.id},'Intégrer à la police avec le grade'),grade,
+      h('button',{class:'btn',type:'button',onclick:async e=>{ const b=e.currentTarget; b.disabled=true;
+        try{ await S.db.doc('accounts/'+who.id).update({role:'agent',grade:grade.value}); logAction('Recrutement','Citoyen intégré',name+' : '+grade.value); }
+        catch(err){ b.disabled=false; msg.textContent=errText(err); } }},'Créer son compte d’agent')):null;
+    sum();
+    const box=h('details',{class:'panel rc-card',ontoggle:e=>{ m.open=e.target.open; }},
+      h('summary',{},h('b',{},name),h('span',{class:'pill '+(done?rcVerdict(+d.total||0)[1]:'info')},done?d.total+'/100':'À corriger'),h('small',{},rel(d.createdAt))),
+      h('p',{class:'set-note'},RC_RULE),parts,avis,h('p',{},total),h('div',{class:'btns'},save,delBtn(()=>rmDoc(d.id).catch(failTxt))),msg,hire);
+    box.open=m.open; return box;
+  }));
+}
 function startCitizen(){
   if(unsubs.length) return;
   unsubs=['wanted','notes'].map(col=>S.db.collection(col).orderBy('createdAt','desc').limit(500).onSnapshot(snap=>{
     const rows=snap.docs.map(x=>({id:x.id,...x.data()}));
-    if(col==='notes') S.data.photos=rows.filter(d=>d.kind==='photo'); else S.data.wanted=rows;
+    if(col==='notes'){ S.data.photos=rows.filter(d=>d.kind==='photo'); S.data.candids=rows.filter(d=>d.kind==='candid'&&d.author===S.me.id); } else S.data.wanted=rows;
     S.dataErr=''; citizenFill();
   },e=>{ S.dataErr=errText(e); citizenFill(); }));
 }
 function citizenApp(){
-  if(!['home','wanted','photos','account'].includes(S.tab)) S.tab='home';
+  if(!['home','wanted','photos','recruit','account'].includes(S.tab)) S.tab='home';
   lockScroll(false); closeNotif();
   document.body.classList.remove('is-gate'); document.body.classList.add('is-citizen');
-  const tabs=[['home','Accueil','home'],['wanted','Avis de recherche','wanted'],['photos','Photos','camera'],['account','Mon compte','id']];
+  const tabs=[['home','Accueil','home'],['wanted','Avis de recherche','wanted'],['photos','Photos','camera'],['recruit','Recrutement','training'],['account','Mon compte','id']];
   czEl=h('div',{});
   root.replaceChildren(
     h('header',{class:'band'},h('div',{class:'wrap top'},
@@ -2933,6 +3025,12 @@ function citizenFill(){
   const err=S.dataErr?h('p',{class:'msg',role:'alert'},S.dataErr):null;
   let body;
   if(S.tab==='wanted') body=[title('Avis de recherche'),board(wanted)];
+  else if(S.tab==='recruit'){
+    /* ne pas reconstruire le formulaire pendant que le candidat écrit */
+    if(czEl.querySelector('.rc-form')&&!(myCandid()||{}).statut) return;
+    if(czEl.querySelector('.rc-form')&&S.rcAgain&&(myCandid()||{}).statut!=='En attente') return;
+    body=[title('Recrutement · Police nationale'),recruitView()];
+  }
   else if(S.tab==='photos'){ body=[title('Photos'),h('div',{class:'ext'})]; }
   else if(S.tab==='account') body=[title('Mon compte'),h('section',{class:'panel'},h('h2',{class:'admin-h'},S.me.name),h('p',{class:'set-note'},'Compte citoyen · identifiant '+(S.me.login||S.me.id)),
       h('div',{class:'btns'},h('button',{class:'btn danger',type:'button',onclick:logout},'Se déconnecter')))];
@@ -2940,7 +3038,7 @@ function citizenFill(){
     h('section',{class:'panel cz-hero'},h('h2',{},'Bonjour ',h('em',{},S.me.name)),
       h('p',{},wanted.length?wanted.length+(wanted.length>1?' personnes sont recherchées':' personne est recherchée')+' en ce moment.':'Personne n’est recherché en ce moment.'),
       h('p',{class:'set-note'},'Si tu aperçois une personne recherchée, ne l’approche pas : préviens un agent en jeu.'),
-      h('div',{class:'btns'},h('button',{class:'btn',type:'button',onclick:()=>{ S.tab='wanted'; citizenApp(); }},'Voir les avis'),h('button',{class:'btn ghost',type:'button',onclick:()=>{ S.tab='photos'; citizenApp(); }},'Voir les photos'))),
+      h('div',{class:'btns'},h('button',{class:'btn',type:'button',onclick:()=>{ S.tab='wanted'; citizenApp(); }},'Voir les avis'),h('button',{class:'btn',type:'button',onclick:()=>{ S.tab='recruit'; citizenApp(); }},'Postuler dans la police'),h('button',{class:'btn ghost',type:'button',onclick:()=>{ S.tab='photos'; citizenApp(); }},'Voir les photos'))),
     wanted.length?h('h3',{class:'cz-sub'},'Derniers avis'):null,
     wanted.length?board(wanted.slice(0,3)):null];
   czEl.replaceChildren(...[err,...body].filter(Boolean));
@@ -3094,7 +3192,7 @@ function app(){
   lockScroll(false);
   document.body.classList.remove('is-gate');
   const tabs=[{id:'carte',label:'Carte',icon:'map'},{id:'home',label:'Accueil',icon:'home'},{id:'search',label:'Recherche',icon:'search'},...SECTIONS.map(s=>({id:s.id,label:s.label,icon:s.icon}))];
-  tabs.push({id:'email',label:'E-mail',icon:'mail'},{id:'effectif',label:'Effectif',icon:'team'},{id:'radio',label:'Codes radio',icon:'radio'},{id:'photos',label:'Photos',icon:'camera'}); if(canTrain()) tabs.push({id:'formation',label:'Formation',icon:'training'});
+  tabs.push({id:'email',label:'E-mail',icon:'mail'},{id:'effectif',label:'Effectif',icon:'team'},{id:'radio',label:'Codes radio',icon:'radio'},{id:'photos',label:'Photos',icon:'camera'}); if(canTrain()) tabs.push({id:'formation',label:'Formation',icon:'training'},{id:'recrut',label:'Recrutement',icon:'team'});
   if(me.role==='admin') tabs.push({id:'admin',label:'Administration',icon:'admin',hide:true});
   tabs.push({id:'settings',label:'Paramètres',icon:'settings',side:true});
   tabs.push({id:'identity',label:'Identité',icon:'id',side:true});
@@ -3537,7 +3635,7 @@ ICONS.radio='M4 10h16v10H4z M16 3.5L8.5 10 M8 14h5 M8 17h5 M17 15.5h.01';
 ICONS.casier='M4 6h6l2 2h8v11H4z M9 14h6';
 ICONS.bell='M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z M10 21h4';
 ICONS.pdf='M12 4v11 M7 11l5 5 5-5 M5 20h14';
-const EXTRA=['email','effectif','formation','carte','photos'];
+const EXTRA=['email','effectif','formation','carte','photos','recrut'];
 const ALLG=GRADE_GROUPS.flatMap(([,l])=>l);
 const ladderOf=g=>{ const b=branchOf(g); return b?b.grades:ALLG.filter(x=>!branchOf(x)); };
 const gname=g=>String(g||'').replace(/^\[[^\]]+\]\s*/,'');
@@ -3548,7 +3646,7 @@ const whenFR=ts=>{ const x=new Date(ts); return isNaN(x)?String(ts):x.toLocaleDa
 const kindDocs=k=>S.data[k]||[];
 /* ces fiches sont rangées dans la collection « notes » (champ kind) pour rester compatibles avec le serveur */
 let cfgKey=null;
-function splitNotes(rows){ const n=[],f=[],m=[],a=[],lg=[]; let cfg=null; const ph=[]; S.data.bugs=[]; rows.forEach(d=>{ if(d.kind==='config'){ if(d.id==='config_fest') cfg=d; } else if(d.kind==='formation') f.push(d); else if(d.kind==='photo') ph.push(d); else if(d.kind==='mail') m.push(d); else if(d.kind==='annonce') a.push(d); else if(d.kind==='log') lg.push(d); else if(d.kind==='bug') (S.data.bugs=S.data.bugs||[]).push(d); else n.push(d); }); S.data.notes=n; S.data.photos=ph; S.data.formation=f; S.data.mails=m; S.data.annonces=a; S.data.logs=lg;
+function splitNotes(rows){ const n=[],f=[],m=[],a=[],lg=[]; let cfg=null; const ph=[], cd=[]; S.data.bugs=[]; rows.forEach(d=>{ if(d.kind==='config'){ if(d.id==='config_fest') cfg=d; } else if(d.kind==='formation') f.push(d); else if(d.kind==='photo') ph.push(d); else if(d.kind==='candid') cd.push(d); else if(d.kind==='mail') m.push(d); else if(d.kind==='annonce') a.push(d); else if(d.kind==='log') lg.push(d); else if(d.kind==='bug') (S.data.bugs=S.data.bugs||[]).push(d); else n.push(d); }); S.data.notes=n; S.data.photos=ph; S.data.candids=cd; S.data.formation=f; S.data.mails=m; S.data.annonces=a; S.data.logs=lg;
   const key=cfg?cfg.noel+'|'+cfg.ny:''; if(key!==cfgKey){ cfgKey=key; S.cfg=cfg; applyNoel(); if(typeof festAdminFill==='function') festAdminFill(); } }
 /* journal d'activité : réservé aux admins (onglet Administration). Limité à LOG_MAX lignes pour ne pas saturer la base. */
 const LOG_MAX=150;
@@ -3574,7 +3672,7 @@ function extraView(){
 function renderExtra(){
   if(!extraEl||!extraEl.isConnected) return;
   const a=document.activeElement; if(a&&extraEl.contains(a)&&/^(TEXTAREA|INPUT)$/.test(a.tagName)) return;
-  ({email:renderMail,effectif:renderEffectif,formation:renderFormation,carte:renderCarte,photos:renderPhotos})[S.tab]();
+  ({email:renderMail,effectif:renderEffectif,formation:renderFormation,carte:renderCarte,photos:renderPhotos,recrut:renderRecrut})[S.tab]();
   if(S.dataErr) extraEl.prepend(h('p',{class:'msg',role:'alert'},S.dataErr));
 }
 
