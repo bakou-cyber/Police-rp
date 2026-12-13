@@ -4411,7 +4411,10 @@ function micPanel(){
     catch(e){ if(e.name==='NotAllowedError'){ set('denied'); msg.textContent='Accès refusé. Touche le cadenas à côté de l’adresse du site, puis autorise le micro.'; }
       else msg.textContent='Aucun micro utilisable n’a été trouvé, ou il est déjà occupé.'; }
   }},'Autoriser le micro');
-  return h('section',{class:'panel'},h('h2',{class:'admin-h'},'Micro'),
+  const fp=document.permissionsPolicy||document.featurePolicy;
+  const serveur=fp&&!fp.allowsFeature('microphone');
+  const diag=h('p',{class:'set-note'},'Diagnostic : '+(!fp?'ce navigateur ne permet pas de vérifier les réglages du site.':serveur?'le site lui-même interdit le micro (réglage Netlify à corriger).':'le site autorise le micro, le blocage vient du téléphone ou du navigateur.'));
+  return h('section',{class:'panel'},h('h2',{class:'admin-h'},'Micro'),diag,
     h('p',{class:'set-note'},'Le micro sert à la dictée vocale sous les grandes zones de texte.'),state,h('div',{class:'btns'},ask),msg);
 }
 
