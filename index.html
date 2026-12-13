@@ -136,6 +136,13 @@ main{position:relative}
 @keyframes spT2{from{transform:translateX(110%) rotate(5deg)}to{transform:rotate(5deg)}}
 @keyframes spRoll{to{transform:translateX(-25%)}}
 @media (max-height:620px){.sp-tape,.sp-car{display:none}}
+/* espace citoyen */
+body.is-citizen #mascot{display:none!important}
+.cz-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding-bottom:8px}
+.cz-nav button{display:grid;justify-items:center;gap:3px;padding:7px 2px;background:none;border:1px solid transparent;border-radius:10px;color:inherit;font:600 .68rem var(--body,inherit);line-height:1.15;cursor:pointer}
+.cz-nav button[aria-current]{border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.12)}
+.cz-hero{margin:14px 0}.cz-hero em{font-style:normal;color:var(--gold)}
+.cz-sub{margin:18px 0 10px}
 @media print{#mascot{display:none}}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap">
@@ -2302,7 +2309,7 @@ function nameForm(a){
     if(!cur||(S.me.id!==a.id&&S.me.role!=='admin')) return;
     if(name===cur.name) return;
     if(name.length<2){ msg.textContent='Le nom doit faire au moins 2 caractères.'; return; }
-    if(S.accounts.some(x=>x.id!==a.id&&String(x.name).toLowerCase()===name.toLowerCase())){ msg.textContent='Ce nom est déjà pris.'; return; }
+    if([...S.accounts,...(S.citizens||[])].some(x=>x.id!==a.id&&String(x.name).toLowerCase()===name.toLowerCase())){ msg.textContent='Ce nom est déjà pris.'; return; }
     b.disabled=true; msg.textContent='';
     try{
       await S.db.doc('accounts/'+a.id).update({name});
@@ -2830,20 +2837,22 @@ async function boot(){
   db.collection('accounts').onSnapshot(snap=>{
     if(!S.loaded && snap.docs.length===0 && !seeding){ seeding=true; seedAdmin().catch(e=>{ clearTimeout(t); gate(h('div',{class:'panel'},h('h2',{},'Accès impossible'),h('p',{},errText(e)))); }); return; }
     clearTimeout(t);
-    S.accounts=snap.docs.map(d=>({id:d.id,...d.data()}));
+    const all=snap.docs.map(d=>({id:d.id,...d.data()}));
+    S.citizens=all.filter(a=>a.role==='citizen'); S.accounts=all.filter(a=>a.role!=='citizen');  /* les citoyens restent hors des listes d’agents */
     if(!S.loaded){ S.loaded=true; restore(); route(); }
     else if(S.me){
-      const a=S.accounts.find(x=>x.id===S.me.id);
-      if(!a||a.hash!==S.me.hash){ logout(); } else { const og=S.me.grade; S.me=a; if(accEl) renderAccounts(); if(og!==a.grade) app(); else if(EXTRA.includes(S.tab)) renderExtra(); }
+      const a=findAcc(S.me.id);
+      if(!a||a.hash!==S.me.hash){ logout(); } else if(a.role==='citizen'){ S.me=a; citizenApp(); } else { const og=S.me.grade; S.me=a; if(accEl) renderAccounts(); if(og!==a.grade) app(); else if(EXTRA.includes(S.tab)) renderExtra(); }
     } else if(!document.querySelector('.gate [data-keep]')) route();
   },e=>{ clearTimeout(t); gate(h('div',{class:'panel'},h('h2',{},'Accès impossible'),h('p',{},errText(e)))); });
 }
 function restore(){
   const raw=store('rp_session'); if(!raw) return;
-  try{ const s=JSON.parse(raw); const a=S.accounts.find(x=>x.id===s.id); if(a&&a.hash===s.hash) S.me=a; }catch(e){}
+  try{ const s=JSON.parse(raw); const a=findAcc(s.id); if(a&&a.hash===s.hash) S.me=a; }catch(e){}
 }
 function pingLogin(){ if(!S.me||S.pingId===S.me.id) return; S.pingId=S.me.id; S.db.doc('accounts/'+S.me.id).update({lastLogin:Date.now()}).catch(()=>{}); }
 function route(){
+  if(S.me&&S.me.role==='citizen'){ pingLogin(); startCitizen(); citizenApp(); splash(); return; }
   if(S.me){ pingLogin(); const first=!splashDone; startData(); app(); splash(); if(!S.me.codeAsked) setTimeout(askCode,first?3300:300); else if(!S.me.photoAsked) setTimeout(askPhoto,first?3300:300); else if(!S.me.sigAsked) setTimeout(askSignature,first?3300:300); queueTuto(first?4200:1500); }
   else if(S.accounts.length===0) setup();
   else login();
@@ -2862,8 +2871,92 @@ function logout(){
   S.got=null; mcDone.clear(); S.me=null; S.formOpen=false; S.editing=null; S.tab='home'; store('rp_session',null); route();
 }
 
+/* ---------- comptes citoyens : accueil, avis de recherche en cours et photos ----------
+   Attention : ce filtre agit dans le navigateur uniquement, comme la connexion. */
+const findAcc=id=>S.accounts.find(x=>x.id===id)||(S.citizens||[]).find(x=>x.id===id);
+function signup(){
+  const msg=h('p',{class:'msg',role:'alert'});
+  const f=h('form',{class:'form',novalidate:true,'data-keep':1,
+    onsubmit:async e=>{ e.preventDefault(); msg.textContent='';
+      const login=normId(f.login.value), name=f.nom.value.replace(/\s+/g,' ').trim(), code=f.code.value;
+      if(!IDRE.test(login)) return msg.textContent='Identifiant : 3 à 30 caractères (lettres, chiffres, point, tiret).';
+      if(name.length<2||name.length>40) return msg.textContent='Ton nom doit faire de 2 à 40 caractères.';
+      if([...S.accounts,...(S.citizens||[])].some(x=>String(x.name).toLowerCase()===name.toLowerCase())) return msg.textContent='Ce nom est déjà pris.';
+      if(code.length<4) return msg.textContent='Le mot de passe doit faire au moins 4 caractères.';
+      if(code!==f.code2.value) return msg.textContent='Les deux mots de passe sont différents.';
+      try{
+        const acc=await createAccount({login,name,grade:'Citoyen',matricule:'',code,role:'citizen',codeAsked:true});
+        S.citizens=[...(S.citizens||[]).filter(x=>x.id!==acc.id),acc];
+        await doLogin(login,code,acc);
+        logAction('Compte','Inscription citoyen',name);
+      }catch(err){ msg.textContent=err&&err.code==='exists'?'Cet identifiant est déjà pris.':errText(err); }
+    }},
+    field('Identifiant','login','text'), field('Ton nom RP ou pseudo Roblox','nom','text',{maxlength:40}), field('Mot de passe','code','password',{autocomplete:'new-password'}), field('Répète le mot de passe','code2','password',{autocomplete:'new-password'}),
+    h('button',{class:'btn',type:'submit'},'Créer mon compte'), msg);
+  gate(h('div',{class:'panel'},h('h2',{},'Compte citoyen'),h('p',{},'Pour consulter les avis de recherche et les photos.'),f,
+    h('button',{class:'btn ghost',type:'button',onclick:login},'Retour à la connexion')));
+}
+let czEl=null;
+function startCitizen(){
+  if(unsubs.length) return;
+  unsubs=['wanted','notes'].map(col=>S.db.collection(col).orderBy('createdAt','desc').limit(500).onSnapshot(snap=>{
+    const rows=snap.docs.map(x=>({id:x.id,...x.data()}));
+    if(col==='notes') S.data.photos=rows.filter(d=>d.kind==='photo'); else S.data.wanted=rows;
+    S.dataErr=''; citizenFill();
+  },e=>{ S.dataErr=errText(e); citizenFill(); }));
+}
+function citizenApp(){
+  if(!['home','wanted','photos','account'].includes(S.tab)) S.tab='home';
+  lockScroll(false); closeNotif();
+  document.body.classList.remove('is-gate'); document.body.classList.add('is-citizen');
+  const tabs=[['home','Accueil','home'],['wanted','Avis de recherche','wanted'],['photos','Photos','camera'],['account','Mon compte','id']];
+  czEl=h('div',{});
+  root.replaceChildren(
+    h('header',{class:'band'},h('div',{class:'wrap top'},
+        h('div',{class:'brand'},emblem(38),h('div',{style:'min-width:0'},h('p',{class:'rf'},'République française'),h('h1',{},'Police'),h('small',{},'Espace citoyen · jeu de rôle')))),
+      h('nav',{class:'cz-nav wrap','aria-label':'Sections'},tabs.map(([id,l,ic])=>h('button',{type:'button','aria-current':S.tab===id?'page':null,onclick:()=>{ S.tab=id; citizenApp(); window.scrollTo({top:0}); }},ico(ic,18),h('span',{},l))))),
+    h('main',{class:'wrap'},czEl),foot());
+  citizenFill();
+}
+function citizenPoster(d){
+  return h('article',{class:'rec'},
+    h('div',{class:'rec-h'},h('div',{class:'rec-id'},h('h3',{},d.nom||'(sans nom)'))),
+    (d.photos&&d.photos.length)?h('div',{class:'pics'},d.photos.map(p=>picThumb(p))):null,
+    h('dl',{class:'rows'},[['Motif',d.motif],['Dangerosité',d.danger],['Dernier lieu connu',d.lieu]].filter(x=>x[1]).map(([k,v])=>h('div',{},h('dt',{},k),h('dd',{},v)))),
+    d.signalement?h('p',{class:'long'},h('b',{},'Signalement'),d.signalement):null);
+}
+function citizenFill(){
+  if(!czEl||!czEl.isConnected||!S.me) return;
+  const wanted=(S.data.wanted||[]).filter(d=>(d.statut||'Actif')==='Actif');
+  const board=list=>h('div',{class:'list liege'},list.length?list.map(citizenPoster):h('p',{class:'empty'},'Aucun avis de recherche en cours.'));
+  const title=t=>h('h2',{class:'page-title'},t);
+  const err=S.dataErr?h('p',{class:'msg',role:'alert'},S.dataErr):null;
+  let body;
+  if(S.tab==='wanted') body=[title('Avis de recherche'),board(wanted)];
+  else if(S.tab==='photos'){ body=[title('Photos'),h('div',{class:'ext'})]; }
+  else if(S.tab==='account') body=[title('Mon compte'),h('section',{class:'panel'},h('h2',{class:'admin-h'},S.me.name),h('p',{class:'set-note'},'Compte citoyen · identifiant '+(S.me.login||S.me.id)),
+      h('div',{class:'btns'},h('button',{class:'btn danger',type:'button',onclick:logout},'Se déconnecter')))];
+  else body=[
+    h('section',{class:'panel cz-hero'},h('h2',{},'Bonjour ',h('em',{},S.me.name)),
+      h('p',{},wanted.length?wanted.length+(wanted.length>1?' personnes sont recherchées':' personne est recherchée')+' en ce moment.':'Personne n’est recherché en ce moment.'),
+      h('p',{class:'set-note'},'Si tu aperçois une personne recherchée, ne l’approche pas : préviens un agent en jeu.'),
+      h('div',{class:'btns'},h('button',{class:'btn',type:'button',onclick:()=>{ S.tab='wanted'; citizenApp(); }},'Voir les avis'),h('button',{class:'btn ghost',type:'button',onclick:()=>{ S.tab='photos'; citizenApp(); }},'Voir les photos'))),
+    wanted.length?h('h3',{class:'cz-sub'},'Derniers avis'):null,
+    wanted.length?board(wanted.slice(0,3)):null];
+  czEl.replaceChildren(...[err,...body].filter(Boolean));
+  if(S.tab==='photos'){ extraEl=czEl.querySelector('.ext'); renderPhotos(); }
+}
+function citizenRows(){
+  if(!accEl||!(S.citizens||[]).length) return;
+  accEl.querySelectorAll('.cz-row').forEach(e=>e.remove());
+  accEl.append(h('h3',{class:'cz-row'},'Citoyens ('+S.citizens.length+')'),...S.citizens.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'fr')).map(a=>
+    h('div',{class:'acc cz-row'},h('div',{class:'id'},h('b',{},a.name),h('small',{},a.login||a.id)),
+      delBtn(()=>{ logAction('Compte','Compte citoyen supprimé',a.name); S.db.doc('accounts/'+a.id).delete().catch(()=>{}); }))));
+}
+
 /* ---------- écrans de connexion ---------- */
 function gate(...kids){
+  document.body.classList.remove('is-citizen');
   lockScroll(false);
   mascotSync();
   document.body.classList.add('is-gate');
@@ -2910,14 +3003,16 @@ function login(){
     oninput:()=>{ if(f.classList.contains('bad')){ f.classList.remove('bad'); msg.textContent=''; } }},
     field('Identifiant','login','text'), field('Mot de passe','code','password'),
     h('button',{class:'btn',type:'submit'},'Se connecter'), msg);
-  gate(h('div',{class:'panel'},h('h2',{},'Intranet police'),h('p',{},'Connecte-toi avec le compte donné par ton administrateur.'),f));
+  gate(h('div',{class:'panel'},h('h2',{},'Intranet police'),h('p',{},'Connecte-toi avec ton compte.'),f,
+    h('p',{class:'set-note',style:'margin-top:16px'},'Tu n’es pas agent ?'),
+    h('button',{class:'btn ghost',type:'button',onclick:signup},'Créer un compte citoyen')));
 }
 function field(label,name,type,extra){
   const id='g-'+name; const inp=h('input',{id,name,type,autocomplete:type==='password'?'current-password':'off',autocapitalize:'none',spellcheck:'false',...(extra||{})});
   return h('div',{},h('label',{for:id},label),inp);
 }
 async function doLogin(id,code,acc){
-  const a=acc||S.accounts.find(x=>x.id===id); if(!a) return false;
+  const a=acc||findAcc(id); if(!a) return false;
   if(await sha(a.salt+code)!==a.hash) return false;
   S.me=a; store('rp_session',JSON.stringify({id:a.id,hash:a.hash})); route(); setTimeout(()=>logAction('Compte','Connexion'),600); return true;
 }
@@ -2959,8 +3054,8 @@ function splash(){
     h('div',{class:'sp-text'},
       h('div',{class:'sp-badge'},deco('sp-ring'),deco('sp-ring r2'),crest),
       h('h2',{class:'sp-title','aria-label':'Bonjour '+S.me.name},h('span',{class:'sp-hello'},'Bonjour'),h('em',{},letters)),
-      h('div',{class:'sp-grade'},gradeBadge(S.me.grade)),
-      h('p',{class:'sp-sub'},'Bon service.'),
+      S.me.role==='citizen'?null:h('div',{class:'sp-grade'},gradeBadge(S.me.grade)),
+      h('p',{class:'sp-sub'},S.me.role==='citizen'?'Bienvenue.':'Bon service.'),
       deco('sp-load',h('i',{}))),
     h('p',{class:'sp-skip'},'Touche pour passer'));
   document.body.append(el);
@@ -2991,6 +3086,8 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape') toggleMenu(false);
 function goTo(id){ if(id==='admin') S.admSec=null; if(id==='settings') S.setSec=null; S.idView=null; S.tab=id; S.formOpen=false; S.editing=null; S.filter=''; app(); window.scrollTo({top:0}); }
 const adminBadge=inMenu=>h('button',{class:'role role-btn',type:'button',title:'Ouvrir l’administration','aria-label':'Ouvrir l’administration','aria-current':S.tab==='admin'?'page':null,onclick:()=>{ if(inMenu) toggleMenu(false); goTo('admin'); }},'Admin');
 function app(){
+  if(S.me&&S.me.role==='citizen') return citizenApp();
+  document.body.classList.remove('is-citizen');
   const me=S.me; applyBranch();
   closeNotif();
   document.body.classList.toggle('side-min',store('sidemin')==='1');
@@ -4201,6 +4298,7 @@ function renderCodes(){
 function renderAccounts(){
   renderCodes(); renderStats(); if(admHomeFill) admHomeFill();
   if(!accEl) return;
+  setTimeout(citizenRows,0);
   accEl.replaceChildren(...S.accounts.slice().sort((a,b)=>a.name.localeCompare(b.name,'fr')).map(a=>{
     const code=h('input',{type:'text',placeholder:'Nouveau code','aria-label':'Nouveau code pour '+a.name,autocomplete:'off',hidden:true});
     const ok=h('button',{class:'btn sm',hidden:true,onclick:async()=>{
