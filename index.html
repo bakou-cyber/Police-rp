@@ -223,6 +223,81 @@ main.page-in{animation:pg .28s ease-out}
 .guide{border:2px solid var(--accent);border-radius:14px;background:var(--panel);padding:12px 14px;margin:0 0 14px}.guide p{margin:6px 0 10px}
 #offline{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:300;background:#b91c1c;color:#fff;text-align:center;padding:8px 12px;font-weight:600}
 </style>
+<style id="band-scroll-css">
+/* Header animé au scroll : collant, se cache en descendant, revient en remontant */
+.band{position:sticky!important;top:0;z-index:60;transition:transform .32s cubic-bezier(.2,.8,.2,1),box-shadow .25s,padding .25s;will-change:transform}
+.band .top{transition:padding .25s}
+.band .brand small{transition:opacity .2s,max-height .25s,margin .25s;max-height:2em}
+.band.band-hide{transform:translateY(-115%);box-shadow:none}
+.band.band-compact{box-shadow:0 6px 22px rgba(0,0,0,.45)}
+.band.band-compact .brand small{opacity:0;max-height:0;margin-top:0}
+:root[data-noel="1"] .band.band-compact .top,:root[data-newyear="1"] .band.band-compact .top{padding-top:22px;padding-bottom:8px}
+#garland{transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+html.band-away #garland{transform:translateY(-120%)}
+@media (prefers-reduced-motion:reduce){.band,.band .top,#garland{transition:none!important}}
+</style>
+<style id="polish-css">
+/* Couche d'esthétique globale : s'appuie sur les variables du thème (sombre, clair, Noël, branches) */
+html:root:root{--r-lg:18px;--r-md:12px;--r-sm:9px;--ease:cubic-bezier(.2,.8,.2,1);--glow:color-mix(in srgb,var(--accent) 38%,transparent);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+html:root:root body{font-feature-settings:"cv11","ss01","tnum";line-height:1.5;letter-spacing:-.005em}
+html:root:root ::selection{background:var(--glow);color:inherit}
+html:root:root h1,html:root:root h2,html:root:root h3{letter-spacing:-.02em;line-height:1.15;text-wrap:balance}
+html:root:root p{text-wrap:pretty}
+
+/* En-tête en verre dépoli */
+html:root:root .band{background:color-mix(in srgb,var(--navy) 82%,transparent);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);border-bottom:1px solid color-mix(in srgb,var(--accent) 22%,var(--line))}
+html:root:root .burger,html:root:root .bell-btn{border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.14);box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 4px 12px rgba(0,0,0,.25);transition:transform .18s var(--ease),background .2s}
+html:root:root .burger:active,html:root:root .bell-btn:active{transform:scale(.92)}
+html:root:root .bell-badge{box-shadow:0 0 0 3px var(--navy),0 4px 10px rgba(239,68,68,.5)}
+html:root:root .brand h1{font-weight:800;letter-spacing:-.03em}
+html:root:root .who .role{border-radius:999px;padding:4px 12px;letter-spacing:.08em;box-shadow:0 4px 14px rgba(0,0,0,.3),0 1px 0 rgba(255,255,255,.25) inset}
+html:root:root .av-btn .avatar{box-shadow:0 0 0 2px var(--navy),0 0 0 4px color-mix(in srgb,var(--accent) 70%,transparent),0 6px 16px rgba(0,0,0,.4)}
+
+/* Cartes : relief et profondeur */
+html:root:root :is(.panel,.stat,.act,.day,.long,.prof-total){border-radius:var(--r-lg);border:1px solid color-mix(in srgb,var(--line) 85%,#fff 6%);background-image:linear-gradient(180deg,rgba(255,255,255,.045),transparent 42%);box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 10px 28px -12px rgba(0,0,0,.55)}
+html:root:root .panel{padding:22px 22px 24px}
+html:root:root .stat{border-bottom-width:1px;overflow:hidden;transition:transform .25s var(--ease),box-shadow .25s,border-color .25s}
+html:root:root .stat::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,transparent,var(--sc,var(--accent)),transparent);opacity:.9}
+html:root:root .stat:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--sc,var(--accent)) 55%,var(--line));box-shadow:0 18px 34px -14px color-mix(in srgb,var(--sc,var(--accent)) 45%,#000)}
+html:root:root .act{transition:transform .2s var(--ease),border-color .2s,background-color .2s}
+html:root:root .act:hover{transform:translateX(3px);border-color:color-mix(in srgb,var(--sc,var(--accent)) 50%,var(--line))}
+html:root:root .act-ico{border-radius:12px;box-shadow:0 0 0 1px color-mix(in srgb,var(--sc) 30%,transparent) inset}
+
+/* Boutons */
+html:root:root .btn{border-radius:var(--r-md);font-weight:650;letter-spacing:-.01em;padding-inline:18px;box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 8px 20px -8px var(--glow);transition:transform .16s var(--ease),box-shadow .2s,filter .2s}
+html:root:root .btn:hover{transform:translateY(-1px);filter:brightness(1.06)}
+html:root:root .btn:active{transform:translateY(1px) scale(.98);box-shadow:none}
+html:root:root .btn:disabled{opacity:.5;filter:saturate(.5);transform:none}
+
+/* Champs */
+html:root:root :is(input,select,textarea):not([type=checkbox]):not([type=radio]){border-radius:var(--r-md);border:1px solid var(--line);background-color:var(--field);transition:border-color .2s,box-shadow .2s}
+html:root:root :is(input,select,textarea):not([type=checkbox]):not([type=radio]):hover{border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+html:root:root :is(input,select,textarea):focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 4px var(--glow)}
+html:root:root :is(button,a,[role=button],summary):focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:var(--r-sm)}
+html:root:root :is(.pill,.chip,.gbadge){border-radius:999px}
+html:root:root .hello{border-radius:999px;padding:6px 14px}
+
+/* Menu latéral */
+html:root:root .drawer .item{border-radius:var(--r-md);transition:background-color .2s,transform .2s var(--ease),padding .2s}
+html:root:root .drawer .item:hover{transform:translateX(3px)}
+html:root:root .drawer .item[aria-current="page"]{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 28%,transparent),transparent);box-shadow:inset 3px 0 0 var(--accent)}
+
+/* Fenêtres, notifications, bulles */
+html:root:root :is(.notif,.undo,.mc-bub){border-radius:var(--r-lg);border:1px solid color-mix(in srgb,var(--accent) 25%,var(--line));box-shadow:0 24px 60px -12px rgba(0,0,0,.7);backdrop-filter:blur(14px)}
+html:root:root .scrim,html:root:root .modal-bg{backdrop-filter:blur(6px)}
+html:root:root .to-top{box-shadow:0 10px 26px -6px var(--glow);border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line))}
+
+/* Entrée de page : un seul moment orchestré */
+@media (prefers-reduced-motion:no-preference){
+  html:root:root main.page-in .stat{animation:pl-rise .5s var(--ease) both}
+  html:root:root main.page-in .stat:nth-child(2){animation-delay:.06s}
+  html:root:root main.page-in .stat:nth-child(3){animation-delay:.12s}
+  html:root:root main.page-in .stat:nth-child(4){animation-delay:.18s}
+  html:root:root main.page-in .stat:nth-child(n+5){animation-delay:.24s}
+  @keyframes pl-rise{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+}
+html:root:root *{scrollbar-width:thin}
+</style>
 </head><body>
 <div class="geo" aria-hidden="true"><i class="tri" style="--x:8%;--y:12%;--s:64px;--d:26s;--dl:0s"></i><i class="sq" style="--x:22%;--y:70%;--s:44px;--d:32s;--dl:-6s"></i><i class="ring" style="--x:38%;--y:18%;--s:90px;--d:30s;--dl:-12s"></i><i class="hex" style="--x:55%;--y:62%;--s:70px;--d:36s;--dl:-3s"></i><i class="circ" style="--x:72%;--y:14%;--s:54px;--d:28s;--dl:-9s"></i><i class="dia" style="--x:88%;--y:48%;--s:48px;--d:34s;--dl:-15s"></i><i class="tri" style="--x:15%;--y:40%;--s:38px;--d:24s;--dl:-4s"></i><i class="ring" style="--x:64%;--y:86%;--s:60px;--d:38s;--dl:-20s"></i><i class="sq" style="--x:92%;--y:82%;--s:56px;--d:30s;--dl:-8s"></i><i class="circ" style="--x:30%;--y:92%;--s:34px;--d:26s;--dl:-14s"></i><i class="hex" style="--x:80%;--y:30%;--s:40px;--d:32s;--dl:-18s"></i><i class="dia" style="--x:46%;--y:44%;--s:30px;--d:28s;--dl:-2s"></i><i class="plus" style="--x:5%;--y:80%;--s:36px;--d:34s;--dl:-11s"></i><i class="plus" style="--x:60%;--y:8%;--s:30px;--d:30s;--dl:-7s"></i><i class="tri" style="--x:96%;--y:10%;--s:46px;--d:36s;--dl:-22s"></i><i class="sq" style="--x:48%;--y:96%;--s:28px;--d:26s;--dl:-5s"></i></div>
 <title>Intranet Police RP</title>
@@ -5182,6 +5257,27 @@ addEventListener('online',netState); addEventListener('offline',netState); netSt
 
 applyTheme(store('rp_theme')); applyNoel(); applyWall();
 boot();
+})();
+</script>
+<script>
+/* Header animé au scroll */
+(function(){
+  let last=scrollY, ticking=false;
+  function upd(){
+    ticking=false;
+    const band=document.querySelector('.band'); if(!band) return;
+    if(document.body.classList.contains('locked')) return;
+    const y=Math.max(0,scrollY), dy=y-last;
+    band.classList.toggle('band-compact',y>40);
+    if(Math.abs(dy)>=6){
+      const hide=dy>0&&y>90;
+      band.classList.toggle('band-hide',hide);
+      document.documentElement.classList.toggle('band-away',hide);
+      last=y;
+    }
+    if(y<=10){ band.classList.remove('band-hide'); document.documentElement.classList.remove('band-away'); last=y; }
+  }
+  addEventListener('scroll',()=>{ if(!ticking){ ticking=true; requestAnimationFrame(upd); } },{passive:true});
 })();
 </script>
 
