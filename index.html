@@ -3271,9 +3271,26 @@ function citizenFill(){
 function citizenRows(){
   if(!accEl||!(S.citizens||[]).length) return;
   accEl.querySelectorAll('.cz-row').forEach(e=>e.remove());
-  accEl.append(h('h3',{class:'cz-row'},'Citoyens ('+S.citizens.length+')'),...S.citizens.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'fr')).map(a=>
-    h('div',{class:'acc cz-row'},h('div',{class:'id'},h('b',{},a.name),h('small',{},(a.login||a.id)+(a.discord?' · Discord : '+a.discord:''))),
-      delBtn(()=>{ logAction('Compte','Compte citoyen supprimé',a.name); S.db.doc('accounts/'+a.id).delete().catch(()=>{}); }))));
+  accEl.append(h('h3',{class:'cz-row'},'Citoyens ('+S.citizens.length+')'),...S.citizens.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'fr')).map(a=>{
+    const gsel=gradeSelect('cg-'+a.id,'grade',GRADE_GROUPS[0][1][0]); gsel.setAttribute('aria-label','Grade à donner à '+a.name);
+    const msg=h('small',{class:'rbx-msg',role:'status'});
+    const give=h('button',{class:'btn sm',type:'button',onclick:async()=>{
+      give.disabled=true; msg.className='rbx-msg'; msg.textContent='';
+      try{ await S.db.doc('accounts/'+a.id).update({role:'agent',grade:gsel.value}); logAction('Compte','Citoyen promu',a.name+' : '+gsel.value); }
+      catch(err){ give.disabled=false; msg.className='rbx-msg bad'; msg.textContent=errText(err)||'Échec.'; }
+    }},'Donner ce grade');
+    const more=h('div',{class:'acc-more',hidden:true},
+      h('small',{class:'acc-det'},'Identifiant : '+(a.login||a.id)+(a.discord?' · Discord : '+a.discord:'')),
+      h('small',{class:'acc-det'},'Le compte devient un compte d’agent avec le grade choisi.'),
+      gsel,give,msg,
+      delBtn(()=>{ logAction('Compte','Compte citoyen supprimé',a.name); S.db.doc('accounts/'+a.id).delete().catch(()=>{}); }));
+    const box=h('div',{class:'acc cz-row'});
+    const tog=()=>{ more.hidden=!more.hidden; box.classList.toggle('open',!more.hidden); head.setAttribute('aria-expanded',String(!more.hidden)); };
+    const head=h('div',{class:'acc-head',role:'button',tabindex:'0','aria-expanded':'false',onclick:tog,onkeydown:e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); tog(); } }},
+      h('div',{class:'id'},h('b',{},a.name),h('small',{},'Citoyen')),
+      h('span',{class:'pill info'},'Citoyen'),h('span',{class:'acc-chev','aria-hidden':'true'},'›'));
+    box.append(head,more); return box;
+  }));
 }
 
 /* ---------- écrans de connexion ---------- */
