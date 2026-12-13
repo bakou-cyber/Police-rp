@@ -7,8 +7,24 @@ main{position:relative}
 .mc-btn{background:var(--panel);border:1px solid var(--line);border-radius:50%;padding:4px;cursor:pointer;line-height:0}
 .mc-bub{position:absolute;top:calc(100% + 8px);right:0;width:min(240px,75vw);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
 .mc-bub[hidden]{display:none}.mc-bub p{margin:6px 0 10px}
-.mic-row,.draft-row,.gf-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.draft-row,.gf-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
 .gf-row{justify-content:space-between;border-top:1px solid var(--line);padding-top:8px}
+/* médailles */
+.medals{list-style:none;margin:2px 0;padding:0;display:flex;flex-wrap:wrap;gap:10px}
+.medals li{display:grid;justify-items:center;gap:3px;width:64px;text-align:center;font-size:.62rem;font-weight:600;line-height:1.2}
+.medals svg{width:30px;height:40px}
+.medal-pick{display:flex;flex-wrap:wrap;gap:8px}
+.medal-pick .btn{display:inline-flex;align-items:center;gap:8px}
+.medal-pick .btn[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.medal-pick svg{width:18px;height:24px}
+/* fond d’écran */
+#wall{position:fixed;inset:0;z-index:-1;pointer-events:none;background-position:center;background-size:cover}
+#wall[data-w="ville"]{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 160'%3E%3Cpath fill='%233b5bab' fill-opacity='.38' d='M0 160V90h30V60h28v45h22V30h36v80h26V70h30v40h24V15h14V5h6v10h14v100h28V55h34v60h22V40h30v70h24V80h32v80z'/%3E%3Cpath fill='%23f2c94c' fill-opacity='.8' d='M10 100h5v6h-5zM38 72h5v6h-5zM90 45h5v6h-5zM100 70h5v6h-5zM146 85h5v6h-5zM198 35h5v6h-5zM210 60h5v6h-5zM250 70h5v6h-5zM308 55h5v6h-5zM324 80h5v6h-5zM380 95h5v6h-5z'/%3E%3C/svg%3E") bottom center/max(100%,700px) auto no-repeat,linear-gradient(180deg,transparent 40%,rgba(59,91,171,.22))}
+#wall[data-w="gyro"]{background:radial-gradient(70% 45% at 0% 0%,rgba(47,99,230,.42),transparent 70%),radial-gradient(70% 45% at 100% 100%,rgba(211,36,58,.36),transparent 70%)}
+#wall[data-w="grille"]{background-image:linear-gradient(rgba(110,140,200,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(110,140,200,.16) 1px,transparent 1px);background-size:28px 28px;background-position:0 0}
+#wall[data-w="bandes"]{background:repeating-linear-gradient(135deg,rgba(242,201,76,.11) 0 22px,transparent 22px 60px)}
+#wall[data-w="perso"]{opacity:.35}
+@media print{#wall{display:none}}
 @media print{#mascot{display:none}}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap">
@@ -2030,7 +2046,7 @@ function identityView(){
   const card=a=>h('article',{class:'idcard'+(advHat(a)?' has-hat':''),'aria-label':'Identité de '+a.name},
     h('div',{class:'id-top'},h('span',{},(branchOf(a.grade)&&branchOf(a.grade).id==='ARM'?'Armée':'Police')+' · Carte de service'),a.role==='admin'?h('span',{class:'role'},'Admin'):null),
     h('div',{class:'id-body'},advHat(a)?h('span',{class:'hatw'},avatarEl(a,'xl'),h('span',{class:'santa','aria-hidden':'true'})):avatarEl(a,'xl'),
-      h('div',{class:'id-info'},h('h3',{},a.name),advTitleEl(a),gradeBadge(a.grade),
+      h('div',{class:'id-info'},h('h3',{},a.name),advTitleEl(a),gradeBadge(a.grade),medalRow(a),
         h('dl',{class:'id-rows'},
           row('Matricule',a.matricule||'—'),
           row('Identifiant',a.login||a.id),
@@ -2041,7 +2057,9 @@ function identityView(){
   const list=S.accounts.slice().sort((x,y)=>rank(x.grade)-rank(y.grade)||String(x.name).localeCompare(String(y.name),'fr'));
   return h('div',{class:'set-wrap'},
     card(shown),
+    cardButton(shown),
     shown.id!==S.me.id?h('button',{class:'btn ghost',type:'button',onclick:()=>{ S.idView=null; app(); }},'Revenir à mon identité'):null,
+    canMedal(S.me)?medalPanel(shown):null,
     h('section',{class:'panel'},
       h('h2',{class:'admin-h'},'Agents'),
       h('p',{class:'set-note'},'Touche un agent pour voir son identité.'),
@@ -2049,6 +2067,161 @@ function identityView(){
         avatarEl(a),
         h('span',{class:'dr-t'},h('b',{},a.name+(a.id===S.me.id?' (toi)':'')),gradeBadge(a.grade)),
         h('small',{},a.matricule||'—'))))));
+}
+
+
+/* ---------- fond d’écran (enregistré sur cet appareil) ---------- */
+const WALLS=[['','Aucun'],['ville','Ville de nuit'],['gyro','Gyrophare'],['grille','Quadrillage'],['bandes','Bandes']];
+function applyWall(){
+  let w=store('rp_wall')||''; const img=store('rp_wall_img');
+  if(w==='perso'&&!img) w='';
+  let el=document.getElementById('wall');
+  if(!w){ if(el) el.remove(); return; }
+  if(!el){ el=h('div',{id:'wall','aria-hidden':'true'}); document.body.append(el); }
+  el.dataset.w=w;
+  el.style.backgroundImage=w==='perso'?'url("'+img+'")':'';
+}
+function compressWall(file){
+  return new Promise((ok,ko)=>{
+    const url=URL.createObjectURL(file), im=new Image();
+    im.onload=()=>{
+      const k=Math.min(1,1280/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement('canvas');
+      c.width=Math.round(im.naturalWidth*k); c.height=Math.round(im.naturalHeight*k);
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+      URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg',.7));
+    };
+    im.onerror=()=>{ URL.revokeObjectURL(url); ko(new Error('image')); };
+    im.src=url;
+  });
+}
+function wallPanel(){
+  const cur=store('rp_wall')||'', msg=h('p',{class:'msg',role:'status'});
+  const pick=v=>{ store('rp_wall',v||null); applyWall(); app(); };
+  const onFile=async f=>{
+    try{
+      const data=await compressWall(f); store('rp_wall_img',data);
+      if(store('rp_wall_img')!==data){ msg.textContent='Pas assez de place sur cet appareil pour garder cette image.'; return; }
+      pick('perso');
+    }catch(e){ msg.textContent='Cette image ne peut pas être lue.'; }
+  };
+  const seg=([v,l])=>h('button',{type:'button',class:'seg'+(cur===v?' on':''),'aria-pressed':String(cur===v),onclick:()=>pick(v)},l);
+  return h('section',{class:'panel'},
+    h('p',{class:'set-note'},h('b',{},'Fond d’écran'),' · enregistré sur cet appareil.'),
+    h('div',{class:'seg-group',role:'group','aria-label':'Fond d’écran',style:'grid-template-columns:repeat(2,1fr)'},
+      [...WALLS,...(store('rp_wall_img')?[['perso','Mon image']]:[])].map(seg)),
+    h('div',{class:'btns'},fileBtn('Choisir une image','ghost',onFile)),msg);
+}
+
+/* ---------- carte de service en image ---------- */
+const loadImg=src=>new Promise(ok=>{ const im=new Image(); if(/^https?:/.test(src)) im.crossOrigin='anonymous'; im.onload=()=>ok(im); im.onerror=()=>ok(null); im.src=src; });
+async function cardCanvas(a){
+  const meds=medalsOf(a), W=1080, H=meds.length?900:680;
+  const c=document.createElement('canvas'); c.width=W; c.height=H;
+  const x=c.getContext('2d'), F='Inter,system-ui,sans-serif';
+  const css=getComputedStyle(document.documentElement), v=(n,d)=>css.getPropertyValue(n).trim()||d;
+  const g=x.createLinearGradient(0,0,W*.4,H); g.addColorStop(0,v('--navy-2','#112b69')); g.addColorStop(1,v('--navy','#0a1f4d'));
+  x.fillStyle=g; x.fillRect(0,0,W,H);
+  x.strokeStyle='rgba(255,255,255,.04)'; x.lineWidth=10;
+  for(let i=-H;i<W;i+=36){ x.beginPath(); x.moveTo(i,H); x.lineTo(i+H,0); x.stroke(); }
+  const text=(t,px,py,size,weight,color,max)=>{
+    let s=size; t=String(t);
+    do{ x.font=weight+' '+s+'px '+F; s-=2; }while(max&&s>18&&x.measureText(t).width>max);
+    x.fillStyle=color; x.fillText(t,px,py,max);
+  };
+  const army=branchOf(a.grade)&&branchOf(a.grade).id==='ARM';
+  text((army?'ARMÉE':'POLICE')+' · CARTE DE SERVICE',60,85,32,700,'rgba(255,255,255,.75)',960);
+  const img=a.photo?await loadImg(a.photo):null;
+  x.save(); x.beginPath();
+  if(x.roundRect) x.roundRect(60,130,320,320,34); else x.rect(60,130,320,320);
+  x.fillStyle='rgba(255,255,255,.12)'; x.fill(); x.clip();
+  if(img){ const side=Math.min(img.width,img.height); x.drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,60,130,320,320); }
+  else { x.textAlign='center'; text((String(a.name||'?').trim()[0]||'?').toUpperCase(),220,345,160,700,'#fff'); }
+  x.restore(); x.textAlign='left';
+  text(String(a.name||'').toUpperCase(),430,190,62,800,'#fff',590);
+  text(a.grade||'—',430,250,32,600,v('--gold','#f2c94c'),590);
+  const cell=(k,val,px,py)=>{ text(k,px,py,22,600,'rgba(255,255,255,.6)'); text(val,px,py+42,34,700,'#fff',270); };
+  cell('MATRICULE',a.matricule||'—',430,320); cell('IDENTIFIANT',a.login||a.id,730,320);
+  cell('RÔLE',a.role==='admin'?'Administrateur':'Agent',430,420); cell('ROBLOX',a.roblox?'@'+a.roblox:'—',730,420);
+  if(a.createdAt) cell('MEMBRE DEPUIS',new Date(a.createdAt).toLocaleDateString('fr-FR'),60,510);
+  if(meds.length){
+    text('MÉDAILLES',60,640,22,600,'rgba(255,255,255,.6)');
+    meds.forEach((m,i)=>{
+      const cx=140+i*160;
+      x.fillStyle=m.r; x.beginPath(); x.moveTo(cx-36,670); x.lineTo(cx+36,670); x.lineTo(cx+14,750); x.lineTo(cx-14,750); x.fill();
+      x.fillStyle=m.c; x.beginPath(); x.arc(cx,760,40,0,Math.PI*2); x.fill();
+      x.beginPath();
+      for(let k=0;k<10;k++){ const t=-Math.PI/2+k*Math.PI/5, r=k%2?11:25; x.lineTo(cx+r*Math.cos(t),760+r*Math.sin(t)); }
+      x.fillStyle='#fff'; x.fill();
+      x.textAlign='center'; text(m.n,cx,840,24,600,'#fff',150); x.textAlign='left';
+    });
+  }
+  ['#1b4fd8','#fff','#d3243a'].forEach((col,i)=>{ x.fillStyle=col; x.fillRect(i*W/3,H-18,W/3,18); });
+  return c;
+}
+function cardButton(a){
+  const msg=h('p',{class:'msg',role:'status'});
+  const b=h('button',{type:'button',class:'btn',onclick:async()=>{
+    b.disabled=true; msg.textContent='';
+    try{
+      const c=await cardCanvas(a);
+      const blob=await new Promise(ok=>c.toBlob(ok,'image/png')); if(!blob) throw new Error('image');
+      const name='carte-'+String(a.login||a.id).replace(/[^\w.-]+/g,'-')+'.png';
+      const file=new File([blob],name,{type:'image/png'});
+      if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){
+        try{ await navigator.share({files:[file]}); b.disabled=false; return; }
+        catch(e){ if(e.name==='AbortError'){ b.disabled=false; return; } }
+      }
+      const url=URL.createObjectURL(blob), l=h('a',{href:url,download:name});
+      document.body.append(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(url),10000);
+      msg.textContent='Image enregistrée dans tes téléchargements.';
+    }catch(e){ msg.textContent='Impossible de créer l’image de la carte.'; }
+    b.disabled=false;
+  }},'Télécharger la carte en image');
+  return h('div',{},b,msg);
+}
+
+/* ---------- médailles : attribuées par un administrateur ou la direction ---------- */
+const MEDALS=[
+  {id:'merite',n:'Mérite',d:'Travail remarquable',c:'#f2c94c',r:'#1b4fd8'},
+  {id:'bravoure',n:'Bravoure',d:'Courage en intervention',c:'#f2c94c',r:'#d3243a'},
+  {id:'honneur',n:'Honneur',d:'Conduite exemplaire',c:'#d6dbe4',r:'#7c3aed'},
+  {id:'anciennete',n:'Ancienneté',d:'Fidélité au service',c:'#d6dbe4',r:'#15803d'},
+  {id:'formation',n:'Formation',d:'Formation réussie',c:'#cd8a4b',r:'#0ea5c6'},
+  {id:'equipe',n:'Esprit d’équipe',d:'Entraide entre agents',c:'#cd8a4b',r:'#ea580c'}];
+const canMedal=a=>!!a&&(a.role==='admin'||isDG(a));
+const medalsOf=a=>MEDALS.filter(m=>(a.medals||[]).some(x=>x.id===m.id));
+function medalIcon(m){
+  const i=h('span',{'aria-hidden':'true'});
+  i.innerHTML='<svg viewBox="0 0 30 40"><path d="M5 0h9l5 18h-8z" fill="'+m.r+'"/><path d="M25 0h-9l-5 18h8z" fill="'+m.r+'" opacity=".75"/><circle cx="15" cy="27" r="12" fill="'+m.c+'"/><circle cx="15" cy="27" r="9" fill="none" stroke="#000" stroke-opacity=".25"/><path d="M15 20.5l1.9 4 4.4.5-3.3 3 .9 4.3-3.9-2.2-3.9 2.2.9-4.3-3.3-3 4.4-.5z" fill="#fff" opacity=".9"/></svg>';
+  return i;
+}
+function medalRow(a){
+  const l=medalsOf(a); if(!l.length) return null;
+  return h('ul',{class:'medals','aria-label':'Médailles'},l.map(m=>h('li',{title:m.d},medalIcon(m),m.n)));
+}
+function medalPanel(a){
+  const msg=h('p',{class:'msg',role:'status'});
+  const toggle=async(m,b)=>{
+    const cur=S.accounts.find(x=>x.id===a.id); if(!cur) return;
+    const has=(cur.medals||[]).some(x=>x.id===m.id);
+    const next=has?cur.medals.filter(x=>x.id!==m.id):[...(cur.medals||[]),{id:m.id,at:Date.now(),by:S.me.id}];
+    b.disabled=true; msg.textContent='';
+    try{
+      await S.db.doc('accounts/'+a.id).update({medals:next});
+      logAction('Compte',has?'Médaille retirée':'Médaille attribuée',`${cur.name} : ${m.n}`);
+      S.accounts=S.accounts.map(x=>x.id===a.id?{...x,medals:next}:x);
+      if(S.me.id===a.id) S.me={...S.me,medals:next};
+      app();
+    }catch(err){ b.disabled=false; msg.textContent=errText(err); }
+  };
+  return h('section',{class:'panel'},
+    h('h2',{class:'admin-h'},'Médailles de '+a.name),
+    h('p',{class:'set-note'},'Touche une médaille pour l’attribuer ou la retirer.'),
+    h('div',{class:'medal-pick'},MEDALS.map(m=>{
+      const on=(a.medals||[]).some(x=>x.id===m.id);
+      const b=h('button',{type:'button',class:'btn ghost sm',title:m.d,'aria-pressed':String(on),onclick:()=>toggle(m,b)},medalIcon(m),m.n+(on?' ✓':''));
+      return b;
+    })),msg);
 }
 
 
@@ -2340,7 +2513,7 @@ function renderProfile(){
       h('h2',{},me.name),
       advTitleEl(me),
       gradeBadge(me.grade),
-      h('p',{class:'prof-sub'},[me.matricule?'Matricule '+me.matricule:null,me.role==='admin'?'Administrateur':'Agent'].filter(Boolean).join(' · '))),
+      h('p',{class:'prof-sub'},[me.matricule?'Matricule '+me.matricule:null,me.role==='admin'?'Administrateur':'Agent'].filter(Boolean).join(' · ')),medalRow(me)),
     h('div',{class:'prof-total'},h('b',{},String(mine.length)),h('span',{},mine.length>1?'actions':'action')));
   const stats=h('div',{class:'stats'},SECTIONS.filter(sec=>count(sec.id)>0||sec.id!=='calendar').map(sec=>
     h('button',{class:'stat'+(f===sec.id?' on':''),type:'button',style:'--sc:'+(COLORS[sec.id]||'#38bdf8'),onclick:()=>{ S.profFilter=f===sec.id?'all':sec.id; renderProfile(); }},
@@ -3415,12 +3588,11 @@ function settingsView(){
     {id:'signature',g:0,icon:'notes',c:'#a78bfa',t:'Signature',m:()=>me.signature?'Enregistrée':'Non créée',body:()=>[signatureSection()]},
     {id:'code',g:0,icon:'gav',c:'#facc15',t:'Code secret',m:()=>'sécurité',body:()=>[codeSection()]},
     {id:'branch',g:1,icon:'home',c:'#4ade80',t:'Interface',m:()=>brLbl,body:()=>[sec_branch()]},
-    {id:'theme',g:1,icon:'settings',c:'#94a3b8',t:'Apparence',m:()=>thLbl,body:()=>[sec_theme()]},
+    {id:'theme',g:1,icon:'settings',c:'#94a3b8',t:'Apparence',m:()=>thLbl,body:()=>[sec_theme(),wallPanel()]},
     {id:'brigade',g:1,icon:'admin',c:'#f59e0b',t:'Brigade',m:()=>{ const b=brigList(me).find(x=>x.id===me.brigade); return b?b.label:'Aucune'; },body:()=>[brigadePanel()]},
     ...(festAvail('noel')?[{id:'noel',g:1,icon:'calendar',c:'#fb7185',t:'Mode Noël 🎄',m:()=>noelOn()?'activé':'désactivé',body:()=>[sec_noel()]}]:[]),
     ...(festAvail('ny')?[{id:'ny',g:1,icon:'calendar',c:'#fbbf24',t:'Mode Nouvel An 🎆',m:()=>nyOn()?'activé':'désactivé',body:()=>[sec_ny()]}]:[])];
   SEC.push({id:'amb',g:1,icon:'radio',c:'#2dd4bf',t:'Mascotte et radio',m:()=>amb?'radio en cours':'radio coupée',body:()=>[ambPanel()]});
-  SEC.push({id:'mic',g:1,icon:'radio',c:'#34d399',t:'Micro',m:()=>'dictée vocale',body:()=>[micPanel()]});
   SEC.push({id:'push',g:1,icon:'bell',c:'#60a5fa',t:'Notifications du téléphone',m:()=>pushOn()?'activées':'désactivées',body:()=>[pushPanel()]});
   SEC.push({id:'bug',g:1,icon:'notes',c:'#fb7185',t:'Signaler un bug',m:()=>S.me.role==='admin'?kindDocs('bugs').length+' reçu(s)':'',body:()=>[bugPanel()]});
   if(isDG(me)) SEC.push({id:'gifts',g:1,icon:'calendar',c:'#f87171',t:'Récompenses de Noël 🎁',m:()=>'DG uniquement',body:()=>[giftPanel()]});
@@ -4137,7 +4309,7 @@ function ambStart(){
 }
 function ambStop(){ if(!amb) return; clearInterval(amb.tm); amb.ctx.close(); amb=null; }
 const MASCOT_SVG='<svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><ellipse cx="12" cy="34" rx="8" ry="15" fill="#7a4a24"/><ellipse cx="52" cy="34" rx="8" ry="15" fill="#7a4a24"/><circle cx="32" cy="37" r="21" fill="#d99a55"/><ellipse cx="32" cy="46" rx="12" ry="10" fill="#f6dfbb"/><circle cx="24" cy="33" r="3" fill="#1b1b1b"/><circle cx="40" cy="33" r="3" fill="#1b1b1b"/><ellipse cx="32" cy="41" rx="4.5" ry="3" fill="#1b1b1b"/><path d="M26 48q6 5 12 0" fill="none" stroke="#1b1b1b" stroke-width="2" stroke-linecap="round"/><path d="M13 22Q32 0 51 22Z" fill="#1e3a8a"/><rect x="12" y="20" width="40" height="5" rx="2.5" fill="#0f1f4d"/><circle cx="32" cy="15" r="3.5" fill="#f5c542"/></svg>';
-const TIPS=['Le micro sous les grandes zones de texte permet de dicter.','Tes nouvelles fiches sont gardées en brouillon sur cet appareil.','Besoin d’un code ? Regarde la page Codes radio.','Tu peux me masquer dans Paramètres › Mascotte et radio.'];
+const TIPS=['Tes nouvelles fiches sont gardées en brouillon sur cet appareil.','Besoin d’un code ? Regarde la page Codes radio.','Tu peux me masquer dans Paramètres › Mascotte et radio.'];
 let tipI=0;
 function mascotSync(){
   let box=document.getElementById('mascot');
@@ -4162,25 +4334,6 @@ function ambPanel(){
     h('label',{for:'amb-vol'},'Volume'), h('input',{id:'amb-vol',type:'range',min:'0',max:'1',step:'0.05',value:String(ambVol()),oninput:e=>{ store('rp_amb_vol',e.target.value); if(amb) amb.out.gain.value=+e.target.value; }}),
     h('h2',{class:'admin-h',style:'margin-top:18px'},'Mascotte'), seg('Mascotte',store('rp_mascot')!=='0',v=>{ store('rp_mascot',v?null:'0'); app(); }));
 }
-/* ---------- dictée vocale sur les zones de texte ---------- */
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null;
-function addMic(ta){
-  if(!SR||ta.dataset.mic) return; ta.dataset.mic='1';
-  let mine=null;
-  const info=h('small',{class:'mic-msg',role:'status'});
-  const b=h('button',{type:'button',class:'btn ghost sm',onclick:()=>{
-    if(mine){ mine.stop(); return; }
-    if(rec) rec.stop();
-    const r=new SR(); r.lang='fr-FR'; r.continuous=true; r.interimResults=false;
-    r.onresult=e=>{ if(!ta.isConnected){ r.stop(); return; } for(let i=e.resultIndex;i<e.results.length;i++) if(e.results[i].isFinal){ const t=e.results[i][0].transcript.trim(); ta.value+=(ta.value&&!/\s$/.test(ta.value)?' ':'')+t; ta.dispatchEvent(new Event('input',{bubbles:true})); } };
-    r.onerror=e=>{ info.textContent=e.error==='not-allowed'?'Micro refusé : autorise-le dans le navigateur.':'La dictée s’est arrêtée.'; };
-    r.onend=()=>{ mine=null; if(rec===r) rec=null; b.textContent='🎙️ Dicter'; };
-    try{ r.start(); mine=rec=r; info.textContent=''; b.textContent='⏹ Arrêter la dictée'; }catch(e){ info.textContent='La dictée n’a pas pu démarrer.'; }
-  }},'🎙️ Dicter');
-  ta.after(h('div',{class:'mic-row'},b,info));
-}
-new MutationObserver(()=>{ document.querySelectorAll('textarea:not([data-mic])').forEach(addMic); if(rec&&!document.querySelector('textarea')) rec.stop(); }).observe(document.body,{childList:true,subtree:true});
 /* ---------- brouillons automatiques ---------- */
 function autoDraft(form,key){
   const k='rp_draft_'+S.me.id+'_'+key;
@@ -4398,39 +4551,7 @@ function netState(){
 }
 addEventListener('online',netState); addEventListener('offline',netState); netState();
 
-/* ---------- accès au micro (pour la dictée vocale) ---------- */
-function micPanel(){
-  const state=h('p',{class:'set-note'},'État : vérification…'), msg=h('p',{class:'msg',role:'status'});
-  const set=v=>{ state.textContent='État : '+({granted:'micro autorisé',denied:'micro bloqué',prompt:'pas encore demandé'}[v]||'inconnu'); S.micState=v; };
-  if(navigator.permissions) navigator.permissions.query({name:'microphone'}).then(p=>{ set(p.state); p.onchange=()=>set(p.state); }).catch(()=>set(S.micState));
-  else set(S.micState);
-  const ask=h('button',{type:'button',class:'btn',onclick:async()=>{
-    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ msg.textContent='Ce navigateur ne permet pas d’utiliser le micro ici.'; return; }
-    try{ const flux=await navigator.mediaDevices.getUserMedia({audio:true}); flux.getTracks().forEach(t=>t.stop()); set('granted');
-      msg.textContent=SR?'Micro autorisé. Le bouton « Dicter » est prêt.':'Micro autorisé, mais ce navigateur ne gère pas la dictée vocale.'; }
-    catch(e){ if(e.name==='NotAllowedError'){ set('denied'); msg.textContent='Accès refusé. Touche le cadenas à côté de l’adresse du site, puis autorise le micro.'; }
-      else msg.textContent='Aucun micro utilisable n’a été trouvé, ou il est déjà occupé.'; }
-  }},'Autoriser le micro');
-  const fp=document.permissionsPolicy||document.featurePolicy;
-  const serveur=fp&&!fp.allowsFeature('microphone');
-  const diag=h('p',{class:'set-note'},'Diagnostic : '+(!fp?'ce navigateur ne permet pas de vérifier les réglages du site.':serveur?'le site lui-même interdit le micro (réglage Netlify à corriger).':'le site autorise le micro, le blocage vient du téléphone ou du navigateur.'));
-  return h('section',{class:'panel'},h('h2',{class:'admin-h'},'Micro'),diag,
-    h('p',{class:'set-note'},'Le micro sert à la dictée vocale sous les grandes zones de texte.'),state,h('div',{class:'btns'},ask),msg);
-}
-
-/* le navigateur affiche sa demande d’autorisation du micro au premier toucher après la connexion (une seule fois) */
-let micAsking=false;
-document.addEventListener('click',async()=>{
-  if(micAsking||!S.me||store('rp_mic_asked')||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) return;
-  micAsking=true;
-  try{
-    if(navigator.permissions){ const p=await navigator.permissions.query({name:'microphone'}).catch(()=>null); if(p&&p.state!=='prompt'){ store('rp_mic_asked','1'); return; } }
-    const flux=await navigator.mediaDevices.getUserMedia({audio:true}); flux.getTracks().forEach(t=>t.stop()); store('rp_mic_asked','1');
-  }catch(e){ if(e.name==='NotAllowedError') store('rp_mic_asked','1'); }
-  finally{ micAsking=false; }
-},true);
-
-applyTheme(store('rp_theme')); applyNoel();
+applyTheme(store('rp_theme')); applyNoel(); applyWall();
 boot();
 })();
 </script>
