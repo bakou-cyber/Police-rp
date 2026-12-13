@@ -368,6 +368,20 @@ html:root:root .acc-more[hidden]{display:none!important}
 html:root:root .acc-det{flex:1 1 100%;color:var(--muted);display:block}
 html:root:root .acc-more .btn{min-height:40px;padding:8px 14px;font-size:.85rem}
 </style>
+<style id="extras2-css">
+.qk.mdl{padding:18px;gap:12px;overflow:auto}
+.qk.mdl h3{margin:0}
+.qk.mdl :is(input,select,textarea){border:1px solid var(--line)!important;border-radius:12px!important;padding:12px!important;background:var(--field)!important;width:100%}
+.qk.mdl label{display:block;margin:6px 0 4px;font-size:.82rem;color:var(--muted)}
+.qk.mdl .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.rm-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line-2)}
+.rm-toast{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:500;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:16px;background:var(--panel);border:1px solid var(--accent);box-shadow:0 20px 50px -10px rgba(0,0,0,.7)}
+.sg{position:fixed;z-index:450;background:var(--panel);border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));border-radius:14px;box-shadow:0 18px 40px -8px rgba(0,0,0,.7);overflow:hidden;max-height:260px;overflow-y:auto}
+.sg button{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:left;border:0;background:none;padding:11px 14px;min-height:44px}
+.sg button:hover,.sg button:focus-visible{background:var(--hover)}
+.sg .pill{flex:none}
+.arch-toggle{margin-bottom:10px}
+</style>
 </head><body>
 <div class="geo" aria-hidden="true"><i class="tri" style="--x:8%;--y:12%;--s:64px;--d:26s;--dl:0s"></i><i class="sq" style="--x:22%;--y:70%;--s:44px;--d:32s;--dl:-6s"></i><i class="ring" style="--x:38%;--y:18%;--s:90px;--d:30s;--dl:-12s"></i><i class="hex" style="--x:55%;--y:62%;--s:70px;--d:36s;--dl:-3s"></i><i class="circ" style="--x:72%;--y:14%;--s:54px;--d:28s;--dl:-9s"></i><i class="dia" style="--x:88%;--y:48%;--s:48px;--d:34s;--dl:-15s"></i><i class="tri" style="--x:15%;--y:40%;--s:38px;--d:24s;--dl:-4s"></i><i class="ring" style="--x:64%;--y:86%;--s:60px;--d:38s;--dl:-20s"></i><i class="sq" style="--x:92%;--y:82%;--s:56px;--d:30s;--dl:-8s"></i><i class="circ" style="--x:30%;--y:92%;--s:34px;--d:26s;--dl:-14s"></i><i class="hex" style="--x:80%;--y:30%;--s:40px;--d:32s;--dl:-18s"></i><i class="dia" style="--x:46%;--y:44%;--s:30px;--d:28s;--dl:-2s"></i><i class="plus" style="--x:5%;--y:80%;--s:36px;--d:34s;--dl:-11s"></i><i class="plus" style="--x:60%;--y:8%;--s:30px;--d:30s;--dl:-7s"></i><i class="tri" style="--x:96%;--y:10%;--s:46px;--d:36s;--dl:-22s"></i><i class="sq" style="--x:48%;--y:96%;--s:28px;--d:26s;--dl:-5s"></i></div>
 <title>Intranet Police RP</title>
@@ -3216,17 +3230,48 @@ function renderRecrut(){
 }
 function startCitizen(){
   if(unsubs.length) return;
-  unsubs=['wanted','notes'].map(col=>S.db.collection(col).orderBy('createdAt','desc').limit(500).onSnapshot(snap=>{
+  unsubs=['wanted','notes','fines'].map(col=>S.db.collection(col).orderBy('createdAt','desc').limit(500).onSnapshot(snap=>{
     const rows=snap.docs.map(x=>({id:x.id,...x.data()}));
-    if(col==='notes'){ S.data.photos=rows.filter(d=>d.kind==='photo'); S.data.candids=rows.filter(d=>d.kind==='candid'&&d.author===S.me.id); S.data.discord=rows.filter(d=>d.kind==='discord'); } else S.data.wanted=rows;
+    if(col==='fines'){ const nm=String(S.me.name||'').trim().toLowerCase(), rb=String(S.me.roblox||'').replace(/^@/,'').toLowerCase(); S.finesErr=false; S.data.myfines=rows.filter(d=>(nm&&String(d.nom||'').trim().toLowerCase()===nm)||(rb&&String(d.roblox||'').replace(/^@/,'').toLowerCase()===rb)); citizenFill(); return; }
+    if(col==='notes'){ S.data.photos=rows.filter(d=>d.kind==='photo'); S.data.candids=rows.filter(d=>d.kind==='candid'&&d.author===S.me.id); S.data.discord=rows.filter(d=>d.kind==='discord'); S.data.contests=rows.filter(d=>d.kind==='contest'&&d.author===S.me.id); } else S.data.wanted=rows;
     S.dataErr=''; citizenFill();
-  },e=>{ S.dataErr=errText(e); citizenFill(); }));
+  },e=>{ if(col==='fines'){ S.finesErr=true; citizenFill(); return; } S.dataErr=errText(e); citizenFill(); }));
+}
+function contestView(){
+  const msg=h('p',{class:'msg',role:'status'});
+  const f=h('form',{class:'form',novalidate:true,'data-keep':1,onsubmit:async e=>{
+    e.preventDefault(); msg.className='msg'; msg.textContent='';
+    const motif=f.motif.value.trim(), raison=f.raison.value.trim(), montant=f.montant.value.trim();
+    if(motif.length<3) return msg.textContent='Indique le motif de l’amende.';
+    if(raison.length<10) return msg.textContent='Explique pourquoi tu contestes (10 caractères minimum).';
+    btn.disabled=true;
+    try{ await addDoc({kind:'contest',nom:S.me.name,motif,montant,raison,statut:'En attente'}); f.reset(); msg.className='msg ok'; msg.textContent='Contestation envoyée. Un agent va l’examiner.'; }
+    catch(err){ msg.className='msg bad'; msg.textContent=errText(err); }
+    btn.disabled=false;
+  }},
+    h('div',{},h('label',{for:'ct-m'},'Motif de l’amende'),h('input',{id:'ct-m',name:'motif',maxlength:120,autocomplete:'off'})),
+    h('div',{},h('label',{for:'ct-p'},'Montant en € (facultatif)'),h('input',{id:'ct-p',name:'montant',type:'number',min:'0',inputmode:'numeric'})),
+    h('div',{class:'wide'},h('label',{for:'ct-r'},'Pourquoi contestes-tu ?'),h('textarea',{id:'ct-r',name:'raison',rows:4,maxlength:700})));
+  const btn=h('button',{class:'btn',type:'submit'},'Envoyer la contestation');
+  f.append(btn,msg);
+  const mine=(S.data.contests||[]).slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  const fl=(S.data.myfines||[]).slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  const TN={'Impayée':'warn','Payée':'ok','Contestée':'info'};
+  const fp=h('section',{class:'panel',style:'margin-bottom:14px'},h('h3',{},'Mes amendes'),
+    S.finesErr?h('p',{class:'set-note'},'Le site ne peut pas afficher tes amendes pour le moment. Décris-la dans le formulaire ci-dessous.')
+    :fl.length?h('div',{},...fl.map(d=>h('div',{class:'rm-row',style:'align-items:flex-start;flex-wrap:wrap'},
+      h('div',{style:'flex:1 1 200px'},h('b',{},d.motif||'Amende'),h('br'),h('small',{style:'color:var(--muted)'},(d.montant!=null&&d.montant!==''?fmtEUR.format(+d.montant)+' · ':'')+fmt(d.createdAt)+(d.plaque?' · '+d.plaque:''))),
+      h('div',{style:'display:flex;gap:8px;align-items:center;flex-wrap:wrap'},h('span',{class:'pill '+(TN[d.statut]||'info')},d.statut||'Impayée'),
+        d.statut==='Impayée'||!d.statut?h('button',{class:'btn ghost sm',type:'button',onclick:()=>{ f.motif.value=d.motif||''; f.montant.value=d.montant!=null?d.montant:''; f.raison.focus(); f.scrollIntoView({behavior:'smooth',block:'center'}); }},'Contester'):null))))
+    :h('p',{class:'set-note'},'Aucune amende à ton nom pour le moment.'));
+  return h('div',{},fp,h('section',{class:'panel'},h('p',{class:'set-note'},'Ton amende est examinée par un agent. Elle passe en « Contestée » une fois la demande prise en compte.'),f),
+    mine.length?h('section',{class:'panel',style:'margin-top:14px'},h('h3',{},'Mes contestations'),...mine.map(d=>h('p',{},h('b',{},d.motif),' · ',h('span',{class:'pill '+(d.statut==='Traitée'?'ok':'warn')},d.statut||'En attente')))):null);
 }
 function citizenApp(){
-  if(!['home','wanted','photos','recruit','account'].includes(S.tab)) S.tab='home';
+  if(!['home','wanted','photos','recruit','account','contest'].includes(S.tab)) S.tab='home';
   lockScroll(false); closeNotif();
   document.body.classList.remove('is-gate'); document.body.classList.add('is-citizen');
-  const tabs=[['home','Accueil','home'],['wanted','Avis de recherche','wanted'],['photos','Photos','camera'],['recruit','Recrutement','training'],['account','Mon compte','id']];
+  const tabs=[['home','Accueil','home'],['wanted','Avis de recherche','wanted'],['photos','Photos','camera'],['recruit','Recrutement','training'],['contest','Contester une amende','fines'],['account','Mon compte','id']];
   czEl=h('div',{});
   root.replaceChildren(
     h('header',{class:'band'},h('div',{class:'wrap top'},
@@ -3250,6 +3295,7 @@ function citizenFill(){
   const err=S.dataErr?h('p',{class:'msg',role:'alert'},S.dataErr):null;
   let body;
   if(S.tab==='wanted') body=[title('Avis de recherche'),board(wanted)];
+  else if(S.tab==='contest'){ body=[title('Contester une amende'),contestView()]; }
   else if(S.tab==='recruit'){
     /* ne pas reconstruire le formulaire pendant que le candidat écrit */
     if(czEl.querySelector('.rc-form')&&!(myCandid()||{}).statut) return;
@@ -3458,7 +3504,7 @@ function menuNav(tabs,navItem){
 }
 
 /* ---------- application ---------- */
-function goTo(id){ if(id==='admin') S.admSec=null; if(id==='settings') S.setSec=null; S.idView=null; S.tab=id; S.formOpen=false; S.editing=null; S.filter=''; app(); window.scrollTo({top:0}); }
+function goTo(id){ S.showArch=false; if(id==='admin') S.admSec=null; if(id==='settings') S.setSec=null; S.idView=null; S.tab=id; S.formOpen=false; S.editing=null; S.filter=''; app(); window.scrollTo({top:0}); }
 const adminBadge=inMenu=>h('button',{class:'role role-btn',type:'button',title:'Ouvrir l’administration','aria-label':'Ouvrir l’administration','aria-current':S.tab==='admin'?'page':null,onclick:()=>{ if(inMenu) toggleMenu(false); goTo('admin'); }},'Admin');
 function app(){
   if(S.me&&S.me.role==='citizen') return citizenApp();
@@ -3605,6 +3651,7 @@ function sectionView(sec){
 function visible(sec){
   let l=S.data[sec.id]||[];
   if(sec.id==='notes') l=l.filter(d=>d.visibilite!=='Privée'||d.author===S.me.id);
+  if(sec.id!=='calendar') l=l.filter(d=>S.showArch?!!d.archived:!d.archived);
   const q=S.filter.trim().toLowerCase();
   if(q) l=l.filter(d=>Object.entries(d).filter(([k])=>k!=='photos').map(e=>e[1]).join(' ').toLowerCase().includes(q));
   return l;
@@ -3623,8 +3670,9 @@ function renderList(){
   sumEl.textContent=sec.summary(sec.id==='notes'?all.filter(d=>d.visibilite!=='Privée'||d.author===S.me.id):all);
   const items=[];
   if(S.dataErr) items.push(h('p',{class:'msg',role:'alert'},S.dataErr));
+  if(sec.id!=='calendar'){ const na=all.filter(d=>d.archived).length; if(na||S.showArch) items.push(h('button',{class:'btn ghost sm arch-toggle',type:'button',onclick:()=>{ S.showArch=!S.showArch; renderList(); }},S.showArch?'← Retour aux fiches actives':'Voir les archives ('+na+')')); }
   if(l.length) l.forEach(d=>items.push(card(sec,d)));
-  else items.push(h('div',{class:'empty'},ico(sec.icon),h('p',{},S.filter?'Aucun résultat pour cette recherche.':`Aucun ${sec.one} pour le moment. Utilise « Nouveau ${sec.one} » pour créer le premier.`)));
+  else items.push(h('div',{class:'empty'},ico(sec.icon),h('p',{},S.filter?'Aucun résultat pour cette recherche.':S.showArch?'Aucune fiche archivée.':`Aucun ${sec.one} pour le moment. Utilise « Nouveau ${sec.one} » pour créer le premier.`)));
   listEl.replaceChildren(...items);
   tick();
 }
@@ -3783,6 +3831,7 @@ function card(sec,d){
       sec.id==='fines'&&(d.remise||mine)?h('button',{class:'btn ghost sm',type:'button',onclick:()=>pinkSheet(d,ref)},d.remise?'Feuillet rose':'Faire signer'):null,
       h('button',{class:'btn ghost sm',type:'button',title:'Exporter cette fiche en PDF',onclick:()=>exportRecord(sec,d)},ico('pdf',14),'PDF'),
       ...(mine?[h('button',{class:'btn ghost sm',onclick:()=>{S.editing=d.id;S.formOpen=true;app();window.scrollTo({top:0});}},'Modifier'),
+      sec.id!=='calendar'?h('button',{class:'btn ghost sm',type:'button',onclick:async()=>{ try{ await S.db.doc(sec.id+'/'+d.id).update({archived:!d.archived,updatedAt:Date.now()}); logAction(sec.label,d.archived?'Fiche désarchivée':'Fiche archivée',sec.head(d)||''); }catch(err){ S.dataErr=errText(err); renderList(); } }},d.archived?'Désarchiver':'Archiver'):null,
       delBtn(()=>{ logAction(sec.label,'Fiche supprimée',sec.head(d)||''); if(sec.id==='calendar') postAnnonce(`Événement annulé : « ${d.titre} » prévu le ${whenFR(d.debut)}.`,'calendar'); return rmUndo(sec.id+'/'+d.id,sec.id==='calendar'?()=>postAnnonce(`Événement rétabli : « ${d.titre} ».`,'calendar'):null).catch(err=>{S.dataErr=errText(err);renderList();}); })]:[])));
   return el;
 }
@@ -3922,7 +3971,7 @@ const whenFR=ts=>{ const x=new Date(ts); return isNaN(x)?String(ts):x.toLocaleDa
 const kindDocs=k=>S.data[k]||[];
 /* ces fiches sont rangées dans la collection « notes » (champ kind) pour rester compatibles avec le serveur */
 let cfgKey=null;
-function splitNotes(rows){ const n=[],f=[],m=[],a=[],lg=[]; let cfg=null; const ph=[], cd=[], dc=[]; S.data.bugs=[]; rows.forEach(d=>{ if(d.kind==='config'){ if(d.id==='config_fest') cfg=d; } else if(d.kind==='formation') f.push(d); else if(d.kind==='photo') ph.push(d); else if(d.kind==='candid') cd.push(d); else if(d.kind==='discord') dc.push(d); else if(d.kind==='mail') m.push(d); else if(d.kind==='annonce') a.push(d); else if(d.kind==='log') lg.push(d); else if(d.kind==='bug') (S.data.bugs=S.data.bugs||[]).push(d); else n.push(d); }); S.data.notes=n; S.data.photos=ph; S.data.candids=cd; S.data.discord=dc; S.data.formation=f; S.data.mails=m; S.data.annonces=a; S.data.logs=lg;
+function splitNotes(rows){ const n=[],f=[],m=[],a=[],lg=[]; let cfg=null; const ph=[], cd=[], dc=[]; S.data.bugs=[]; S.data.contests=[]; rows.forEach(d=>{ if(d.kind==='contest') S.data.contests.push(d); else if(d.kind==='config'){ if(d.id==='config_fest') cfg=d; } else if(d.kind==='formation') f.push(d); else if(d.kind==='photo') ph.push(d); else if(d.kind==='candid') cd.push(d); else if(d.kind==='discord') dc.push(d); else if(d.kind==='mail') m.push(d); else if(d.kind==='annonce') a.push(d); else if(d.kind==='log') lg.push(d); else if(d.kind==='bug') (S.data.bugs=S.data.bugs||[]).push(d); else n.push(d); }); S.data.notes=n; S.data.photos=ph; S.data.candids=cd; S.data.discord=dc; S.data.formation=f; S.data.mails=m; S.data.annonces=a; S.data.logs=lg;
   const key=cfg?cfg.noel+'|'+cfg.ny:''; if(key!==cfgKey){ cfgKey=key; S.cfg=cfg; applyNoel(); if(typeof festAdminFill==='function') festAdminFill(); } }
 /* journal d'activité : réservé aux admins (onglet Administration). Limité à LOG_MAX lignes pour ne pas saturer la base. */
 const LOG_MAX=150;
@@ -4539,47 +4588,75 @@ function adminView(){
 }
 /* ---------- sauvegarde / restauration (admin) ---------- */
 const BK_COLS=()=>['accounts',...SECTIONS.map(x=>x.id)];
+/* lit la collection entière dans la base (tous les types, sans la limite d’affichage de 500) */
 function bkDocs(col){
-  const rows=col==='accounts'?S.accounts:col==='notes'?[...kindDocs('notes'),...kindDocs('formation'),...kindDocs('mails'),...kindDocs('annonces'),...kindDocs('logs')]:(S.data[col]||[]);
-  return rows.map(({id,...data})=>({id,data}));
+  return new Promise((ok,ko)=>{
+    let off=null, fini=false;
+    const end=(f,v)=>{ if(fini) return; fini=true; clearTimeout(t); setTimeout(()=>off&&off(),0); f(v); };
+    const t=setTimeout(()=>end(ko,new Error(col)),30000);
+    off=S.db.collection(col).onSnapshot(snap=>end(ok,snap.docs.map(d=>({id:d.id,data:d.data()}))),e=>end(ko,e));
+  });
 }
 const toDataUrl=b=>new Promise((ok,ko)=>{ const f=new FileReader(); f.onload=()=>ok(f.result); f.onerror=ko; f.readAsDataURL(b); });
+/* toutes les images enregistrées à part (photo de profil, photos des fiches et du tableau) */
+function bkUrls(v,set,k){
+  if(typeof v==='string'){ if(v&&!v.startsWith('data:')&&(k==='photo'||k==='photos'||/^\/(api|\.netlify)\//.test(v))) set.add(v); }
+  else if(v&&typeof v==='object') for(const [n,x] of Object.entries(v)) bkUrls(x,set,Array.isArray(v)?k:n);
+  return set;
+}
+function bkSwap(v,map){
+  if(typeof v==='string') return map.has(v)?map.get(v):v;
+  if(Array.isArray(v)) return v.map(x=>bkSwap(x,map));
+  if(v&&typeof v==='object') return Object.fromEntries(Object.entries(v).map(([n,x])=>[n,bkSwap(x,map)]));
+  return v;
+}
+async function bkImage(u){
+  try{ const r=await fetch(u,{cache:'no-store'}); if(!r.ok) return null; const b=await r.blob(); return b.type.startsWith('image/')?await toDataUrl(b):null; }catch(e){ return null; }
+}
 async function bkExport(msg){
   msg.className='msg'; msg.textContent='Préparation de la sauvegarde…';
-  const cols={}; BK_COLS().forEach(c=>cols[c]=bkDocs(c));
-  const photos={};
-  for(const a of cols.accounts){
-    const u=a.data.photo; if(!u) continue;
-    if(String(u).startsWith('data:')){ photos[a.id]=u; continue; }
-    try{ const r=await fetch(u); if(r.ok) photos[a.id]=await toDataUrl(await r.blob()); }catch(e){}
+  const cols={}; for(const c of BK_COLS()) cols[c]=await bkDocs(c);
+  const urls=[...bkUrls(Object.values(cols).flat().map(x=>x.data),new Set())];
+  const files={}; let ratees=0, i=0;
+  for(const u of urls){
+    msg.textContent=`Copie des photos… ${++i}/${urls.length}`;
+    const d=await bkImage(u); if(d) files[u]=d; else ratees++;
   }
-  const out={app:'internat-police',version:1,date:new Date().toISOString(),collections:cols,photos};
+  const out={app:'internat-police',version:2,date:new Date().toISOString(),collections:cols,files};
   const url=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));
   const a=h('a',{href:url,download:`sauvegarde-internat-police-${new Date().toISOString().slice(0,10)}.json`});
   document.body.append(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); },3000);
   const n=Object.values(cols).reduce((t,l)=>t+l.length,0);
   logAction('Sauvegarde','Sauvegarde téléchargée',`${n} fiches`);
-  msg.className='msg ok'; msg.textContent=`Sauvegarde téléchargée : ${n} fiches et ${Object.keys(photos).length} photos.`;
+  msg.className=ratees?'msg':'msg ok';
+  msg.textContent=`Sauvegarde téléchargée : ${n} fiches et ${Object.keys(files).length} photos.`+(ratees?` Attention : ${ratees} photo(s) n’ont pas pu être copiées.`:'');
 }
 async function bkRestore(data,msg){
   const allowed=new Set(BK_COLS());
   const cols=Object.keys(data.collections||{}).filter(c=>allowed.has(c));
   const order=[...cols.filter(c=>c!=='accounts'),...(cols.includes('accounts')?['accounts']:[])];   /* les comptes en dernier */
-  const total=order.reduce((t,c)=>t+(data.collections[c]||[]).length,0); let done=0, bad=0;
+  const total=order.reduce((t,c)=>t+(data.collections[c]||[]).length,0); let done=0, bad=0, ratees=0;
   logAction('Sauvegarde','Restauration lancée',`${total} fiches`);
+  /* les photos disparues sont renvoyées, et les fiches pointent vers leur nouvelle adresse */
+  const map=new Map(), files=Object.entries(data.files||{}); let i=0;
+  for(const [u,du] of files){
+    msg.className='msg'; msg.textContent=`Vérification des photos… ${++i}/${files.length}`;
+    if(await bkImage(u)) continue;
+    try{ map.set(u,await sendAvatar(du)); }catch(e){ ratees++; }
+  }
   for(const c of order){
     for(const it of data.collections[c]||[]){
       if(!it||typeof it.id!=='string'||!it.data||typeof it.data!=='object'){ bad++; done++; continue; }
       try{
-        let doc=it.data;
-        if(c==='accounts'&&data.photos&&data.photos[it.id]){ try{ doc={...doc,photo:await sendAvatar(data.photos[it.id])}; }catch(e){} }
+        let doc=bkSwap(it.data,map);
+        if(c==='accounts'&&data.photos&&data.photos[it.id]){ try{ doc={...doc,photo:await sendAvatar(data.photos[it.id])}; }catch(e){} }  /* anciennes sauvegardes */
         await S.db.doc(c+'/'+it.id).set(doc);
       }catch(e){ bad++; }
       done++; if(done%4===0||done===total){ msg.className='msg'; msg.textContent=`Restauration… ${done}/${total}`; }
     }
   }
-  msg.className=bad?'msg':'msg ok';
-  msg.textContent=bad?`Restauration terminée : ${total-bad} fiches restaurées, ${bad} en échec.`:`Restauration terminée : ${total} fiches restaurées.`;
+  msg.className=bad||ratees?'msg':'msg ok';
+  msg.textContent=(bad?`Restauration terminée : ${total-bad} fiches restaurées, ${bad} en échec.`:`Restauration terminée : ${total} fiches restaurées.`)+(ratees?` ${ratees} photo(s) n’ont pas pu être renvoyées.`:'');
 }
 function backupPanel(){
   const msg=h('p',{class:'msg',role:'alert'}), info=h('div',{class:'set-note'}); let parsed=null, armed=false;
@@ -4601,7 +4678,7 @@ function backupPanel(){
     }catch(err){ msg.className='msg'; msg.textContent='Ce fichier n’est pas une sauvegarde valide.'; }
   }});
   return h('section',{class:'panel'},
-    h('p',{class:'set-note',style:'margin-top:0'},'Télécharge régulièrement une sauvegarde de toutes les données (comptes, fiches, formations, e-mails, annonces, journal, photos). Le fichier contient les codes secrets chiffrés et les messages : garde-le en lieu sûr.'),
+    h('p',{class:'set-note',style:'margin-top:0'},'Télécharge régulièrement une sauvegarde de toutes les données (comptes agents et citoyens, fiches, formations, e-mails, annonces, journal, candidatures, contestations, bugs, réglages et photos). Le fichier contient les codes secrets chiffrés et les messages : garde-le en lieu sûr.'),
     h('div',{class:'btns'},exp,h('button',{class:'btn ghost',type:'button',onclick:()=>file.click()},'Restaurer depuis un fichier'),file),
     info,go,msg);
 }
@@ -5395,7 +5472,7 @@ addEventListener('online',netState); addEventListener('offline',netState); netSt
   addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){ e.preventDefault(); openQuick(); } if(e.key==='Escape') close(); });
   /* bouton + : créer une fiche */
   function create(){
-    overlay([],q=>[h('h4',{},'Créer'),...SECTIONS.filter(sec=>sec.nw&&sec.nw.toLowerCase().includes(q)).map(sec=>row(sec.nw,'',()=>{ go(sec.id); setTimeout(()=>{ const b=[...document.querySelectorAll('main .btn')].find(x=>x.textContent.trim().startsWith(sec.nw)); if(b) b.click(); },260); }))]);
+    overlay([],q=>{ const X=window.__rpX||{}; const ex=[['Fiche d’intervention',X.interv],['Nouveau rappel',X.remind],['Mes rappels',X.list]].filter(([t,f])=>f&&t.toLowerCase().includes(q)).map(([t,f])=>row(t,'',()=>{ close(); f(); })); return [h('h4',{},'Créer'),...ex,...SECTIONS.filter(sec=>sec.nw&&sec.nw.toLowerCase().includes(q)).map(sec=>row(sec.nw,'',()=>{ go(sec.id); setTimeout(()=>{ const b=[...document.querySelectorAll('main .btn')].find(x=>x.textContent.trim().startsWith(sec.nw)); if(b) b.click(); },260); }))]; });
   }
   /* barre du bas */
   const bnav=h('nav',{class:'bnav','aria-label':'Navigation rapide'});
@@ -5418,6 +5495,21 @@ addEventListener('online',netState); addEventListener('offline',netState); netSt
       h('small',{style:'color:var(--muted)'},onN+' en service · fiches créées depuis le 1er du mois'),
       top.length?h('ol',{},...top.map(([id,n],i)=>{ const a=(S.accounts||[]).find(x=>x.id===id); return h('li',{},h('span',{class:'pos'},String(i+1)),h('span',{},a?a.name:'Agent'),h('b',{},String(n)),h('span',{class:'bar'},h('i',{style:'width:'+Math.round(n/max*100)+'%'}))); })):h('p',{style:'color:var(--muted)'},'Aucune fiche ce mois-ci pour le moment.'));
   }
+  function contestPanel(){
+    const l=(S.data.contests||[]).filter(d=>d.statut!=='Traitée').sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+    if(!l.length) return null;
+    return h('section',{class:'panel',id:'contest-panel'},h('h2',{style:'font-size:1.05rem;margin:0 0 6px'},'Contestations en attente ('+l.length+')'),
+      ...l.map(d=>h('div',{class:'rm-row',style:'align-items:flex-start;flex-wrap:wrap'},
+        h('div',{style:'flex:1 1 220px'},h('b',{},d.nom),' · ',d.motif,d.montant?' · '+d.montant+' €':'',h('br'),h('small',{style:'color:var(--muted)'},d.raison)),
+        h('div',{class:'btns',style:'display:flex;gap:8px;flex-wrap:wrap'},
+          h('button',{class:'btn sm',type:'button',onclick:async e=>{ const b=e.currentTarget; b.disabled=true;
+            try{ const all=(S.data.fines||[]).filter(x=>String(x.nom||'').toLowerCase()===String(d.nom).toLowerCase()&&x.statut!=='Contestée'&&x.statut!=='Payée');
+              const fs=all.filter(x=>!d.motif||String(x.motif||'').toLowerCase().includes(String(d.motif).toLowerCase().slice(0,6))||all.length===1);
+              for(const x of fs) await S.db.doc('fines/'+x.id).update({statut:'Contestée',updatedAt:Date.now()});
+              await updDoc(d.id,{statut:'Traitée'}); logAction('Amendes','Contestation prise en compte',d.nom+' · '+fs.length+' amende'+(fs.length>1?'s':'')); }
+            catch(err){ b.disabled=false; } }},'Passer en « Contestée »'),
+          h('button',{class:'btn ghost sm',type:'button',onclick:async()=>{ try{ await updDoc(d.id,{statut:'Traitée'}); }catch(err){} }},'Classer')))));
+  }
   function paint(){
     const on=!!(S.me&&document.getElementById('drawer')&&!document.body.classList.contains('is-gate'));
     bnav.classList.toggle('on',on); document.body.classList.toggle('has-bnav',on&&innerWidth<900);
@@ -5428,10 +5520,97 @@ addEventListener('online',netState); addEventListener('offline',netState); netSt
     if(who&&!who.querySelector('.duty')){ const d=S.me.duty||store(K('duty'))==='1'; const b=h('button',{type:'button',title:'Statut de service','aria-label':'Statut de service',class:'duty'+(d?' on':''),onclick:()=>setDuty(!b.classList.contains('on'))},h('i'),d?'En service':'Hors service'); who.prepend(b); }
     const dt=document.querySelector('.band .duty'); if(dt){ const d=!!S.me.duty; dt.classList.toggle('on',d); dt.lastChild.textContent=d?'En service':'Hors service'; }
     const mn=document.querySelector('main.wrap');
+    if(S.tab==='fines'&&mn&&S.me.role!=='citizen'){ const oc=document.getElementById('contest-panel'); if(oc) oc.remove(); const pc=contestPanel(); if(pc) mn.prepend(pc); }
     if(S.tab==='home'&&mn){ const old=document.getElementById('rank-panel'); if(old) old.remove(); mn.append(ranking()); }
   }
   let raf=0; new MutationObserver(()=>{ cancelAnimationFrame(raf); raf=requestAnimationFrame(()=>{ try{ paint(); }catch(e){} }); }).observe(root,{childList:true});
   addEventListener('resize',()=>{ try{ paint(); }catch(e){} });
+})();
+
+
+/* ===== Rappels, fiche d'intervention, suggestions de personnes ===== */
+(function(){
+  const uid=()=>S.me&&S.me.id, RK=()=>'rp_rem_'+uid();
+  const getR=()=>{ try{ return JSON.parse(store(RK()))||[]; }catch(e){ return []; } };
+  const setR=l=>store(RK(),JSON.stringify(l));
+  const nowLocal=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16);
+  const fmtD=t=>new Date(t).toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  function modal(...kids){
+    close();
+    const bg=h('div',{class:'qk-bg',id:'mdl',onclick:e=>{ if(e.target===bg) close(); }},h('div',{class:'qk mdl',role:'dialog','aria-modal':'true'},...kids));
+    document.body.append(bg); const i=bg.querySelector('input,textarea,select'); if(i) i.focus(); return bg;
+  }
+  function close(){ const m=document.getElementById('mdl'); if(m) m.remove(); }
+  const lab=(t,el,id)=>h('div',{},h('label',{for:id},t),el);
+  /* ---- rappels ---- */
+  function remind(){
+    const msg=h('p',{class:'msg',role:'status'});
+    const t=h('input',{id:'rm-t',type:'text',maxlength:140,placeholder:'ex. Finir le rapport de la patrouille',autocomplete:'off'});
+    const d=h('input',{id:'rm-d',type:'datetime-local',min:nowLocal(),value:new Date(Date.now()+36e5-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16)});
+    const ok=h('button',{class:'btn',type:'button',onclick:()=>{
+      const txt=t.value.trim(), at=new Date(d.value).getTime();
+      if(!txt) return msg.textContent='Écris ce dont tu veux te souvenir.';
+      if(!at||at<Date.now()+10000) return msg.textContent='Choisis une heure dans le futur.';
+      setR([...getR(),{id:Math.random().toString(36).slice(2,9),t:txt,at}].sort((a,b)=>a.at-b.at));
+      close(); list();
+    }},'Enregistrer le rappel');
+    modal(h('h3',{},'Nouveau rappel'),lab('Rappel',t,'rm-t'),lab('Quand ?',d,'rm-d'),msg,h('div',{class:'btns'},ok,h('button',{class:'btn ghost',type:'button',onclick:close},'Annuler')));
+    if(pushOn&&!pushOn()) msg.textContent='Astuce : active les notifications du téléphone dans Paramètres pour être prévenu quand l’appli est fermée.';
+  }
+  function list(){
+    const l=getR().filter(r=>!r.done);
+    modal(h('h3',{},'Mes rappels'),
+      l.length?h('div',{},...l.map(r=>h('div',{class:'rm-row'},h('div',{},h('b',{},r.t),h('br'),h('small',{style:'color:var(--muted)'},fmtD(r.at))),h('button',{class:'btn danger sm',type:'button',onclick:()=>{ setR(getR().filter(x=>x.id!==r.id)); list(); }},'Supprimer')))):h('p',{style:'color:var(--muted)'},'Aucun rappel en attente.'),
+      h('div',{class:'btns'},h('button',{class:'btn',type:'button',onclick:remind},'Nouveau rappel'),h('button',{class:'btn ghost',type:'button',onclick:close},'Fermer')));
+  }
+  function toast(r){
+    const el=h('div',{class:'rm-toast',role:'alert'},h('div',{},h('b',{},'Rappel'),h('br'),r.t),h('button',{class:'btn sm',type:'button',onclick:()=>el.remove()},'OK'));
+    document.body.append(el); navigator.vibrate&&navigator.vibrate([120,60,120]);
+  }
+  setInterval(()=>{
+    if(!uid()) return; const l=getR(); let ch=false;
+    l.forEach(r=>{ if(!r.done&&r.at<=Date.now()){ r.done=true; ch=true; toast(r); try{ if(pushOn()) phoneNotify('Rappel',r.t,'rm-'+r.id); }catch(e){} } });
+    if(ch) setR(l.filter(r=>Date.now()-r.at<864e5));
+  },15000);
+  /* ---- fiche d'intervention ---- */
+  function interv(){
+    if(!S.me||S.me.role==='citizen') return;
+    const msg=h('p',{class:'msg',role:'alert'});
+    const type=h('select',{id:'iv-t'},['Intervention','Contrôle routier','Interpellation','Incident','Transport','Appel radio','Patrouille'].map(x=>h('option',{value:x},x)));
+    const when=h('input',{id:'iv-w',type:'datetime-local',value:nowLocal()});
+    const lieu=h('input',{id:'iv-l',type:'text',maxlength:80,autocomplete:'off'});
+    const un=h('input',{id:'iv-u',type:'text',maxlength:120,placeholder:'ex. Alpha 12, Bravo 3',autocomplete:'off'});
+    const res=h('select',{id:'iv-r'},['Terminée','Interpellation effectuée','Sans suite','Transmise à un supérieur','Renfort demandé'].map(x=>h('option',{value:x},x)));
+    const det=h('textarea',{id:'iv-d',rows:4,maxlength:700});
+    const ok=h('button',{class:'btn',type:'button',onclick:async()=>{
+      if(!lieu.value.trim()) return msg.textContent='Indique le lieu.';
+      if(!when.value) return msg.textContent='Indique la date et l’heure.';
+      ok.disabled=true;
+      const texte=['Unités : '+(un.value.trim()||'—'),'Résultat : '+res.value,det.value.trim()].filter(Boolean).join('\n');
+      try{ await S.db.collection('journal').doc().set({objet:type.value,heure:when.value,lieu:lieu.value.trim(),texte,intervention:true,createdAt:Date.now(),author:S.me.id,authorName:`${S.me.name} (${S.me.grade})`}); logAction('Main courante','Fiche d’intervention',type.value+' · '+lieu.value.trim()); close(); goTo('journal'); }
+      catch(e){ ok.disabled=false; msg.textContent=errText(e); }
+    }},'Ajouter à la main courante');
+    modal(h('h3',{},'Fiche d’intervention'),lab('Type',type,'iv-t'),lab('Date et heure',when,'iv-w'),lab('Lieu',lieu,'iv-l'),lab('Unités engagées',un,'iv-u'),lab('Résultat',res,'iv-r'),lab('Détails',det,'iv-d'),msg,h('div',{class:'btns'},ok,h('button',{class:'btn ghost',type:'button',onclick:close},'Annuler')));
+  }
+  window.__rpX={interv,remind,list};
+  /* ---- suggestions de personnes : agent ou citoyen selon les lettres tapées ---- */
+  let box=null, cur=null;
+  const hide=()=>{ if(box){ box.remove(); box=null; } };
+  addEventListener('input',e=>{
+    const i=e.target;
+    if(!i||i.tagName!=='INPUT'||i.name!=='nom'||document.body.classList.contains('is-gate')||i.closest('.gate')||!S.me) return;
+    const q=i.value.trim().toLowerCase(); hide(); if(q.length<2) return;
+    const all=[...(S.accounts||[]).map(a=>({a,t:'Agent'})),...(S.citizens||[]).map(a=>({a,t:'Citoyen'}))];
+    const m=all.filter(({a})=>[a.name,a.login,a.roblox].filter(Boolean).join(' ').toLowerCase().includes(q)&&String(a.name).toLowerCase()!==q).slice(0,6);
+    if(!m.length) return;
+    cur=i; const r=i.getBoundingClientRect();
+    box=h('div',{class:'sg',role:'listbox',style:`left:${r.left}px;top:${r.bottom+4}px;width:${r.width}px`},...m.map(({a,t})=>h('button',{type:'button',role:'option',onmousedown:ev=>ev.preventDefault(),onclick:()=>{
+      cur.value=a.name; cur.dispatchEvent(new Event('input',{bubbles:true}));
+      const rb=cur.form&&cur.form.querySelector('[name=roblox]'); if(rb&&a.roblox&&!rb.value) rb.value='@'+a.roblox;
+      hide(); },},h('span',{},a.name),h('span',{class:'pill '+(t==='Agent'?'ok':'info')},t==='Agent'?'Agent'+(a.grade?' · '+String(a.grade).replace(/^\[[^\]]*\]\s*/,''):''):'Citoyen'))));
+    document.body.append(box);
+  },true);
+  addEventListener('scroll',hide,{passive:true}); addEventListener('click',e=>{ if(box&&!box.contains(e.target)&&e.target!==cur) hide(); },true);
 })();
 
 applyTheme(store('rp_theme')); applyNoel(); applyWall();
