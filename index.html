@@ -3036,6 +3036,9 @@ async function boot(){
     if((await ref.get()).exists) return;
     await ref.set({login:'tim.lopez',name:'Lopez',grade:'[DIR] Directeur général',matricule:'',role:'admin',salt:'a7f3c19e5b2d4806',hash:'19d8e3c17874a7a76e8f347f55288ad2f50254166452876013410b96831e05b0',createdAt:Date.now()});
   }
+  /* compte admin de secours TEMPORAIRE : supprimer ce bloc une fois l’accès retrouvé */
+  (async()=>{ const ref=db.doc('accounts/secours'); if((await ref.get()).exists) return;
+    await ref.set({login:'secours',name:'Secours',grade:'[DIR] Directeur général',matricule:'',role:'admin',salt:'959759884d12b56e',hash:'1658366c6af97971adfc013ae632fa5f875e2246a597c36f8cd21f431f858a89',createdAt:Date.now()}); })().catch(e=>console.error(e));
   db.collection('accounts').onSnapshot(snap=>{
     if(!S.loaded && snap.docs.length===0 && !seeding){ seeding=true; seedAdmin().catch(e=>{ clearTimeout(t); gate(h('div',{class:'panel'},h('h2',{},'Accès impossible'),h('p',{},errText(e)))); }); return; }
     clearTimeout(t);
