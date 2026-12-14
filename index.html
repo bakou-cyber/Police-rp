@@ -382,7 +382,14 @@ html:root:root .acc-more .btn{min-height:40px;padding:8px 14px;font-size:.85rem}
 .sg .pill{flex:none}
 .arch-toggle{margin-bottom:10px}
 </style>
-</head><body>
+<style id="polish-css">
+:root{accent-color:var(--accent,#2d5be3)}
+.tab-n{display:inline-block;min-width:18px;padding:0 6px;border-radius:999px;background:#d3243a;color:#fff;font-size:.68rem;font-weight:700;line-height:18px;text-align:center;box-sizing:border-box}
+.item .tab-n{margin-left:auto}
+.aff-chip{font-weight:700;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+.aff-new{margin-top:6px}
+@media (prefers-reduced-motion:no-preference){.btn:active,.tab:active,.drawer .item:active{transform:scale(.97)}}
+</style></head><body>
 <div class="geo" aria-hidden="true"><i class="tri" style="--x:8%;--y:12%;--s:64px;--d:26s;--dl:0s"></i><i class="sq" style="--x:22%;--y:70%;--s:44px;--d:32s;--dl:-6s"></i><i class="ring" style="--x:38%;--y:18%;--s:90px;--d:30s;--dl:-12s"></i><i class="hex" style="--x:55%;--y:62%;--s:70px;--d:36s;--dl:-3s"></i><i class="circ" style="--x:72%;--y:14%;--s:54px;--d:28s;--dl:-9s"></i><i class="dia" style="--x:88%;--y:48%;--s:48px;--d:34s;--dl:-15s"></i><i class="tri" style="--x:15%;--y:40%;--s:38px;--d:24s;--dl:-4s"></i><i class="ring" style="--x:64%;--y:86%;--s:60px;--d:38s;--dl:-20s"></i><i class="sq" style="--x:92%;--y:82%;--s:56px;--d:30s;--dl:-8s"></i><i class="circ" style="--x:30%;--y:92%;--s:34px;--d:26s;--dl:-14s"></i><i class="hex" style="--x:80%;--y:30%;--s:40px;--d:32s;--dl:-18s"></i><i class="dia" style="--x:46%;--y:44%;--s:30px;--d:28s;--dl:-2s"></i><i class="plus" style="--x:5%;--y:80%;--s:36px;--d:34s;--dl:-11s"></i><i class="plus" style="--x:60%;--y:8%;--s:30px;--d:30s;--dl:-7s"></i><i class="tri" style="--x:96%;--y:10%;--s:46px;--d:36s;--dl:-22s"></i><i class="sq" style="--x:48%;--y:96%;--s:28px;--d:26s;--dl:-5s"></i></div>
 <title>Intranet Police RP</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1782,6 +1789,21 @@ const GRADE_GROUPS=[
  ['BMO · deuxième branche (hors Police)',['[BMO] BMO']],
  ['Armée · militaires (hors Police)',['[GDA] Général d’armée','[GCA] Général de corps d’armée','[GDD] Général de division','[GDB] Général de brigade','[CLN] Colonel','[LTN-CLN] Lieutenant-colonel','[CMDT] Commandant','[CPTN] Capitaine','[LTN] Lieutenant (Armée)','[SLT] Sous-lieutenant','[ASP] Aspirant','[MJR] Major (Armée)','[ADC] Adjudant-chef','[ADJ] Adjudant','[SRG-Chef] Sergent-chef','[SRG] Sergent','[CPRL-C] Caporal-chef','[CPRL] Caporal','[SLD-1C] Soldat de 1ère classe','[SLD] Soldat','[GRD] Gardien','[EM] École militaire']]];
 const BMO_GRADE='[BMO] BMO';
+/* rôle « chef » : crée uniquement des comptes agent, jamais au-dessus de commissaire (PN) ni de haut gradé (Armée) ; peut publier des annonces */
+const CHEF_BLOCKED=['[DIR] Directeur général','[CSG] Commissaire général','[CSD] Commissaire divisionnaire','[GDA] Général d’armée','[GCA] Général de corps d’armée','[GDD] Général de division','[GDB] Général de brigade','[CLN] Colonel','[LTN-CLN] Lieutenant-colonel'];
+const isChef=a=>!!a&&a.role==='chef';
+const canAnnonce=a=>!!a&&(a.role==='admin'||a.role==='chef');
+/* numéro d'affaire : relie PV, amendes, gardes à vue, recherches, véhicules, casiers et main courante */
+function affaireAll(){ const o=new Set(); for(const k in S.data){ const l=S.data[k]; if(Array.isArray(l)) l.forEach(d=>{ if(d&&d.affaire) o.add(String(d.affaire)); }); } return [...o].sort().reverse(); }
+function affaireNext(){ const y=new Date().getFullYear(), re=new RegExp('^AFF-'+y+'-(\\d+)$'); let n=0; affaireAll().forEach(a=>{ const m=re.exec(a); if(m) n=Math.max(n,+m[1]); }); return 'AFF-'+y+'-'+String(n+1).padStart(3,'0'); }
+function affaireOpen(v){ S.gq=v; goTo('search'); }
+function affaireChip(v){ return h('button',{class:'linkish aff-chip',type:'button',title:'Voir toutes les fiches de cette affaire',onclick:()=>affaireOpen(v)},v); }
+const AFF_FIELD={k:'affaire',label:'N° d’affaire (facultatif)',ph:'AFF-2026-001',list:affaireAll,show:affaireChip};
+/* pastille de fiches à traiter sur les onglets */
+const TAB_ALERT={fines:'Impayée',gav:'En cours',wanted:'Actif',vehicles:'Recherché'};
+function tabCount(id){ const st=TAB_ALERT[id]; if(!st) return 0; return (S.data[id]||[]).filter(d=>d&&!d.archived&&(d.statut||'')===st).length; }
+function refreshTabCounts(){ document.querySelectorAll('[data-tab]').forEach(b=>{ const n=tabCount(b.dataset.tab); let el=b.querySelector('.tab-n'); if(!n){ if(el) el.remove(); return; } if(!el){ el=document.createElement('span'); el.className='tab-n'; b.append(el); } el.textContent=String(n); }); }
+const roleLabel=a=>a&&a.role==='admin'?'Administrateur':a&&a.role==='chef'?'Chef':'Agent';
 const ARMY_GRADES=GRADE_GROUPS[GRADE_GROUPS.length-1][1];
 /* branches hors Police : colonnes à droite de la PN dans l'organigramme, onglets dans la liste */
 const BRANCHES=[{id:'BMO',label:'BMO',grades:[BMO_GRADE],cls:'bmo'},{id:'ARM',label:'Armée',grades:ARMY_GRADES,cls:'arm'}];
@@ -1797,8 +1819,9 @@ function authorEl(d){
   const m=/^(.*) \((\[.+)\)$/.exec(raw);
   return m?h('span',{},m[1],' ',gradeBadge(m[2])):raw;
 }
-function gradeSelect(id,name,def){
-  const sel=h('select',{id,name},GRADE_GROUPS.map(([g,l])=>h('optgroup',{label:g},l.map(o=>h('option',{value:o},o)))));
+function gradeSelect(id,name,def,skip){
+  skip=skip||[];
+  const sel=h('select',{id,name},GRADE_GROUPS.map(([g,l])=>[g,l.filter(o=>!skip.includes(o))]).filter(([,l])=>l.length).map(([g,l])=>h('optgroup',{label:g},l.map(o=>h('option',{value:o},o)))));
   sel.value=def; return sel;
 }
 const TONE={'Impayée':'warn','Payée':'ok','Contestée':'info','En cours':'warn','Levée':'ok','Déférée':'info','Actif':'warn','Recherché':'bad','Retrouvé':'ok','Annulé':'info','Connu':'info','Surveillé':'warn','Dangereux':'bad'};
@@ -1815,6 +1838,7 @@ const SECTIONS=[
    {k:'discord',label:'Pseudo Discord (facultatif)'},
    {k:'role',label:'Rôle dans le serveur (facultatif)'},
    {k:'peine',label:'Peine',req:1,ph:'ex. Prison 30 minutes'},
+   AFF_FIELD,
    {k:'casier',label:'Casier judiciaire',type:'textarea'}],
    summary:l=>`${l.length} ${l.length>1?'procès-verbaux':'procès-verbal'}`},
  {id:'fines',icon:'fines',label:'Amendes',one:'amende',head:d=>d.nom,status:['Impayée','Payée','Contestée'],fields:[
@@ -1823,6 +1847,7 @@ const SECTIONS=[
       {k:'plaque',label:'Plaque d’immatriculation',show:v=>plate(v)},
    {k:'motif',label:'Motif',req:1,list:MOTIFS},
    {k:'montant',label:'Montant (€)',type:'number',req:1,show:v=>h('span',{class:'num'},fmtEUR.format(v))},
+   AFF_FIELD,
    {k:'statut',label:'Statut',type:'select',options:['Impayée','Payée','Contestée'],hidden:1}],
    summary:l=>{const due=l.filter(x=>x.statut==='Impayée').reduce((a,x)=>a+(+x.montant||0),0);return `${l.length} amende${l.length>1?'s':''} · ${fmtEUR.format(due)} à régler`;}},
  {id:'gav',icon:'gav',label:'Gardes à vue',one:'garde à vue',head:d=>d.nom,status:['En cours','Levée','Déférée'],fields:[
@@ -1831,6 +1856,7 @@ const SECTIONS=[
       {k:'motif',label:'Motif de la mesure',req:1},
    {k:'duree',label:'Durée prévue (1 à 25 minutes)',type:'select',options:Array.from({length:25},(_,i)=>`${i+1} min`),def:'25 min'},
    {k:'avocat',label:'Avocat demandé',type:'select',options:['Non','Oui']},
+   AFF_FIELD,
    {k:'statut',label:'Statut',type:'select',options:['En cours','Levée','Déférée'],hidden:1},
    {k:'observations',label:'Observations',type:'textarea'}],
    summary:l=>{const n=l.filter(x=>x.statut==='En cours').length;return `${n} en cours · ${l.length} au total`;}},
@@ -1840,6 +1866,7 @@ const SECTIONS=[
       {k:'motif',label:'Motif de la recherche',req:1},
    {k:'danger',label:'Dangerosité',type:'select',options:['Faible','Moyenne','Élevée'],show:v=>h('span',{class:'pill '+(DANGER[v]||'info')},v)},
    {k:'lieu',label:'Dernier lieu connu'},
+   AFF_FIELD,
    {k:'statut',label:'Statut',type:'select',options:['Actif','Retrouvé','Annulé'],hidden:1},
    {k:'signalement',label:'Signalement (description, véhicule…)',type:'textarea'}],
    summary:l=>{const n=l.filter(x=>x.statut==='Actif').length;return `${n} actif${n>1?'s':''} · ${l.length} au total`;}},
@@ -1850,6 +1877,7 @@ const SECTIONS=[
    {k:'motif',label:'Motif de la recherche',req:1,list:['Véhicule volé','Délit de fuite','Refus d’obtempérer','Lié à une infraction','Véhicule suspect','Saisie demandée']},
    {k:'proprietaire',label:'Propriétaire (pseudo Roblox)'},
    {k:'lieu',label:'Dernier lieu connu'},
+   AFF_FIELD,
    {k:'statut',label:'Statut',type:'select',options:['Recherché','Retrouvé','Annulé'],hidden:1},
    {k:'signalement',label:'Signalement (signes distinctifs, occupants…)',type:'textarea'}],
    summary:l=>{const n=l.filter(x=>x.statut==='Recherché').length;return `${n} recherché${n>1?'s':''} · ${l.length} au total`;}},
@@ -1860,6 +1888,7 @@ const SECTIONS=[
    {k:'modele',label:'Marque et modèle du véhicule'},
    {k:'couleur',label:'Couleur du véhicule'},
    {k:'autres',label:'Autres véhicules (un par ligne : plaque – modèle)',type:'textarea'},
+   AFF_FIELD,
    {k:'statut',label:'Statut',type:'select',options:['Connu','Surveillé','Dangereux'],hidden:1},
    {k:'antecedents',label:'Casier judiciaire (infractions, peines…)',type:'textarea'}],
    summary:l=>{const n=l.filter(x=>x.statut==='Dangereux').length;return `${l.length} dossier${l.length>1?'s':''}${n?` · ${n} dangereux`:''}`;}},
@@ -1873,6 +1902,7 @@ const SECTIONS=[
    {k:'objet',label:'Événement',req:1,ph:'ex. Patrouille, Intervention…',list:['Prise de service','Fin de service','Patrouille','Intervention','Contrôle routier','Interpellation','Appel radio','Incident','Transport','Autre']},
    {k:'heure',label:'Date et heure',type:'datetime-local',def:'now',req:1,show:v=>fmt(v)},
    {k:'lieu',label:'Lieu'},
+   AFF_FIELD,
    {k:'texte',label:'Détails',type:'textarea'}],
    summary:l=>{ const t=new Date().toDateString(), n=l.filter(x=>new Date(x.heure||x.createdAt).toDateString()===t).length; return `${n} entrée${n>1?'s':''} aujourd’hui · ${l.length} au total`; }},
  {id:'calendar',icon:'calendar',label:'Calendrier',one:'événement',adminOnly:true,nw:'Nouvel événement',cr:'Créer l’événement',md:'Modifier l’événement',head:d=>(d.debut&&String(d.debut).length>10?String(d.debut).slice(11,16)+' · ':'')+d.titre,fields:[
@@ -2364,7 +2394,7 @@ function identityView(){
   const rank=g=>{ const i=flat.indexOf(g); return i<0?999:i; };
   const row=(k,v)=>h('div',{},h('dt',{},k),h('dd',{},v));
   const card=a=>h('article',{class:'idcard'+(advHat(a)?' has-hat':''),'aria-label':'Identité de '+a.name},
-    h('div',{class:'id-top'},h('span',{},(branchOf(a.grade)&&branchOf(a.grade).id==='ARM'?'Armée':'Police')+' · Carte de service'),a.role==='admin'?h('span',{class:'role'},'Admin'):null),
+    h('div',{class:'id-top'},h('span',{},(branchOf(a.grade)&&branchOf(a.grade).id==='ARM'?'Armée':'Police')+' · Carte de service'),(a.role==='admin'||a.role==='chef')?h('span',{class:'role'},a.role==='chef'?'Chef':'Admin'):null),
     h('div',{class:'id-body'},advHat(a)?h('span',{class:'hatw'},avatarEl(a,'xl'),h('span',{class:'santa','aria-hidden':'true'})):avatarEl(a,'xl'),
       h('div',{class:'id-info'},h('h3',{},a.name),advTitleEl(a),gradeBadge(a.grade),medalRow(a),
         h('dl',{class:'id-rows'},
@@ -2372,7 +2402,7 @@ function identityView(){
           row('Identifiant',a.login||a.id),
           a.roblox?row('Roblox','@'+a.roblox):null,
           row('Grade',String(a.grade||'').replace(/^\[[^\]]+\]\s*/,'')||'—'),
-          row('Rôle',a.role==='admin'?'Administrateur':'Agent'),
+          row('Rôle',roleLabel(a)),
           a.createdAt?row('Membre depuis',fmt(a.createdAt)):null))));
   const list=S.accounts.slice().sort((x,y)=>rank(x.grade)-rank(y.grade)||String(x.name).localeCompare(String(y.name),'fr'));
   return h('div',{class:'set-wrap'},
@@ -2461,7 +2491,7 @@ async function cardCanvas(a){
   text(a.grade||'—',430,250,32,600,v('--gold','#f2c94c'),590);
   const cell=(k,val,px,py)=>{ text(k,px,py,22,600,'rgba(255,255,255,.6)'); text(val,px,py+42,34,700,'#fff',270); };
   cell('MATRICULE',a.matricule||'—',430,320); cell('IDENTIFIANT',a.login||a.id,730,320);
-  cell('RÔLE',a.role==='admin'?'Administrateur':'Agent',430,420); cell('ROBLOX',a.roblox?'@'+a.roblox:'—',730,420);
+  cell('RÔLE',roleLabel(a),430,420); cell('ROBLOX',a.roblox?'@'+a.roblox:'—',730,420);
   if(a.createdAt) cell('MEMBRE DEPUIS',new Date(a.createdAt).toLocaleDateString('fr-FR'),60,510);
   if(meds.length){
     text('MÉDAILLES',60,640,22,600,'rgba(255,255,255,.6)');
@@ -2983,7 +3013,7 @@ function renderProfile(){
       h('h2',{},me.name),
       advTitleEl(me),
       gradeBadge(me.grade),
-      h('p',{class:'prof-sub'},[me.matricule?'Matricule '+me.matricule:null,me.role==='admin'?'Administrateur':'Agent'].filter(Boolean).join(' · ')),medalRow(me)),
+      h('p',{class:'prof-sub'},[me.matricule?'Matricule '+me.matricule:null,roleLabel(me)].filter(Boolean).join(' · ')),medalRow(me)),
     h('div',{class:'prof-total'},h('b',{},String(mine.length)),h('span',{},mine.length>1?'actions':'action')));
   const stats=h('div',{class:'stats'},SECTIONS.filter(sec=>count(sec.id)>0||sec.id!=='calendar').map(sec=>
     h('button',{class:'stat'+(f===sec.id?' on':''),type:'button',style:'--sc:'+(COLORS[sec.id]||'#38bdf8'),onclick:()=>{ S.profFilter=f===sec.id?'all':sec.id; renderProfile(); }},
@@ -3067,7 +3097,7 @@ function startData(){
   if(unsubs.length) return;
   unsubs=SECTIONS.map(s=>S.db.collection(s.id).orderBy('createdAt','desc').limit(500).onSnapshot(snap=>{
     (S.got=S.got||new Set()).add(s.id); const rows=snap.docs.map(x=>({id:x.id,...x.data()})); if(s.id==='notes') splitNotes(rows); else S.data[s.id]=rows;
-    S.dataErr=''; updateBell(); setTimeout(mcAuto,2500); if(S.tab==='journal'&&s.id!=='journal') fillJournalPanel(); if(S.tab===s.id||S.tab==='home'||S.tab==='admin'||S.tab==='profile'||(s.id==='notes'&&EXTRA.includes(S.tab))) renderList();
+    S.dataErr=''; updateBell(); refreshTabCounts(); setTimeout(mcAuto,2500); if(S.tab==='journal'&&s.id!=='journal') fillJournalPanel(); if(S.tab===s.id||S.tab==='home'||S.tab==='admin'||S.tab==='profile'||(s.id==='notes'&&EXTRA.includes(S.tab))) renderList();
   },e=>{ S.dataErr=errText(e); renderList(); }));
 }
 function logout(){
@@ -3514,7 +3544,7 @@ function menuNav(tabs,navItem){
 
 /* ---------- application ---------- */
 function goTo(id){ S.showArch=false; if(id==='admin') S.admSec=null; if(id==='settings') S.setSec=null; S.idView=null; S.tab=id; S.formOpen=false; S.editing=null; S.filter=''; app(); window.scrollTo({top:0}); }
-const adminBadge=inMenu=>h('button',{class:'role role-btn',type:'button',title:'Ouvrir l’administration','aria-label':'Ouvrir l’administration','aria-current':S.tab==='admin'?'page':null,onclick:()=>{ if(inMenu) toggleMenu(false); goTo('admin'); }},'Admin');
+const adminBadge=inMenu=>h('button',{class:'role role-btn',type:'button',title:S.me&&S.me.role==='chef'?'Ouvrir l’espace chef':'Ouvrir l’administration','aria-label':S.me&&S.me.role==='chef'?'Ouvrir l’espace chef':'Ouvrir l’administration','aria-current':S.tab==='admin'?'page':null,onclick:()=>{ if(inMenu) toggleMenu(false); goTo('admin'); }},S.me&&S.me.role==='chef'?'Chef':'Admin');
 function app(){
   if(S.me&&S.me.role==='citizen') return citizenApp();
   document.body.classList.remove('is-citizen');
@@ -3526,7 +3556,7 @@ function app(){
   const tabs=[{id:'carte',label:'Carte',icon:'map'},{id:'home',label:'Accueil',icon:'home'},{id:'search',label:'Recherche',icon:'search'},...SECTIONS.map(s=>({id:s.id,label:s.label,icon:s.icon}))];
   tabs.push({id:'email',label:'E-mail',icon:'mail'},{id:'effectif',label:'Effectif',icon:'team'},{id:'radio',label:'Codes radio',icon:'radio'},{id:'photos',label:'Photos',icon:'camera'}); if(canTrain()) tabs.push({id:'formation',label:'Formation',icon:'training'},{id:'recrut',label:'Recrutement',icon:'team'});
   if(isDG(me)) tabs.push({id:'dossier',label:'Dossier',icon:'casier'});
-  if(me.role==='admin') tabs.push({id:'admin',label:'Administration',icon:'admin',hide:true});
+  if(me.role==='admin'||me.role==='chef') tabs.push({id:'admin',label:me.role==='chef'?'Espace chef':'Administration',icon:'admin',hide:true});
   tabs.push({id:'settings',label:'Paramètres',icon:'settings',side:true});
   tabs.push({id:'identity',label:'Identité',icon:'id',side:true});
   tabs.push({id:'profile',label:'Mon profil',icon:'id',side:true});
@@ -3542,11 +3572,11 @@ function app(){
       h('div',{class:'who'},
         h('button',{class:'av-btn',type:'button','aria-label':'Ouvrir mon profil',title:'Mon profil',onclick:()=>goTo('profile')},avatarEl(me)),
         h('span',{class:'who-txt'},h('b',{},me.name),h('small',{},gradeBadge(me.grade))),
-        me.role==='admin'?adminBadge():null,
+        (me.role==='admin'||me.role==='chef')?adminBadge():null,
         h('button',{class:'out-btn','aria-label':'Paramètres',title:'Paramètres',onclick:()=>goTo('settings')},ico('settings',18)))),
-    h('nav',{class:'wrap tabs','aria-label':'Sections'},tabs.filter(t=>!t.side&&!t.hide).map(t=>h('button',{class:'tab',style:'--c:var(--t-'+t.id+')','aria-current':t.id===S.tab?'page':null,onclick:()=>goTo(t.id)},ico(t.icon,17),t.label))));
+    h('nav',{class:'wrap tabs','aria-label':'Sections'},tabs.filter(t=>!t.side&&!t.hide).map(t=>h('button',{class:'tab',style:'--c:var(--t-'+t.id+')','aria-current':t.id===S.tab?'page':null,'data-tab':t.id,onclick:()=>goTo(t.id)},ico(t.icon,17),t.label,tabCount(t.id)?h('span',{class:'tab-n'},String(tabCount(t.id))):null))));
   const lbl=t=>h('span',{class:'lbl'},t);
-  const navItem=(t,i)=>h('button',{class:'item',type:'button',title:t.label,style:'--c:var(--c-'+t.id+');--i:'+i,'aria-current':t.id===S.tab?'page':null,onclick:()=>goTo(t.id)},ico(t.icon,20),lbl(t.label));
+  const navItem=(t,i)=>h('button',{class:'item',type:'button',title:t.label,style:'--c:var(--c-'+t.id+');--i:'+i,'aria-current':t.id===S.tab?'page':null,'data-tab':t.id,onclick:()=>goTo(t.id)},ico(t.icon,20),lbl(t.label),tabCount(t.id)?h('span',{class:'tab-n'},String(tabCount(t.id))):null);
   const footItem=(id,label,icon,i)=>h('button',{class:'item',type:'button',title:label,style:'--c:var(--c-'+(id==='profile'?'identity':id)+');--i:'+i,'aria-current':S.tab===id?'page':null,onclick:()=>goTo(id)},ico(icon,20),lbl(label));
   const side=tabs.filter(t=>!t.side&&!t.hide);
   const drawer=h('aside',{class:'drawer',id:'drawer','aria-label':'Menu'},
@@ -3555,7 +3585,7 @@ function app(){
     h('div',{class:'d-card'},
       h('button',{class:'av-btn',type:'button','aria-label':'Ouvrir mon profil',title:'Mon profil',onclick:()=>{ toggleMenu(false); goTo('profile'); }},avatarEl(me),h('i',{class:'dot','aria-hidden':'true'})),
       h('div',{class:'d-id'},h('b',{},me.name),advTitleEl(me),gradeBadge(me.grade)),
-      me.role==='admin'?adminBadge(true):null,
+      (me.role==='admin'||me.role==='chef')?adminBadge(true):null,
       h('button',{class:'x','aria-label':'Fermer le menu',onclick:()=>toggleMenu(false)},'×')),
     h('div',{class:'d-scroll'},
       menuNav(side,navItem)),
@@ -3924,7 +3954,7 @@ function formBlock(sec){
     else if(f.type==='select'){ const opts=(typeof f.options==='function'?f.options():f.options).map(o=>typeof o==='string'?{v:o,l:o}:o); inp=h('select',{id,name:f.k},opts.map(o=>h('option',{value:o.v},o.l))); inp.value=cur||opts[0].v; }
     else { inp=h('input',{id,name:f.k,type:f.type||'text',list:f.list?'dl-'+f.k:null,step:f.type==='number'?'0.01':null,min:f.type==='number'?'0':null,autocomplete:'off',placeholder:f.ph||null}); inp.value=cur??''; }
     if(f.rbx){ rbxInput=inp; inp.addEventListener('change',()=>fetchAvatar(inp.value)); }
-    form.append(h('div',{class:f.type==='textarea'?'wide':''},h('label',{for:id},f.label+(f.req?' *':'')),inp,f.rbx?rbxNote:null,f.list?h('datalist',{id:'dl-'+f.k},f.list.map(o=>h('option',{value:o}))):null));
+    form.append(h('div',{class:f.type==='textarea'?'wide':''},h('label',{for:id},f.label+(f.req?' *':'')),inp,f.k==='affaire'?h('button',{class:'btn ghost sm aff-new',type:'button',onclick:()=>{ inp.value=affaireNext(); inp.dispatchEvent(new Event('input',{bubbles:true})); }},'Nouveau numéro'):null,f.rbx?rbxNote:null,f.list?h('datalist',{id:'dl-'+f.k},(typeof f.list==='function'?f.list():f.list).map(o=>h('option',{value:o}))):null));
   }
   if(sec.id==='fines') form.append(fineCalc(form));
   addPhotos();
@@ -3934,6 +3964,7 @@ function formBlock(sec){
   form.addEventListener('submit',async e=>{
     e.preventDefault(); msg.textContent=''; msg.className='msg';
     const vals={}; for(const f of sec.fields){ const el=form.elements[f.k]; if(!el) continue; vals[f.k]=f.type==='number'?(el.value===''?'':Number(el.value)):el.value.trim(); }
+    if(vals.affaire) vals.affaire=vals.affaire.toUpperCase().replace(/\s+/g,'-');
     const miss=sec.fields.find(f=>f.req&&(vals[f.k]===''||vals[f.k]===undefined||Number.isNaN(vals[f.k])));
     if(miss) return msg.textContent=`Le champ « ${miss.label} » est obligatoire.`;
     if(sec.id==='gav'){ const ms=parseDur(vals.duree); if(!ms||ms>25*6e4) return msg.textContent='La durée doit être comprise entre 1 et 25 minutes.'; vals.duree=fmtDur(ms); }
@@ -4097,12 +4128,12 @@ function renderCarte(){
 }
 /* ---------- annonces (accueil) ---------- */
 function annoncesBlock(){
-  const l=kindDocs('annonces').slice(0,6), admin=S.me.role==='admin';
+  const l=kindDocs('annonces').slice(0,6), admin=S.me.role==='admin', poster=canAnnonce(S.me);
   const inp=h('input',{type:'text',maxlength:'240',placeholder:'Écrire une annonce…','aria-label':'Nouvelle annonce'});
   const send=h('button',{class:'btn sm',type:'button',onclick:async()=>{ const t=inp.value.trim(); if(!t) return; await postAnnonce(t,'info'); inp.value=''; }},'Publier');
   return h('section',{class:'panel'},
     h('div',{class:'blk-h'},h('h3',{},'Annonces')),
-    admin?h('div',{class:'ann-new'},inp,send):null,
+    poster?h('div',{class:'ann-new'},inp,send):null,
     l.length?h('div',{class:'mini'},l.map(d=>h('div',{class:'mrow'},
       h('div',{class:'m-main'},h('b',{},d.texte),h('small',{},d.type==='info'?(d.authorName||''):'')),
       h('div',{class:'m-side'},h('small',{title:fmt(d.createdAt)},rel(d.createdAt)),admin?delBtn(()=>rmDoc(d.id).catch(failTxt)):null)))):h('p',{class:'empty-s'},'Aucune annonce pour le moment.'));
@@ -4397,7 +4428,7 @@ function settingsView(){
     row('Identifiant',h('span',{class:'num'},me.login||me.id)),
     row('Grade',me.grade),
     me.matricule?row('Matricule',h('span',{class:'num'},me.matricule)):null,
-    row('Rôle',me.role==='admin'?'Administrateur':'Agent'),
+    row('Rôle',roleLabel(me)),
     me.createdAt?row('Compte créé le',fmt(me.createdAt)):null];
   const sec_acc=()=>h('section',{class:'panel'},
       h('h2',{class:'admin-h'},'Mon compte'),
@@ -4499,11 +4530,39 @@ function festAdminFill(){
 }
 let admHomeFill=null, admQ='', admSort=0;
 const admAgo=ts=>{ if(!ts) return 'jamais'; const sec=Math.max(0,(Date.now()-ts)/1000); if(sec<60) return 'à l’instant'; const m=sec/60; if(m<60) return 'il y a '+Math.floor(m)+' min'; const hr=m/60; if(hr<24) return 'il y a '+Math.floor(hr)+' h'; const d=hr/24; if(d<2) return 'hier'; if(d<30) return 'il y a '+Math.floor(d)+' jours'; return new Date(ts).toLocaleDateString('fr-FR'); };
+function chefView(){
+  listEl=null; admHomeFill=null;
+  const msg=h('p',{class:'msg',role:'alert'});
+  const grade=gradeSelect('a-grade','grade','[GPX] Gardien de la paix',CHEF_BLOCKED);
+  const f=h('form',{class:'form',novalidate:true,onsubmit:async e=>{
+    e.preventDefault(); msg.className='msg'; msg.textContent='';
+    if(!S.me||S.me.role!=='chef') return;
+    const login=normId(f.login.value), name=f.nom.value.trim(), code=f.code.value;
+    if(!IDRE.test(login)) return msg.textContent='Identifiant : 3 à 30 caractères (lettres, chiffres, point, tiret).';
+    if(!name) return msg.textContent='Indique le nom RP.';
+    if(code.length<4) return msg.textContent='Le code doit faire au moins 4 caractères.';
+    if(CHEF_BLOCKED.includes(grade.value)) return msg.textContent='Ce grade est trop élevé : un chef ne peut pas le donner.';
+    try{
+      await createAccount({login,name,grade:grade.value,matricule:f.matricule.value.trim(),code,role:'agent'});
+      logAction('Compte','Compte créé par un chef',`${name} (${login}) · ${grade.value} · agent`);
+      msg.className='msg ok'; msg.textContent=`Compte « ${login} » créé. Donne-lui son identifiant et son code.`; f.reset();
+    }catch(err){ msg.textContent=err&&err.code==='exists'?'Cet identifiant existe déjà.':errText(err); }
+  }},
+    field('Identifiant','login','text',{id:'a-login'}), field('Nom RP','nom','text',{id:'a-nom'}),
+    h('div',{},h('label',{for:'a-grade'},'Grade'),grade), field('Matricule (facultatif)','matricule','text',{id:'a-mat'}),
+    field('Code secret','code','text',{id:'a-code'}),
+    h('div',{class:'actions'},h('button',{class:'btn',type:'submit'},'Créer le compte'),msg));
+  return h('div',{style:'padding-top:16px'},
+    h('section',{class:'adm-hero'},h('p',{class:'kicker'},'Espace réservé'),h('h2',{},'Espace chef'),h('p',{class:'adm-sub'},'Tu peux créer des comptes agent (jusqu’à commissaire de police pour la PN, sans haut gradé pour l’Armée) et publier des annonces.')),
+    annoncesBlock(),
+    h('section',{class:'panel'},h('h2',{class:'admin-h'},'Créer un compte agent'),f));
+}
 function adminView(){
+  if(S.me&&S.me.role==='chef') return chefView();
   listEl=null;
   const msg=h('p',{class:'msg',role:'alert'});
   const grade=gradeSelect('a-grade','grade','[GPX] Gardien de la paix');
-  const role=h('select',{id:'a-role',name:'role'},h('option',{value:'agent'},'Agent'),h('option',{value:'admin'},'Administrateur'));
+  const role=h('select',{id:'a-role',name:'role'},h('option',{value:'agent'},'Agent'),h('option',{value:'chef'},'Chef'),h('option',{value:'admin'},'Administrateur'));
   const f=h('form',{class:'form',novalidate:true,onsubmit:async e=>{
     e.preventDefault(); msg.className='msg'; msg.textContent='';
     if(S.me.role!=='admin') return;
@@ -4513,7 +4572,7 @@ function adminView(){
     if(code.length<4) return msg.textContent='Le code doit faire au moins 4 caractères.';
     try{
       await createAccount({login,name,grade:grade.value,matricule:f.matricule.value.trim(),code,role:role.value});
-      logAction('Compte','Compte créé',`${name} (${login}) · ${grade.value} · ${role.value==='admin'?'administrateur':'agent'}`);
+      logAction('Compte','Compte créé',`${name} (${login}) · ${grade.value} · ${role.value==='admin'?'administrateur':role.value==='chef'?'chef':'agent'}`);
       const rb=f.roblox.value.trim(); let extra='';
       if(rb){ try{ const n=await adminLinkRoblox(login,rb); extra=` Compte Roblox @${n} lié.`; }catch(er){ extra=' Roblox non lié : '+(er&&er.code&&String(er.code).startsWith('rbx')?rbxErr(er):(errText(er)||'erreur'))+' Tu pourras le lier depuis « Comptes existants ».'; } }
       msg.className='msg ok'; msg.textContent=`Compte « ${login} » créé. Donne-lui son identifiant et son code.`+extra; f.reset();
@@ -4568,7 +4627,7 @@ function adminView(){
       h('div',{class:'adm-sep'},'Comptes · '+SORTS[admSort][0]),
       ...shown.map(a=>h('button',{class:'adm-row',type:'button',onclick:()=>open('accounts',a.name)},
         h('span',{class:'adm-av'},avatarEl(a),on(a)?h('i',{class:'dot','aria-label':'Connecté récemment'}):null),
-        h('span',{class:'n'},h('b',{},a.name),gradeBadge(a.grade),a.role==='admin'?h('span',{class:'pill warn'},'Admin'):null),
+        h('span',{class:'n'},h('b',{},a.name),gradeBadge(a.grade),a.role==='admin'?h('span',{class:'pill warn'},'Admin'):a.role==='chef'?h('span',{class:'pill warn'},'Chef'):null),
         h('span',{class:'m'},admAgo(a.lastLogin)))),
       shown.length?null:h('div',{class:'adm-row'},h('span',{class:'n'},'Aucun compte ne correspond.')),
       h('button',{class:'adm-row adm-more',type:'button',onclick:()=>open('accounts')},'Voir tous les comptes ('+acc.length+')'));
@@ -4934,7 +4993,7 @@ function renderAccounts(){
     const head=h('div',{class:'acc-head',role:'button',tabindex:'0','aria-expanded':'false',onclick:()=>tog(),onkeydown:e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); tog(); } }},
       avatarEl(a),
       h('div',{class:'id'},h('b',{},a.name),h('small',{},gradeBadge(a.grade))),
-      h('span',{class:'pill '+(a.role==='admin'?'info':'ok')},a.role==='admin'?'Admin':'Agent'),chev);
+      h('span',{class:'pill '+(a.role==='admin'?'info':a.role==='chef'?'warn':'ok')},a.role==='admin'?'Admin':a.role==='chef'?'Chef':'Agent'),chev);
     const box=h('div',{class:'acc'});
     const tog=()=>{ more.hidden=!more.hidden; box.classList.toggle('open',!more.hidden); head.setAttribute('aria-expanded',String(!more.hidden)); };
     const more=h('div',{class:'acc-more',hidden:true},
@@ -5485,7 +5544,7 @@ function pushPanel(){
 
 /* ---------- recherche globale ---------- */
 function searchView(){
-  const q=h('input',{type:'search',placeholder:'Nom, pseudo ou plaque…','aria-label':'Recherche globale',autocomplete:'off',value:S.gq||''});
+  const q=h('input',{type:'search',placeholder:'Nom, pseudo, plaque ou n° d’affaire…','aria-label':'Recherche globale',autocomplete:'off',value:S.gq||''});
   const out=h('div',{class:'gs-out'});
   const draw=()=>{
     S.gq=q.value; const k=rdKey(q.value), t=rdNorm(q.value).trim();
