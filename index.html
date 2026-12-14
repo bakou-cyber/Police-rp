@@ -1284,7 +1284,7 @@ body.is-gate .gate .form.bad .msg{background:rgba(255,90,110,.16);border:1px sol
 :root[data-theme="light"] *::-webkit-scrollbar-track{background:var(--bg)}
 :root[data-theme="light"] *::-webkit-scrollbar-thumb{background:#aeb8cc;border-color:var(--bg)}
 
-:root{--c-carte:#2d9cdb;--t-carte:#7cc8ff;--c-photos:#d98a3d;--t-photos:#ffbe7a;--c-recrut:#2f9e62;--t-recrut:#7fe0a8}
+:root{--c-carte:#2d9cdb;--t-carte:#7cc8ff;--c-photos:#d98a3d;--t-photos:#ffbe7a;--c-recrut:#2f9e62;--t-recrut:#7fe0a8;--c-dossier:#2dd4bf;--t-dossier:#7ff0e2}
 .carte-tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .carte-vp{position:relative;overflow:hidden;height:min(72vh,640px);border:1px solid var(--line);border-radius:14px;background:#050e18;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .carte-vp.grab{cursor:grabbing}.carte-vp:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -3064,7 +3064,7 @@ function startData(){
 function logout(){
   logAction('Compte','Déconnexion'); document.documentElement.removeAttribute('data-branch'); document.documentElement.removeAttribute('data-brigade');
   closeNotif(); S.pingId=null;
-  unsubs.forEach(u=>u()); unsubs=[]; SECTIONS.forEach(s=>S.data[s.id]=[]); ['formation','mails','annonces','logs','bugs','candids','photos','discord'].forEach(k=>S.data[k]=[]);
+  unsubs.forEach(u=>u()); unsubs=[]; SECTIONS.forEach(s=>S.data[s.id]=[]); ['formation','mails','annonces','logs','bugs','candids','photos','discord','perso'].forEach(k=>S.data[k]=[]);
   S.got=null; mcDone.clear(); S.me=null; S.formOpen=false; S.editing=null; S.tab='home'; store('rp_session',null); route();
 }
 
@@ -3474,7 +3474,7 @@ const MENU=[
   {id:'fiches',t:'Fiches',ids:['reports','fines','gav','casier','wanted','vehicles']},
   {id:'service',t:'Service',ids:['journal','calendar','notes','radio','carte']},
   {id:'equipe',t:'Équipe',ids:['email','effectif','photos']},
-  {id:'rh',t:'Encadrement',ids:['formation','recrut']}];
+  {id:'rh',t:'Encadrement',ids:['dossier','formation','recrut']}];
 const plain=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function menuNav(tabs,navItem){
   let shut; try{ shut=new Set(JSON.parse(store('rp_menu'))||['service','equipe','rh']); }catch(e){ shut=new Set(); }
@@ -3516,6 +3516,7 @@ function app(){
   document.body.classList.remove('is-gate');
   const tabs=[{id:'carte',label:'Carte',icon:'map'},{id:'home',label:'Accueil',icon:'home'},{id:'search',label:'Recherche',icon:'search'},...SECTIONS.map(s=>({id:s.id,label:s.label,icon:s.icon}))];
   tabs.push({id:'email',label:'E-mail',icon:'mail'},{id:'effectif',label:'Effectif',icon:'team'},{id:'radio',label:'Codes radio',icon:'radio'},{id:'photos',label:'Photos',icon:'camera'}); if(canTrain()) tabs.push({id:'formation',label:'Formation',icon:'training'},{id:'recrut',label:'Recrutement',icon:'team'});
+  if(isDG(me)) tabs.push({id:'dossier',label:'Dossier',icon:'casier'});
   if(me.role==='admin') tabs.push({id:'admin',label:'Administration',icon:'admin',hide:true});
   tabs.push({id:'settings',label:'Paramètres',icon:'settings',side:true});
   tabs.push({id:'identity',label:'Identité',icon:'id',side:true});
@@ -3570,7 +3571,7 @@ function app(){
   crumbItems.push(formLbl?h('button',{type:'button',onclick:()=>goTo(cur.id)},cur.label):h('span',{'aria-current':'page'},cur.label));
   if(formLbl){ crumbItems.push(h('span',{class:'sep','aria-hidden':'true'},'›'),h('span',{'aria-current':'page'},formLbl)); }
   const crumbs=S.tab==='home'?null:h('nav',{class:'crumbs','aria-label':'Fil d’Ariane'},crumbItems);
-  const main=h('main',{class:'wrap'},crumbs,head,S.tab==='admin'?adminView():S.tab==='settings'?settingsView():S.tab==='identity'?identityView():S.tab==='profile'?profileView():S.tab==='search'?searchView():S.tab==='radio'?radioView():S.tab==='home'?homeView():EXTRA.includes(S.tab)?extraView():sectionView(SECTIONS.find(s=>s.id===S.tab)));
+  const main=h('main',{class:'wrap'},crumbs,head,S.tab==='admin'?adminView():S.tab==='settings'?settingsView():S.tab==='identity'?identityView():S.tab==='profile'?profileView():S.tab==='search'?searchView():S.tab==='radio'?radioView():S.tab==='dossier'?dossierView():S.tab==='home'?homeView():EXTRA.includes(S.tab)?extraView():sectionView(SECTIONS.find(s=>s.id===S.tab)));
   const pk=[S.tab,S.setSec,S.admSec,S.formOpen].join('|');
   if(S.pageKey!==pk){ S.pageKey=pk; main.classList.add('page-in'); }
   root.replaceChildren(band,main,foot(),scrim,drawer);
@@ -3657,7 +3658,7 @@ function visible(sec){
   return l;
 }
 function renderList(){
-  if(S.tab==='radio'||S.tab==='search') return;
+  if(S.tab==='radio'||S.tab==='search'||S.tab==='dossier') return;
   if(S.tab==='home') return renderHome();
   if(S.tab==='admin') return renderMod();
   if(S.tab==='profile') return renderProfile();
@@ -3971,7 +3972,7 @@ const whenFR=ts=>{ const x=new Date(ts); return isNaN(x)?String(ts):x.toLocaleDa
 const kindDocs=k=>S.data[k]||[];
 /* ces fiches sont rangées dans la collection « notes » (champ kind) pour rester compatibles avec le serveur */
 let cfgKey=null;
-function splitNotes(rows){ const n=[],f=[],m=[],a=[],lg=[]; let cfg=null; const ph=[], cd=[], dc=[]; S.data.bugs=[]; S.data.contests=[]; rows.forEach(d=>{ if(d.kind==='contest') S.data.contests.push(d); else if(d.kind==='config'){ if(d.id==='config_fest') cfg=d; } else if(d.kind==='formation') f.push(d); else if(d.kind==='photo') ph.push(d); else if(d.kind==='candid') cd.push(d); else if(d.kind==='discord') dc.push(d); else if(d.kind==='mail') m.push(d); else if(d.kind==='annonce') a.push(d); else if(d.kind==='log') lg.push(d); else if(d.kind==='bug') (S.data.bugs=S.data.bugs||[]).push(d); else n.push(d); }); S.data.notes=n; S.data.photos=ph; S.data.candids=cd; S.data.discord=dc; S.data.formation=f; S.data.mails=m; S.data.annonces=a; S.data.logs=lg;
+function splitNotes(rows){ const n=[],f=[],m=[],a=[],lg=[]; let cfg=null; const ph=[], cd=[], dc=[], pf=[]; S.data.bugs=[]; S.data.contests=[]; rows.forEach(d=>{ if(d.kind==='contest') S.data.contests.push(d); else if(d.kind==='config'){ if(d.id==='config_fest') cfg=d; } else if(d.kind==='formation') f.push(d); else if(d.kind==='photo') ph.push(d); else if(d.kind==='candid') cd.push(d); else if(d.kind==='discord') dc.push(d); else if(d.kind==='mail') m.push(d); else if(d.kind==='annonce') a.push(d); else if(d.kind==='perso') pf.push(d); else if(d.kind==='log') lg.push(d); else if(d.kind==='bug') (S.data.bugs=S.data.bugs||[]).push(d); else n.push(d); }); S.data.notes=n; S.data.photos=ph; S.data.candids=cd; S.data.discord=dc; S.data.formation=f; S.data.mails=m; S.data.annonces=a; S.data.logs=lg; S.data.perso=pf; if(persoDraw) persoDraw();
   const key=cfg?cfg.noel+'|'+cfg.ny:''; if(key!==cfgKey){ cfgKey=key; S.cfg=cfg; applyNoel(); if(typeof festAdminFill==='function') festAdminFill(); } }
 /* journal d'activité : réservé aux admins (onglet Administration). Limité à LOG_MAX lignes pour ne pas saturer la base. */
 const LOG_MAX=150;
@@ -4524,7 +4525,7 @@ function adminView(){
     {id:'mod',icon:'admin',c:'#fb923c',t:'Modération',m:()=>'40 dernières fiches',body:()=>[note('Les 40 dernières fiches, tous onglets confondus. Supprime ce qui est troll ou hors-sujet ; supprime le compte de l’auteur dans « Comptes existants » s’il récidive.'),modEl]},
     {id:'msgs',icon:'mail',c:'#f472b6',t:'Messages entre joueurs',m:()=>'e-mails',body:()=>[note('Tous les e-mails échangés, y compris ceux supprimés par les joueurs.'),adminMsgEl]},
     {id:'logs',icon:'notes',c:'#a78bfa',t:'Journal d’activité',m:()=>{ const l=(S.data.logs||[])[0]; return l?admAgo(l.createdAt):'vide'; },body:()=>[note(`Connexions, créations, modifications, suppressions, formations… Les ${LOG_MAX} dernières actions sont conservées.`),logsBar(),logsEl]},
-    {id:'backup',icon:'pdf',c:'#94a3b8',t:'Sauvegarde',m:()=>'export / import',body:()=>[backupPanel()]}];
+    {id:'backup',icon:'pdf',c:'#94a3b8',t:'Sauvegarde',m:()=>'export / import',body:()=>[backupPanel()]}].filter(x=>x.id!=='backup'||isDG(S.me));
   const gr=a=>{ const i=ALLG.indexOf(a.grade); return i<0?99:i; };
   const SORTS=[['Nom A → Z',(x,y)=>x.name.localeCompare(y.name,'fr')],['Nom Z → A',(x,y)=>y.name.localeCompare(x.name,'fr')],['Grade',(x,y)=>gr(x)-gr(y)||x.name.localeCompare(y.name,'fr')],['Connexion récente',(x,y)=>(y.lastLogin||0)-(x.lastLogin||0)]];
   const box=h('div',{class:'adm'});
@@ -4585,6 +4586,64 @@ function adminView(){
   admHomeFill=fillHome;
   show();
   return h('div',{style:'padding-top:16px'},box);
+}
+/* ---------- fiches personnelles (Directeur général) ---------- */
+let persoDraw=null;
+const PERSO_F=[['nom','Nom et prénom (RP)'],['grade','Grade'],['matricule','Matricule'],['roblox','@ Roblox'],['discord','Pseudo Discord'],['naissance','Date de naissance (RP)','date'],['entree','Date d’entrée','date'],['affectation','Affectation / service'],['statut','Situation','select',['En activité','En formation','En absence','Suspendu','Parti']],['observations','Observations','textarea']];
+const persoDate=v=>/^\d{4}-\d\d-\d\d$/.test(v||'')?v.split('-').reverse().join('/'):v;
+function persoPrint(d){
+  const acc=d.compte&&findAcc(d.compte);
+  const rows=PERSO_F.filter(([k,,t])=>k!=='nom'&&t!=='textarea'&&d[k]).map(([k,l,t])=>`<tr><th>${esc(l)}</th><td>${esc(t==='date'?persoDate(d[k]):d[k])}</td></tr>`).join('');
+  printDoc('Fiche personnelle - '+d.nom, pdfHead('FICHE PERSONNELLE')
+    +`<h1>${esc(d.nom)}</h1><p class="meta">Établie par ${esc(d.authorName||S.me.name)}</p>`
+    +(acc&&acc.photo?`<img src="${esc(acc.photo)}" alt="" style="width:32mm;height:32mm;object-fit:cover;border:1px solid #d0d5dd;border-radius:6px">`:'')
+    +`<table>${rows}</table>`
+    +(d.observations?`<div class="blk"><h3>Observations</h3><p>${esc(d.observations)}</p></div>`:'')
+    +pdfFoot());
+}
+function dossierView(){
+  listEl=null; sumEl=null; accEl=null; calEl=null; homeEl=null; extraEl=null;
+  return h('div',{style:'padding-top:16px'},h('h3',{style:'margin:0 0 10px'},'Fiches personnelles'),persoPanel());
+}
+function persoPanel(){
+  if(!isDG(S.me)) return h('section',{class:'panel'},h('p',{},'Réservé au Directeur général.'));
+  const msg=h('p',{class:'msg',role:'alert'}), list=h('div',{class:'accounts'}), inputs={};
+  let editing=null, compte='';
+  const who=h('select',{id:'pf-who',onchange:()=>{
+    const a=findAcc(who.value); compte=a?a.id:''; if(!a) return;
+    inputs.nom.value=a.name||''; inputs.grade.value=a.grade||''; inputs.matricule.value=a.matricule||''; inputs.roblox.value=a.roblox||''; inputs.discord.value=a.discord||'';
+  }},h('option',{value:''},'Saisie libre'),S.accounts.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'fr')).map(a=>h('option',{value:a.id},`${a.name} · ${a.grade||''}`)));
+  const cells=PERSO_F.map(([k,l,t,opts])=>{
+    const el=t==='textarea'?h('textarea',{id:'pf-'+k,rows:4}):t==='select'?h('select',{id:'pf-'+k},opts.map(o=>h('option',{value:o},o))):h('input',{id:'pf-'+k,type:t||'text'});
+    inputs[k]=el; return h('div',{},h('label',{for:'pf-'+k},l),el);
+  });
+  const cancel=h('button',{class:'btn ghost',type:'button',hidden:true,onclick:()=>reset()},'Annuler la modification');
+  const submit=h('button',{class:'btn',type:'submit'},'Enregistrer et imprimer en PDF');
+  const reset=()=>{ form.reset(); editing=null; compte=''; cancel.hidden=true; };
+  const form=h('form',{class:'form',novalidate:true,'data-keep':1,onsubmit:async e=>{
+    e.preventDefault(); if(!isDG(S.me)) return;
+    const v={kind:'perso',compte}; PERSO_F.forEach(([k])=>v[k]=inputs[k].value.trim());
+    if(!v.nom){ msg.className='msg'; msg.textContent='Indique le nom et le prénom.'; return; }
+    submit.disabled=true; msg.className='msg'; msg.textContent='Enregistrement…';
+    try{
+      if(editing) await updDoc(editing,v); else await addDoc(v);
+      logAction('Compte',editing?'Fiche personnelle modifiée':'Fiche personnelle créée',v.nom);
+      reset(); msg.className='msg ok'; msg.textContent='Fiche enregistrée. Choisis « Enregistrer au format PDF » dans la fenêtre d’impression.';
+      persoPrint({...v,authorName:`${S.me.name} (${S.me.grade})`});
+    }catch(err){ msg.className='msg'; msg.textContent=errText(err); }
+    submit.disabled=false;
+  }},h('div',{},h('label',{for:'pf-who'},'Pré-remplir depuis un compte'),who),cells,h('div',{class:'actions'},submit,cancel,msg));
+  const edit=d=>{ reset(); editing=d.id; compte=d.compte||''; who.value=compte; PERSO_F.forEach(([k])=>{ if(d[k]) inputs[k].value=d[k]; }); cancel.hidden=false; form.scrollIntoView({behavior:'smooth'}); };
+  const draw=()=>{
+    const l=(S.data.perso||[]).slice().sort((a,b)=>String(a.nom).localeCompare(String(b.nom),'fr'));
+    list.replaceChildren(...(l.length?l.map(d=>h('div',{class:'acc'},
+      h('div',{class:'id'},h('b',{},d.nom),h('small',{},[d.grade,d.statut].filter(Boolean).join(' · '))),
+      h('button',{class:'btn sm',type:'button',onclick:()=>persoPrint(d)},'PDF'),
+      h('button',{class:'btn sm ghost',type:'button',onclick:()=>edit(d)},'Modifier'),
+      delBtn(()=>{ logAction('Compte','Fiche personnelle supprimée',d.nom); return rmDoc(d.id); }))):[h('p',{class:'empty-s'},'Aucune fiche pour le moment.')]));
+  };
+  persoDraw=draw; draw();
+  return h('div',{},h('section',{class:'panel'},form),h('h3',{style:'margin:18px 0 0'},'Fiches enregistrées'),list);
 }
 /* ---------- sauvegarde / restauration (admin) ---------- */
 const BK_COLS=()=>['accounts',...SECTIONS.map(x=>x.id)];
@@ -4659,6 +4718,7 @@ async function bkRestore(data,msg){
   msg.textContent=(bad?`Restauration terminée : ${total-bad} fiches restaurées, ${bad} en échec.`:`Restauration terminée : ${total} fiches restaurées.`)+(ratees?` ${ratees} photo(s) n’ont pas pu être renvoyées.`:'');
 }
 function backupPanel(){
+  if(!isDG(S.me)) return h('section',{class:'panel'},h('p',{},'Réservé au Directeur général.'));
   const msg=h('p',{class:'msg',role:'alert'}), info=h('div',{class:'set-note'}); let parsed=null, armed=false;
   const exp=h('button',{class:'btn',type:'button',onclick:async e=>{ const b=e.currentTarget; b.disabled=true; try{ await bkExport(msg); }catch(err){ msg.className='msg'; msg.textContent='La sauvegarde a échoué.'; } b.disabled=false; }},'Télécharger une sauvegarde');
   const go=h('button',{class:'btn danger',type:'button',hidden:true,onclick:async()=>{
@@ -5435,7 +5495,7 @@ addEventListener('online',netState); addEventListener('offline',netState); netSt
 (function(){
   const me=()=>S.me&&S.me.id, K=n=>'rp_'+n+'_'+me();
   const getL=n=>{ try{ return JSON.parse(store(K(n)))||[]; }catch(e){ return []; } };
-  const label=id=>{ const sec=SECTIONS.find(x=>x.id===id); if(sec) return sec.label; return ({home:'Accueil',search:'Recherche',carte:'Carte',email:'E-mail',effectif:'Effectif',radio:'Codes radio',photos:'Photos',settings:'Paramètres',profile:'Mon profil',identity:'Identité',admin:'Administration',formation:'Formation',recrut:'Recrutement'})[id]||id; };
+  const label=id=>{ const sec=SECTIONS.find(x=>x.id===id); if(sec) return sec.label; return ({home:'Accueil',search:'Recherche',carte:'Carte',email:'E-mail',effectif:'Effectif',radio:'Codes radio',photos:'Photos',settings:'Paramètres',profile:'Mon profil',identity:'Identité',admin:'Administration',formation:'Formation',recrut:'Recrutement',dossier:'Dossier'})[id]||id; };
   const pages=()=>['home','search','carte',...SECTIONS.map(x=>x.id),'email','effectif','radio','photos','profile','settings'];
   let lastTab=null;
   /* sheet générique */
@@ -5478,7 +5538,7 @@ addEventListener('online',netState); addEventListener('offline',netState); netSt
   const bnav=h('nav',{class:'bnav','aria-label':'Navigation rapide'});
   const btn=(c,sym,t,fn,id)=>h('button',{type:'button',class:c,'data-id':id||'',onclick:fn,'aria-label':t},h('b',{},sym),t);
   bnav.append(btn('', '⌂','Accueil',()=>go('home'),'home'),btn('','⌕','Recherche',openQuick),btn('plus','+','Créer',create),btn('','★','Favoris',openQuick),btn('','☰','Menu',()=>{ const b=document.querySelector('.burger'); if(b) b.click(); }));
-  document.body.append(bnav);
+  /* barre du bas retirée */
   /* statut de service */
   async function setDuty(v){
     S.me={...S.me,duty:v}; S.accounts=(S.accounts||[]).map(a=>a.id===me()?{...a,duty:v}:a); store(K('duty'),v?'1':'0');
@@ -5512,7 +5572,7 @@ addEventListener('online',netState); addEventListener('offline',netState); netSt
   }
   function paint(){
     const on=!!(S.me&&document.getElementById('drawer')&&!document.body.classList.contains('is-gate'));
-    bnav.classList.toggle('on',on); document.body.classList.toggle('has-bnav',on&&innerWidth<900);
+    bnav.classList.toggle('on',on); document.body.classList.remove('has-bnav');
     bnav.querySelectorAll('button[data-id]').forEach(b=>b.setAttribute('aria-current',b.dataset.id===S.tab?'page':'false'));
     if(!on) return;
     if(S.tab!==lastTab){ lastTab=S.tab; if(!['home'].includes(S.tab)){ const r=[S.tab,...getL('rec').filter(x=>x!==S.tab)].slice(0,5); store(K('rec'),JSON.stringify(r)); } }
