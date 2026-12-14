@@ -389,6 +389,19 @@ html:root:root .acc-more .btn{min-height:40px;padding:8px 14px;font-size:.85rem}
 .aff-chip{font-weight:700;letter-spacing:.03em;font-variant-numeric:tabular-nums}
 .aff-new{margin-top:6px}
 @media (prefers-reduced-motion:no-preference){.btn:active,.tab:active,.drawer .item:active{transform:scale(.97)}}
+</style><style id="fm-css">
+.fm-seg{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.fm-seg .seg{flex:none}
+.fm-who{display:flex;gap:10px;align-items:center;text-align:left}
+.fm-steps{list-style:none;display:flex;gap:6px;margin:10px 0;padding:0}
+.fm-steps li{flex:1;text-align:center;font-size:.72rem;font-weight:600;padding:6px 4px;border-radius:999px;background:var(--panel-2,#eef1f6);color:var(--muted)}
+.fm-steps li.done{background:var(--infobg,#e3eafa);color:var(--info,#1f4aa8)}.fm-steps li.cur{background:var(--accent,#2d5be3);color:var(--accent-ink,#fff)}
+.fm-steps li.ok{background:var(--okbg,#dcf1e3);color:var(--ok,#146c3a)}.fm-steps li.bad{background:var(--badbg,#f9dede);color:var(--bad,#a81f1f)}
+.fm-prog{height:8px;border-radius:99px;background:var(--line-2,#d5d9e0);overflow:hidden;margin:8px 0 2px}.fm-prog span{display:block;height:100%;background:var(--ok,#146c3a);transition:width .3s}
+.fm-sk-list{display:grid;gap:6px;margin:10px 0}
+.fm-row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 4px;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.fm-row.on{background:var(--accent-soft)}.fm-row:disabled{opacity:.5;cursor:default}
+.fm-pick{display:grid;gap:8px;margin-top:12px}
+.fm-card .rec-a{flex-wrap:wrap;gap:8px}
 </style></head><body>
 <div class="geo" aria-hidden="true"><i class="tri" style="--x:8%;--y:12%;--s:64px;--d:26s;--dl:0s"></i><i class="sq" style="--x:22%;--y:70%;--s:44px;--d:32s;--dl:-6s"></i><i class="ring" style="--x:38%;--y:18%;--s:90px;--d:30s;--dl:-12s"></i><i class="hex" style="--x:55%;--y:62%;--s:70px;--d:36s;--dl:-3s"></i><i class="circ" style="--x:72%;--y:14%;--s:54px;--d:28s;--dl:-9s"></i><i class="dia" style="--x:88%;--y:48%;--s:48px;--d:34s;--dl:-15s"></i><i class="tri" style="--x:15%;--y:40%;--s:38px;--d:24s;--dl:-4s"></i><i class="ring" style="--x:64%;--y:86%;--s:60px;--d:38s;--dl:-20s"></i><i class="sq" style="--x:92%;--y:82%;--s:56px;--d:30s;--dl:-8s"></i><i class="circ" style="--x:30%;--y:92%;--s:34px;--d:26s;--dl:-14s"></i><i class="hex" style="--x:80%;--y:30%;--s:40px;--d:32s;--dl:-18s"></i><i class="dia" style="--x:46%;--y:44%;--s:30px;--d:28s;--dl:-2s"></i><i class="plus" style="--x:5%;--y:80%;--s:36px;--d:34s;--dl:-11s"></i><i class="plus" style="--x:60%;--y:8%;--s:30px;--d:30s;--dl:-7s"></i><i class="tri" style="--x:96%;--y:10%;--s:46px;--d:36s;--dl:-22s"></i><i class="sq" style="--x:48%;--y:96%;--s:28px;--d:26s;--dl:-5s"></i></div>
 <title>Intranet Police RP</title>
@@ -1803,7 +1816,7 @@ const AFF_FIELD={k:'affaire',label:'N° d’affaire (facultatif)',ph:'AFF-2026-0
 const TAB_ALERT={fines:'Impayée',gav:'En cours',wanted:'Actif',vehicles:'Recherché'};
 function tabCount(id){ const st=TAB_ALERT[id]; if(!st) return 0; return (S.data[id]||[]).filter(d=>d&&!d.archived&&(d.statut||'')===st).length; }
 function refreshTabCounts(){ document.querySelectorAll('[data-tab]').forEach(b=>{ const n=tabCount(b.dataset.tab); let el=b.querySelector('.tab-n'); if(!n){ if(el) el.remove(); return; } if(!el){ el=document.createElement('span'); el.className='tab-n'; b.append(el); } el.textContent=String(n); }); }
-const roleLabel=a=>a&&a.role==='admin'?'Administrateur':a&&a.role==='chef'?'Chef':'Agent';
+const roleLabel=a=>a&&a.role==='admin'?'Administrateur':a&&a.role==='chef'?'Chef':a&&a.role==='formateur'?'Formateur':'Agent';
 const ARMY_GRADES=GRADE_GROUPS[GRADE_GROUPS.length-1][1];
 /* branches hors Police : colonnes à droite de la PN dans l'organigramme, onglets dans la liste */
 const BRANCHES=[{id:'BMO',label:'BMO',grades:[BMO_GRADE],cls:'bmo'},{id:'ARM',label:'Armée',grades:ARMY_GRADES,cls:'arm'}];
@@ -2394,7 +2407,7 @@ function identityView(){
   const rank=g=>{ const i=flat.indexOf(g); return i<0?999:i; };
   const row=(k,v)=>h('div',{},h('dt',{},k),h('dd',{},v));
   const card=a=>h('article',{class:'idcard'+(advHat(a)?' has-hat':''),'aria-label':'Identité de '+a.name},
-    h('div',{class:'id-top'},h('span',{},(branchOf(a.grade)&&branchOf(a.grade).id==='ARM'?'Armée':'Police')+' · Carte de service'),(a.role==='admin'||a.role==='chef')?h('span',{class:'role'},a.role==='chef'?'Chef':'Admin'):null),
+    h('div',{class:'id-top'},h('span',{},(branchOf(a.grade)&&branchOf(a.grade).id==='ARM'?'Armée':'Police')+' · Carte de service'),(a.role==='admin'||a.role==='chef'||a.role==='formateur')?h('span',{class:'role'},a.role==='chef'?'Chef':a.role==='formateur'?'Formateur':'Admin'):null),
     h('div',{class:'id-body'},advHat(a)?h('span',{class:'hatw'},avatarEl(a,'xl'),h('span',{class:'santa','aria-hidden':'true'})):avatarEl(a,'xl'),
       h('div',{class:'id-info'},h('h3',{},a.name),advTitleEl(a),gradeBadge(a.grade),medalRow(a),
         h('dl',{class:'id-rows'},
@@ -3235,6 +3248,7 @@ function discordPanel(){
 /* correction : direction et administrateurs */
 const rcMarks=new Map();
 function renderRecrut(){
+  if(!canRecruit()){ extraEl.replaceChildren(); return; }
   const list=(S.data.candids||[]).slice().sort((a,b)=>(a.statut==='En attente'?0:1)-(b.statut==='En attente'?0:1)||(b.createdAt||0)-(a.createdAt||0));
   const top=S.me.role==='admin'?[discordPanel()]:[];
   if(!list.length){ extraEl.replaceChildren(...top,h('p',{class:'empty'},'Aucune candidature pour le moment.')); return; }
@@ -3554,7 +3568,7 @@ function app(){
   lockScroll(false);
   document.body.classList.remove('is-gate');
   const tabs=[{id:'carte',label:'Carte',icon:'map'},{id:'home',label:'Accueil',icon:'home'},{id:'search',label:'Recherche',icon:'search'},...SECTIONS.map(s=>({id:s.id,label:s.label,icon:s.icon}))];
-  tabs.push({id:'email',label:'E-mail',icon:'mail'},{id:'effectif',label:'Effectif',icon:'team'},{id:'radio',label:'Codes radio',icon:'radio'},{id:'photos',label:'Photos',icon:'camera'}); if(canTrain()) tabs.push({id:'formation',label:'Formation',icon:'training'},{id:'recrut',label:'Recrutement',icon:'team'});
+  tabs.push({id:'email',label:'E-mail',icon:'mail'},{id:'effectif',label:'Effectif',icon:'team'},{id:'radio',label:'Codes radio',icon:'radio'},{id:'photos',label:'Photos',icon:'camera'}); if(canTrain()) tabs.push({id:'formation',label:'Formation',icon:'training'}); if(canRecruit()) tabs.push({id:'recrut',label:'Recrutement',icon:'team'});
   if(isDG(me)) tabs.push({id:'dossier',label:'Dossier',icon:'casier'});
   if(me.role==='admin'||me.role==='chef') tabs.push({id:'admin',label:me.role==='chef'?'Espace chef':'Administration',icon:'admin',hide:true});
   tabs.push({id:'settings',label:'Paramètres',icon:'settings',side:true});
@@ -4006,7 +4020,9 @@ const ALLG=GRADE_GROUPS.flatMap(([,l])=>l);
 const ladderOf=g=>{ const b=branchOf(g); return b?b.grades:ALLG.filter(x=>!branchOf(x)); };
 const gname=g=>String(g||'').replace(/^\[[^\]]+\]\s*/,'');
 const gcode=g=>(/^\[([^\]]+)\]/.exec(g)||[,g])[1];
-const canTrain=()=>!!S.me&&(S.me.role==='admin'||/^\[(DIR|CSG)\]/.test(S.me.grade||''));
+const canValidate=()=>!!S.me&&(S.me.role==='admin'||S.me.role==='chef'||/^\[(DIR|CSG)\]/.test(S.me.grade||''));
+const canTrain=()=>canValidate()||(!!S.me&&S.me.role==='formateur');
+const canRecruit=()=>!!S.me&&(S.me.role==='admin'||/^\[(DIR|CSG)\]/.test(S.me.grade||''));
 const mailOpen=new Set(); let extraEl=null;
 const whenFR=ts=>{ const x=new Date(ts); return isNaN(x)?String(ts):x.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+' à '+x.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}); };
 const kindDocs=k=>S.data[k]||[];
@@ -4151,62 +4167,91 @@ function calAnn(v,old){
   return t+who+'.';
 }
 
-/* ---------- formation ---------- */
-const ST_TONE={'Accepté':'ok','Refusé':'bad','En attente de réponse':'warn'};
+/* ---------- formation : le formateur forme, un chef ou un administrateur valide ---------- */
+const FM_SK=['Théorie et procédures','Pratique sur le terrain','Communication radio','Comportement et esprit d’équipe','Rédaction des rapports'];
+const FM_ST={run:'En cours',pend:'En attente de validation',ok:'Accepté',ko:'Refusé'};
+const FM_TONE={run:'info',pend:'warn',ok:'ok',ko:'bad'};
+const fmSt=d=>d.statut==='En attente de réponse'?FM_ST.pend:(d.statut||FM_ST.run);
+const fmKey=d=>{ const x=fmSt(d); return x===FM_ST.ok?'ok':x===FM_ST.ko?'ko':x===FM_ST.pend?'pend':'run'; };
+function fmPeople(q){
+  q=(q||'').trim().toLowerCase();
+  const busy=new Set(kindDocs('formation').filter(f=>['run','pend'].includes(fmKey(f))).map(f=>f.joueurId));
+  return S.accounts.filter(a=>a.id!==S.me.id&&a.role!=='citizen'&&(!q||(a.name+' '+gname(a.grade)).toLowerCase().includes(q)))
+    .sort((x,y)=>(ALLG.indexOf(x.grade)<0?99:ALLG.indexOf(x.grade))-(ALLG.indexOf(y.grade)<0?99:ALLG.indexOf(y.grade))||x.name.localeCompare(y.name,'fr')).map(a=>({a,busy:busy.has(a.id)}));
+}
+function fmNew(){
+  const msg=h('p',{class:'msg',role:'alert'}), box=h('div',{class:'mini'}), form=h('div',{});
+  const q=h('input',{type:'search',placeholder:'Choisir un agent…','aria-label':'Choisir un agent',autocomplete:'off'});
+  const drawForm=()=>{
+    const a=S.accounts.find(x=>x.id===S.fmPick); if(!a) return form.replaceChildren();
+    const L=ladderOf(a.grade), i=L.indexOf(a.grade), up=i>0?L.slice(0,i).reverse():[];
+    if(!up.length) return form.replaceChildren(h('p',{class:'set-note'},a.name+' a déjà le grade maximum de son échelle.'));
+    const sel=h('select',{id:'fm-g'},up.map(g=>h('option',{value:g},g))), obj=h('textarea',{id:'fm-o',placeholder:'Objectif de la formation (facultatif)'});
+    const go=h('button',{class:'btn',type:'button',onclick:async()=>{
+      go.disabled=true;
+      try{ await addDoc({kind:'formation',joueurId:a.id,joueur:a.name,gradeActuel:a.grade,gradeVise:sel.value,formateur:S.me.name,formateurId:S.me.id,objectif:obj.value.trim(),notesPos:'',notesNeg:'',skills:{},statut:FM_ST.run}); logAction('Formation','Formation lancée',`${a.name} : ${a.grade} → ${sel.value}`); S.trainOpen=false; S.fmPick=null; S.fmFilter='run'; app(); }
+      catch(e){ msg.textContent=errText(e); go.disabled=false; } }},'Lancer la formation');
+    form.replaceChildren(h('div',{class:'fm-pick'},h('div',{class:'fm-who'},avatarEl(a),h('div',{},h('b',{},a.name),h('br'),gradeBadge(a.grade))),h('label',{for:'fm-g'},'Grade visé'),sel,obj,go));
+  };
+  const draw=()=>{ const l=fmPeople(q.value).slice(0,40);
+    box.replaceChildren(...(l.length?l.map(({a,busy})=>h('button',{type:'button',class:'fm-row'+(S.fmPick===a.id?' on':''),disabled:busy,onclick:()=>{ S.fmPick=a.id; draw(); drawForm(); }},h('span',{class:'fm-who'},avatarEl(a),h('span',{},h('b',{},a.name),h('br'),gradeBadge(a.grade))),busy?h('small',{},'Formation en cours'):null)):[h('p',{class:'empty-s'},'Aucun agent trouvé.')])); };
+  q.addEventListener('input',draw); draw(); drawForm();
+  return h('section',{class:'panel'},h('h2',{class:'admin-h'},'Nouvelle formation'),h('p',{class:'set-note'},'1. Choisis l’agent · 2. Choisis le grade visé · 3. Suis la formation, coche les compétences, puis soumets-la à validation.'),msg,q,box,form);
+}
 function formationTop(){
-  if(!canTrain()) return h('p',{class:'msg',role:'alert'},'Accès réservé au directeur général, aux commissaires généraux et aux administrateurs.');
+  if(!canTrain()) return h('p',{class:'msg',role:'alert'},'Accès réservé aux formateurs, chefs, administrateurs et à la direction.');
   const open=!!S.trainOpen;
-  const btn=h('button',{class:'btn',onclick:()=>{ S.trainOpen=!S.trainOpen; app(); }},open?null:ico('training',16),open?'Fermer':'Formation');
-  const parts=[h('div',{class:'bar'},h('div',{class:'sum'},'Suivi des formations et des promotions · ouvert au directeur général, aux commissaires généraux et aux administrateurs'),btn)];
-  if(open){
-    const msg=h('p',{class:'msg',role:'alert'});
-    const people=S.accounts.slice().sort((a,b)=>(ALLG.indexOf(a.grade)<0?99:ALLG.indexOf(a.grade))-(ALLG.indexOf(b.grade)<0?99:ALLG.indexOf(b.grade))||a.name.localeCompare(b.name,'fr'));
-    parts.push(h('section',{class:'panel'},h('h2',{class:'admin-h'},'Choisir un agent'),
-      h('p',{class:'set-note'},'Grade actuel de chaque agent et grade visé (le grade juste au-dessus par défaut).'),msg,
-      h('div',{class:'mini'},people.map(a=>{
-        const L=ladderOf(a.grade), i=L.indexOf(a.grade), up=i>0?L.slice(0,i).reverse():[];
-        const sel=h('select',{'aria-label':'Grade visé pour '+a.name},up.map(g=>h('option',{value:g},g)));
-        const go=h('button',{class:'btn sm',type:'button',onclick:async()=>{
-          if(kindDocs('formation').some(f=>f.joueurId===a.id&&f.statut==='En attente de réponse')){ msg.textContent=`${a.name} a déjà une formation en attente de réponse.`; return; }
-          go.disabled=true;
-          try{ logAction('Formation','Formation lancée',`${a.name} : ${a.grade} → ${sel.value}`); await addDoc({kind:'formation',joueurId:a.id,joueur:a.name,gradeActuel:a.grade,gradeVise:sel.value,formateur:S.me.name,notesPos:'',notesNeg:'',statut:'En attente de réponse'}); S.trainOpen=false; app(); }
-          catch(e){ msg.textContent=errText(e); go.disabled=false; }
-        }},'Début de formation');
-        return h('div',{class:'mrow trow'},
-          h('div',{class:'m-main',style:'display:flex;gap:10px;align-items:center'},avatarEl(a),h('div',{},h('b',{},a.name),h('br'),gradeBadge(a.grade))),
-          up.length?h('div',{class:'m-side trow-r'},sel,go):h('small',{},'Grade maximum'));
-      }))));
-  }
-  return h('div',{},parts);
+  const btn=h('button',{class:'btn',onclick:()=>{ S.trainOpen=!S.trainOpen; S.fmPick=null; app(); }},open?null:ico('plus',16),open?'Fermer':'Nouvelle formation');
+  const q=h('input',{type:'search',placeholder:'Rechercher…','aria-label':'Rechercher une formation',value:S.fmQ||'',oninput:e=>{ S.fmQ=e.target.value; renderFormation(); }});
+  return h('div',{},h('div',{class:'bar'},h('div',{class:'sum'},canValidate()?'Les formations soumises par les formateurs attendent ta validation.':'Tes formations sont validées par un chef ou un administrateur.'),h('div',{class:'search'},ico('search',16),q),btn),open?fmNew():null);
 }
 function renderFormation(){
-  if(!canTrain()){ extraEl.replaceChildren(); return; }
-  const l=kindDocs('formation');
-  extraEl.replaceChildren(...(l.length?l.map(formCard):[h('div',{class:'empty'},ico('training'),h('p',{},'Aucune formation. Utilise « Formation » puis « Début de formation » pour en lancer une.'))]));
+  if(!canTrain()) return extraEl.replaceChildren();
+  const all=kindDocs('formation').slice().sort((x,y)=>(y.updatedAt||y.createdAt||0)-(x.updatedAt||x.createdAt||0));
+  const n={all:all.length,pend:0,run:0,ok:0,ko:0}; all.forEach(d=>n[fmKey(d)]++);
+  const f=S.fmFilter||'all', q=(S.fmQ||'').trim().toLowerCase();
+  const seg=(k,t)=>h('button',{type:'button',class:'seg'+(f===k?' on':''),'aria-pressed':String(f===k),onclick:()=>{ S.fmFilter=k; renderFormation(); }},t+' ',h('b',{},String(n[k])));
+  const l=all.filter(d=>(f==='all'||fmKey(d)===f)&&(!q||[d.joueur,d.formateur,d.gradeVise].join(' ').toLowerCase().includes(q)));
+  const stats=h('div',{class:'stats'},[['À valider',n.pend,'#f59e0b'],['En cours',n.run,'#38bdf8'],['Acceptées',n.ok,'#22c55e'],['Refusées',n.ko,'#ef4444']].map(([t,v,c])=>h('div',{class:'stat',style:'--sc:'+c},h('span',{class:'l'},t),h('b',{},String(v)))));
+  extraEl.replaceChildren(stats,h('div',{class:'fm-seg'},seg('all','Toutes'),seg('pend','À valider'),seg('run','En cours'),seg('ok','Acceptées'),seg('ko','Refusées')),
+    ...(l.length?l.map(formCard):[h('div',{class:'empty'},ico('training'),h('p',{},all.length?'Aucune formation dans ce filtre.':'Aucune formation pour le moment. Utilise « Nouvelle formation » pour en lancer une.'))]));
 }
 function formCard(d){
-  const sel=h('select',{class:'pill '+(ST_TONE[d.statut]||'warn'),'aria-label':'Statut'},['En attente de réponse','Accepté','Refusé'].map(o=>h('option',{value:o},o)));
-  sel.value=d.statut||'En attente de réponse';
-  sel.onchange=async()=>{ const v=sel.value; logAction('Formation','Statut de formation : '+v,`${d.joueur} → ${d.gradeVise}`); try{
-    const upd={statut:v};
-    if(v==='Accepté'&&!d.promu){
-      await S.db.doc('accounts/'+d.joueurId).update({grade:d.gradeVise});
-      upd.promu=true;
-      await postAnnonce(`Félicitations à l’agent ${d.joueur} pour sa promotion au grade de ${gname(d.gradeVise)} !`,'promo');
-    }
-    await updDoc(d.id,upd);
-  }catch(e){ failTxt(e); } };
-  const frm=h('input',{type:'text',id:'fm-f-'+d.id,value:d.formateur||''});
-  const pos=h('textarea',{id:'fm-p-'+d.id},d.notesPos||''), neg=h('textarea',{id:'fm-n-'+d.id},d.notesNeg||'');
-  const ok=h('span',{class:'msg ok'});
-  const save=h('button',{class:'btn sm',type:'button',onclick:async()=>{ try{ await updDoc(d.id,{formateur:frm.value.trim(),notesPos:pos.value.trim(),notesNeg:neg.value.trim()}); ok.textContent='Enregistré.'; }catch(e){ failTxt(e); } }},'Enregistrer les notes');
-  return h('article',{class:'rec'},
-    h('div',{class:'rec-h'},h('div',{class:'rec-id'},h('span',{class:'ref'},'Formation'),h('h3',{},d.joueur||'?')),h('div',{class:'rec-side'},sel)),
-    h('p',{class:'rec-meta'},gradeBadge(d.gradeActuel),' → ',gradeBadge(d.gradeVise),` · lancée le ${fmt(d.createdAt)}`),
-    h('div',{class:'form'},
-      h('div',{class:'wide'},h('label',{for:'fm-f-'+d.id},'Formateur'),frm),
-      h('div',{class:'wide fnotes'},h('div',{},h('label',{for:'fm-p-'+d.id},'Notes positives'),pos),h('div',{},h('label',{for:'fm-n-'+d.id},'Notes négatives'),neg))),
-    h('div',{class:'rec-a'},save,delBtn(()=>rmDoc(d.id).catch(failTxt)),ok));
+  const k=fmKey(d), val=canValidate(), mine=d.author===S.me.id||d.formateurId===S.me.id, edit=k==='run'&&(mine||val);
+  const who=S.accounts.find(x=>x.id===d.joueurId), sk=d.skills||{}, done=FM_SK.filter((_,i)=>sk[i]).length, ok=h('span',{class:'msg'});
+  const pos=h('textarea',{id:'fm-p-'+d.id,placeholder:'Points forts, réussites…',disabled:!edit},d.notesPos||''), neg=h('textarea',{id:'fm-n-'+d.id,placeholder:'Points à améliorer…',disabled:!edit},d.notesNeg||'');
+  const boxes=FM_SK.map((t,i)=>h('input',{type:'checkbox',checked:!!sk[i],disabled:!edit}));
+  const read=()=>({notesPos:pos.value.trim(),notesNeg:neg.value.trim(),skills:Object.fromEntries(boxes.map((b,i)=>[i,b.checked]))});
+  const run=async(fn)=>{ ok.className='msg'; ok.textContent=''; try{ await fn(); }catch(e){ failTxt(e); } };
+  const btns=[];
+  if(edit){
+    btns.push(h('button',{class:'btn ghost sm',type:'button',onclick:()=>run(async()=>{ await updDoc(d.id,read()); ok.className='msg ok'; ok.textContent='Enregistré.'; })},'Enregistrer'));
+    btns.push(h('button',{class:'btn sm',type:'button',onclick:()=>run(async()=>{ const v=read(); if(Object.values(v.skills).filter(Boolean).length<FM_SK.length){ ok.textContent='Coche les '+FM_SK.length+' compétences avant de soumettre.'; return; } if(!v.notesPos){ ok.textContent='Ajoute au moins une note positive.'; return; } logAction('Formation','Formation soumise',`${d.joueur} → ${d.gradeVise}`); await updDoc(d.id,{...v,statut:FM_ST.pend,soumisLe:Date.now()}); })},'Soumettre à validation'));
+  }
+  if(k==='pend'&&mine&&!val) btns.push(h('button',{class:'btn ghost sm',type:'button',onclick:()=>run(()=>updDoc(d.id,{statut:FM_ST.run}))},'Reprendre la formation'));
+  if(k==='pend'&&val){
+    const blocked=S.me.role==='chef'&&CHEF_BLOCKED.includes(d.gradeVise);
+    const why=h('textarea',{placeholder:'Motif du refus (obligatoire)',hidden:true});
+    const decide=(yes,raison)=>run(async()=>{
+      const upd={statut:yes?FM_ST.ok:FM_ST.ko,decisionPar:S.me.name,decisionLe:Date.now(),decisionRaison:raison||''};
+      if(yes&&!d.promu){ await S.db.doc('accounts/'+d.joueurId).update({grade:d.gradeVise}); upd.promu=true; await postAnnonce(`Félicitations à l’agent ${d.joueur} pour sa promotion au grade de ${gname(d.gradeVise)} !`,'promo'); }
+      logAction('Formation','Formation '+(yes?'acceptée':'refusée'),`${d.joueur} → ${d.gradeVise}`); await updDoc(d.id,upd); });
+    if(blocked) btns.push(h('p',{class:'set-note'},'Ce grade doit être validé par un administrateur ou la direction.'));
+    else btns.push(h('button',{class:'btn sm',type:'button',onclick:()=>decide(true)},'Accepter la promotion'));
+    btns.push(why,h('button',{class:'btn ghost sm',type:'button',onclick:()=>{ if(why.hidden){ why.hidden=false; why.focus(); return; } if(!why.value.trim()){ ok.textContent='Indique le motif du refus.'; return; } decide(false,why.value.trim()); }},'Refuser'));
+  }
+  if(val||(mine&&k==='run')) btns.push(delBtn(()=>rmDoc(d.id).catch(failTxt)));
+  const cur=k==='run'?0:k==='pend'?1:2, last=k==='ok'?'Acceptée':k==='ko'?'Refusée':'Décision';
+  const steps=h('ol',{class:'fm-steps'},['Formation','Validation',last].map((t,i)=>h('li',{class:i===2&&(k==='ok'||k==='ko')?(k==='ok'?'ok':'bad'):i<cur?'done':i===cur?'cur':''},t)));
+  return h('article',{class:'rec fm-card'},
+    h('div',{class:'rec-h'},h('div',{class:'fm-who'},who?avatarEl(who):null,h('div',{class:'rec-id'},h('span',{class:'ref'},'Formation'),h('h3',{},d.joueur||'?'))),h('div',{class:'rec-side'},h('span',{class:'pill '+FM_TONE[k]},fmSt(d)))),
+    h('p',{class:'rec-meta'},gradeBadge(d.gradeActuel),' → ',gradeBadge(d.gradeVise),` · formateur ${d.formateur||'—'} · lancée le ${fmt(d.createdAt)}`),
+    d.objectif?h('p',{class:'set-note'},'Objectif : '+d.objectif):null, steps,
+    h('div',{class:'fm-prog','aria-label':done+' compétences sur '+FM_SK.length},h('span',{style:'width:'+Math.round(done/FM_SK.length*100)+'%'})), h('small',{},done+'/'+FM_SK.length+' compétences validées'),
+    h('div',{class:'fm-sk-list'},FM_SK.map((t,i)=>h('label',{class:'chk'},boxes[i],t))),
+    h('div',{class:'form'},h('div',{class:'wide fnotes'},h('div',{},h('label',{for:'fm-p-'+d.id},'Notes positives'),pos),h('div',{},h('label',{for:'fm-n-'+d.id},'Notes négatives'),neg))),
+    d.decisionPar?h('p',{class:'set-note'},(k==='ok'?'Acceptée':'Refusée')+' par '+d.decisionPar+' le '+fmt(d.decisionLe)+(d.decisionRaison?' · '+d.decisionRaison:'')):null,
+    h('div',{class:'rec-a'},...btns,ok));
 }
 
 /* ---------- e-mail ---------- */
@@ -4562,7 +4607,7 @@ function adminView(){
   listEl=null;
   const msg=h('p',{class:'msg',role:'alert'});
   const grade=gradeSelect('a-grade','grade','[GPX] Gardien de la paix');
-  const role=h('select',{id:'a-role',name:'role'},h('option',{value:'agent'},'Agent'),h('option',{value:'chef'},'Chef'),h('option',{value:'admin'},'Administrateur'));
+  const role=h('select',{id:'a-role',name:'role'},h('option',{value:'agent'},'Agent'),h('option',{value:'chef'},'Chef'),h('option',{value:'formateur'},'Formateur'),h('option',{value:'admin'},'Administrateur'));
   const f=h('form',{class:'form',novalidate:true,onsubmit:async e=>{
     e.preventDefault(); msg.className='msg'; msg.textContent='';
     if(S.me.role!=='admin') return;
@@ -4572,7 +4617,7 @@ function adminView(){
     if(code.length<4) return msg.textContent='Le code doit faire au moins 4 caractères.';
     try{
       await createAccount({login,name,grade:grade.value,matricule:f.matricule.value.trim(),code,role:role.value});
-      logAction('Compte','Compte créé',`${name} (${login}) · ${grade.value} · ${role.value==='admin'?'administrateur':role.value==='chef'?'chef':'agent'}`);
+      logAction('Compte','Compte créé',`${name} (${login}) · ${grade.value} · ${role.value==='admin'?'administrateur':role.value==='chef'?'chef':role.value==='formateur'?'formateur':'agent'}`);
       const rb=f.roblox.value.trim(); let extra='';
       if(rb){ try{ const n=await adminLinkRoblox(login,rb); extra=` Compte Roblox @${n} lié.`; }catch(er){ extra=' Roblox non lié : '+(er&&er.code&&String(er.code).startsWith('rbx')?rbxErr(er):(errText(er)||'erreur'))+' Tu pourras le lier depuis « Comptes existants ».'; } }
       msg.className='msg ok'; msg.textContent=`Compte « ${login} » créé. Donne-lui son identifiant et son code.`+extra; f.reset();
@@ -4627,7 +4672,7 @@ function adminView(){
       h('div',{class:'adm-sep'},'Comptes · '+SORTS[admSort][0]),
       ...shown.map(a=>h('button',{class:'adm-row',type:'button',onclick:()=>open('accounts',a.name)},
         h('span',{class:'adm-av'},avatarEl(a),on(a)?h('i',{class:'dot','aria-label':'Connecté récemment'}):null),
-        h('span',{class:'n'},h('b',{},a.name),gradeBadge(a.grade),a.role==='admin'?h('span',{class:'pill warn'},'Admin'):a.role==='chef'?h('span',{class:'pill warn'},'Chef'):null),
+        h('span',{class:'n'},h('b',{},a.name),gradeBadge(a.grade),a.role==='admin'?h('span',{class:'pill warn'},'Admin'):a.role==='chef'?h('span',{class:'pill warn'},'Chef'):a.role==='formateur'?h('span',{class:'pill warn'},'Formateur'):null),
         h('span',{class:'m'},admAgo(a.lastLogin)))),
       shown.length?null:h('div',{class:'adm-row'},h('span',{class:'n'},'Aucun compte ne correspond.')),
       h('button',{class:'adm-row adm-more',type:'button',onclick:()=>open('accounts')},'Voir tous les comptes ('+acc.length+')'));
@@ -4993,7 +5038,7 @@ function renderAccounts(){
     const head=h('div',{class:'acc-head',role:'button',tabindex:'0','aria-expanded':'false',onclick:()=>tog(),onkeydown:e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); tog(); } }},
       avatarEl(a),
       h('div',{class:'id'},h('b',{},a.name),h('small',{},gradeBadge(a.grade))),
-      h('span',{class:'pill '+(a.role==='admin'?'info':a.role==='chef'?'warn':'ok')},a.role==='admin'?'Admin':a.role==='chef'?'Chef':'Agent'),chev);
+      h('span',{class:'pill '+(a.role==='admin'?'info':a.role==='chef'||a.role==='formateur'?'warn':'ok')},a.role==='admin'?'Admin':a.role==='chef'?'Chef':a.role==='formateur'?'Formateur':'Agent'),chev);
     const box=h('div',{class:'acc'});
     const tog=()=>{ more.hidden=!more.hidden; box.classList.toggle('open',!more.hidden); head.setAttribute('aria-expanded',String(!more.hidden)); };
     const more=h('div',{class:'acc-more',hidden:true},
