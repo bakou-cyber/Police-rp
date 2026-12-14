@@ -1286,6 +1286,7 @@ body.is-gate .gate .form.bad .msg{background:rgba(255,90,110,.16);border:1px sol
 
 :root{--c-carte:#2d9cdb;--t-carte:#7cc8ff;--c-photos:#d98a3d;--t-photos:#ffbe7a;--c-recrut:#2f9e62;--t-recrut:#7fe0a8;--c-dossier:#2dd4bf;--t-dossier:#7ff0e2}
 .ong-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.enq{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:8px;font-size:.9rem}.enq summary{cursor:pointer;font-weight:700}.enq .actions{display:flex;gap:8px;flex-wrap:wrap}.enq .btn{padding:4px 10px;font-size:.8rem;min-height:0}
 .ong-txt{white-space:pre-wrap;overflow-wrap:anywhere}
 .carte-pin{position:absolute;width:0;height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:scale(calc(1/var(--k,1)));pointer-events:none}
 .carte-pin i{font-style:normal;font-size:22px}.carte-pin small{background:#06101c;color:#fff;border-radius:8px;padding:1px 6px;white-space:nowrap;font-size:.7rem}
@@ -4601,15 +4602,16 @@ let persoDraw=null;
 let libreDraw=null, dosTab='libre';
 function dossierTabs(){
   if(!isDG(S.me)) return persoPanel();
-  const bar=h('div',{class:'ong-bar'}), fiches=persoPanel(), libre=ecriturePanel(), carte=carteDossier();
+  const bar=h('div',{class:'ong-bar'}), fiches=persoPanel(), carte=carteDossier();
+  const ecr=ecriturePanel(d=>{ dosTab='libre'; draw(); ecr.load(d); }), libre=ecr.el, enq=ecr.enq;
   const draw=()=>{
-    bar.replaceChildren(...[['libre','Écriture libre'],['carte','Carte'],['fiches','Fiches personnelles']].map(([v,l])=>h('button',{type:'button',class:'btn sm'+(dosTab===v?'':' ghost'),'aria-pressed':String(dosTab===v),onclick:()=>{ dosTab=v; draw(); }},l)));
-    libre.hidden=dosTab!=='libre'; carte.hidden=dosTab!=='carte'; fiches.hidden=dosTab!=='fiches';
+    bar.replaceChildren(...[['libre','Écriture libre'],['enq','Enquête'],['carte','Carte'],['fiches','Fiches personnelles']].map(([v,l])=>h('button',{type:'button',class:'btn sm'+(dosTab===v?'':' ghost'),'aria-pressed':String(dosTab===v),onclick:()=>{ dosTab=v; draw(); }},l)));
+    libre.hidden=dosTab!=='libre'; enq.hidden=dosTab!=='enq'; carte.hidden=dosTab!=='carte'; fiches.hidden=dosTab!=='fiches';
   };
   draw();
-  return h('div',{},bar,libre,carte,fiches);
+  return h('div',{},bar,libre,enq,carte,fiches);
 }
-function ecriturePanel(){
+function ecriturePanel(onEdit){
   const list=h('div',{}), msg=h('p',{class:'msg',role:'alert'}),
     titre=h('input',{type:'text',id:'lb-t',maxlength:80,placeholder:'ex. Enquête sur le port'}), texte=h('textarea',{id:'lb-x',rows:10,placeholder:'Écris librement'});
   let editing=null;
@@ -4618,30 +4620,46 @@ function ecriturePanel(){
     const v={kind:'libre',titre:titre.value.trim(),texte:texte.value.trim()};
     if(!v.titre&&!v.texte){ msg.textContent='Écris un sujet ou un texte.'; return; }
     save.disabled=true; msg.textContent='';
-    try{ if(editing) await updDoc(editing,v); else await addDoc(v); reset(); }catch(e){ msg.textContent=errText(e); }
+    try{ if(editing) await updDoc(editing,v); else await addDoc(v); reset(); msg.textContent='Enregistré dans « Enquête ».'; }catch(e){ msg.textContent=errText(e); }
     save.disabled=false;
   }},'Enregistrer');
   const form=h('section',{class:'panel form'},h('label',{for:'lb-t'},'Sujet'),titre,h('label',{for:'lb-x'},'Texte'),texte,
     h('div',{class:'actions'},save,h('button',{class:'btn ghost',type:'button',onclick:reset},'Vider'),msg));
-  libreDraw=()=>list.replaceChildren(...(S.data.libre||[]).slice().sort((a,b)=>b.createdAt-a.createdAt).map(d=>h('section',{class:'panel'},
-    h('h3',{},d.titre||'Sans sujet'),h('p',{class:'ong-txt'},d.texte),
-    h('div',{class:'actions'},h('button',{class:'btn sm ghost',type:'button',onclick:()=>{ editing=d.id; titre.value=d.titre; texte.value=d.texte; form.scrollIntoView({behavior:'smooth'}); }},'Modifier'),delBtn(()=>rmDoc(d.id))))));
+  const btn=(l,fn)=>h('button',{type:'button',class:'btn sm ghost',onclick:fn},l);
+  const item=(t,body,actions)=>h('details',{class:'enq'},h('summary',{},t),body,h('div',{class:'actions'},actions));
+  libreDraw=()=>{
+    const docs=(S.data.libre||[]).slice().sort((a,b)=>b.createdAt-a.createdAt), reps=(S.data.reperes||[]).filter(r=>r.vue==='photo');
+    list.replaceChildren(
+      ...docs.map(d=>item(d.titre||'Sans sujet',h('p',{class:'ong-txt'},d.texte),[
+        btn('PDF',()=>printDoc('Enquête - '+(d.titre||'Sans sujet'),pdfHead('ENQUÊTE')+pdfEnq(d)+pdfFoot())),
+        btn('Modifier',()=>onEdit(d)), delBtn(()=>rmDoc(d.id))])),
+      ...reps.map(r=>item(r.icone+' '+(r.nom||REP_T[r.icone])+' (carte)',h('p',{},'Ajouté par '+(r.authorName||'')),[
+        btn('PDF',()=>printDoc('Carte - '+(r.nom||REP_T[r.icone]),pdfHead('CARTE')+pdfCarte([r])+pdfFoot())),
+        delBtn(()=>rmDoc(r.id))])),
+      ...(docs.length||reps.length?[]:[h('p',{class:'empty-s'},'Aucun ajout pour le moment.')]));
+  };
   libreDraw();
-  return h('div',{},form,list);
+  const tout=()=>printDoc('Enquête complète',pdfHead('ENQUÊTE')+(S.data.libre||[]).map(pdfEnq).join('')+pdfCarte((S.data.reperes||[]).filter(r=>r.vue==='photo'))+pdfFoot());
+  return {el:form, enq:h('div',{},h('div',{class:'carte-tools'},btn('Tout en PDF',tout)),list),
+    load:d=>{ editing=d.id; titre.value=d.titre; texte.value=d.texte; msg.textContent=''; form.scrollIntoView({behavior:'smooth'}); }};
+}
+const pdfEnq=d=>`<h2>${esc(d.titre||'Sans sujet')}</h2><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(d.texte)}</p>`;
+function pdfCarte(l){
+  return `<div style="position:relative;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact"><img src="${MAP_PHOTO}" style="display:block;width:100%;max-width:none;max-height:none;margin:0">`+
+    l.map(r=>`<div style="position:absolute;left:${+r.x}%;top:${+r.y}%;width:0;height:0"><span style="position:absolute;transform:translate(-50%,-50%);font-size:16px">${esc(r.icone)}</span>${r.nom?`<span style="position:absolute;top:9px;transform:translateX(-50%);white-space:nowrap;background:#fff;color:#000;font-size:9px;padding:0 3px">${esc(r.nom)}</span>`:''}</div>`).join('')+`</div>`;
 }
 function carteDossier(){
   let pos=null;
-  const pins=h('div',{}), list=h('div',{class:'accounts'});
+  const pins=h('div',{});
   const stage=h('div',{class:'dc-stage',style:`width:${carteZoom*100}%`},h('img',{src:MAP_PHOTO,alt:'Carte de la ville',draggable:'false'}),pins);
   const vp=h('div',{class:'dc-vp'},stage);
   const type=h('select',{id:'rp-type'},Object.entries(REP_T).map(([v,l])=>h('option',{value:v},v+' '+l)));
   const nom=h('input',{type:'text',id:'rp-nom',maxlength:80,placeholder:'ex. Contrôle routier'});
   const msg=h('p',{class:'msg',role:'status'},'Touche la carte pour choisir un emplacement.');
-  const pin=r=>h('span',{class:'carte-pin',style:`left:${r.x}%;top:${r.y}%`},h('i',{},r.icone),h('small',{},r.nom));
+  const pin=r=>h('span',{class:'carte-pin',style:`left:${r.x}%;top:${r.y}%`},h('i',{},r.icone),r.nom?h('small',{},r.nom):null);
   const draw=()=>{
     const l=(S.data.reperes||[]).filter(r=>r.vue==='photo');
-    pins.replaceChildren(...l.map(pin),...(pos?[pin({...pos,icone:'➕',nom:'Ici'})]:[]));
-    list.replaceChildren(...l.map(r=>h('div',{class:'acc'},h('div',{class:'id'},h('b',{},r.icone+' '+r.nom),h('small',{},r.authorName||'')),delBtn(()=>rmDoc(r.id)))));
+    pins.replaceChildren(...l.map(pin),...(pos?[pin({...pos,icone:'➕',nom:''})]:[]));
   };
   stage.addEventListener('click',e=>{
     const r=stage.getBoundingClientRect();
@@ -4653,12 +4671,12 @@ function carteDossier(){
   const save=h('button',{class:'btn',type:'button',onclick:async()=>{
     if(!pos){ msg.textContent='Touche d’abord la carte.'; return; }
     save.disabled=true;
-    try{ await addDoc({kind:'repere',vue:'photo',icone:type.value,nom:nom.value.trim()||REP_T[type.value],...pos}); pos=null; nom.value=''; msg.textContent='Ajouté sur la carte.'; draw(); }catch(e){ msg.textContent=errText(e); }
+    try{ await addDoc({kind:'repere',vue:'photo',icone:type.value,nom:nom.value.trim(),...pos}); pos=null; nom.value=''; msg.textContent='Ajouté sur la carte.'; draw(); }catch(e){ msg.textContent=errText(e); }
     save.disabled=false;
   }},'Ajouter sur la carte');
   carteDraw=draw; draw();
-  return h('div',{},h('div',{class:'carte-tools'},btn('−','Dézoomer',zoom(1/1.5)),btn('+','Zoomer',zoom(1.5))),vp,
-    h('section',{class:'panel form'},msg,h('label',{for:'rp-type'},'Type'),type,h('label',{for:'rp-nom'},'Texte'),nom,h('div',{class:'actions'},save)),list);
+  return h('div',{},h('div',{class:'carte-tools'},btn('−','Dézoomer',zoom(1/1.5)),btn('+','Zoomer',zoom(1.5)),btn('PDF','Enregistrer la carte en PDF',()=>printDoc('Carte',pdfHead('CARTE')+pdfCarte((S.data.reperes||[]).filter(r=>r.vue==='photo'))+pdfFoot()))),vp,
+    h('section',{class:'panel form'},msg,h('label',{for:'rp-type'},'Type'),type,h('label',{for:'rp-nom'},'Titre (facultatif)'),nom,h('div',{class:'actions'},save)));
 }
 const PERSO_F=[['nom','Nom et prénom (RP)'],['grade','Grade'],['matricule','Matricule'],['roblox','@ Roblox'],['discord','Pseudo Discord'],['naissance','Date de naissance (RP)','date'],['entree','Date d’entrée','date'],['affectation','Affectation / service'],['statut','Situation','select',['En activité','En formation','En absence','Suspendu','Parti']],['observations','Observations','textarea']];
 const persoDate=v=>/^\d{4}-\d\d-\d\d$/.test(v||'')?v.split('-').reverse().join('/'):v;
