@@ -5106,8 +5106,33 @@ function radioView(){
   return h('div',{},talkie(q,sum,pdf,box),h('p',{class:'set-note',style:'margin:14px 2px 0'},RADIO_NOTE));
 }
 function exportRadio(){
-  const tbl=g=>`<h2>${esc(g.t)}</h2><table class="lst"><thead><tr><th style="width:22%">Code</th><th>Signification</th></tr></thead><tbody>${g.rows.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table>`;
-  printDoc('Codes radio',pdfHead('Codes radio')+'<h1>Codes radio – Police RP</h1>'+RADIO.map(tbl).join('')+`<p class="meta">${esc(RADIO_NOTE)}</p>`+pdfFoot());
+  const css='<style>'
+   +'.twp-top{display:flex;align-items:flex-end;gap:14px;padding:0 26px}'
+   +'.twp-ant{width:16px;height:70px;border-radius:8px 8px 2px 2px;background:linear-gradient(90deg,#0c0d10,#3a3e47,#0c0d10);margin-right:auto}'
+   +'.twp-knob{width:30px;height:20px;border-radius:5px 5px 0 0;background:repeating-linear-gradient(90deg,#15171c 0 4px,#3a3e47 4px 6px)}'
+   +'.twp-body{background:linear-gradient(160deg,#33373f,#14161b);border:2px solid #444a55;border-radius:22px 22px 14px 14px;padding:14px;color:#e8eaee}'
+   +'.twp-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}'
+   +'.twp-led{width:11px;height:11px;border-radius:50%;background:#e23b3b}'
+   +'.twp-grille{flex:1;height:28px;background:repeating-linear-gradient(0deg,#07080a 0 4px,transparent 4px 9px);border-radius:7px}'
+   +'.twp-head small{font:700 11px/1 "Courier New",monospace;letter-spacing:.08em}'
+   +'.twp-lcd{text-align:center;padding:12px;border-radius:9px;background:#a9d6a0;color:#10240f;border:3px solid #0a0b0d;font-family:"Courier New",monospace}'
+   +'.twp-lcd b{display:block;font-size:26px}.twp-lcd span{font-size:12px}'
+   +'.twp-sec{margin-top:12px;border:2px solid #444a55;border-radius:12px;overflow:hidden}'
+   +'.twp-sec h2{margin:0;padding:7px 12px;background:#14161b;color:#e8eaee;font-size:13px;border-bottom:2px solid var(--gc)}'
+   +'.twp-sec h2 small{float:right;font:700 11px "Courier New",monospace;color:#a9d6a0}'
+   +'.twp-sec table{width:100%;border-collapse:collapse}'
+   +'.twp-sec tr{break-inside:avoid}.twp-sec tr:nth-child(even){background:#f1f3f6}'
+   +'.twp-sec td{padding:4px 12px;border-bottom:1px solid #d9dde3}'
+   +'.twp-sec td:first-child{width:22%;font:700 12px "Courier New",monospace;color:#10240f;background:#a9d6a0;border-right:2px solid #0a0b0d}'
+   +'.twp-foot{margin-top:12px;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:12px;background:linear-gradient(160deg,#33373f,#14161b);border:2px solid #444a55;color:#e8eaee;break-inside:avoid}'
+   +'.twp-foot .twp-grille{height:22px}'
+   +'</style>';
+  const first=RADIO.flatMap(g=>g.rows).find(r=>r[0]==='10-4')||RADIO[0].rows[0];
+  const radio=`<div class="twp-top"><i class="twp-ant"></i><i class="twp-knob"></i><i class="twp-knob"></i></div>`
+   +`<div class="twp-body"><div class="twp-head"><i class="twp-led"></i><div class="twp-grille"></div><small>CH 1</small></div>`
+   +`<div class="twp-lcd"><b>${esc(first[0])}</b><span>${esc(first[1])}</span></div></div>`;
+  const tbl=g=>`<section class="twp-sec" style="--gc:${esc(g.c)}"><h2>${esc(g.t)}<small>${g.rows.length}</small></h2><table><tbody>${g.rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table></section>`;
+  printDoc('Codes radio',css+pdfHead('Codes radio')+'<h1>Codes radio – Police RP</h1>'+radio+RADIO.map(tbl).join('')+`<div class="twp-foot"><i class="twp-led"></i><div class="twp-grille"></div><small style="font:700 11px 'Courier New',monospace">CH 1</small></div><p class="meta">${esc(RADIO_NOTE)}</p>`+pdfFoot());
 }
 
 /* ---------- utilitaires ---------- */
